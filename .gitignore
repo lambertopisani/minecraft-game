@@ -1,0 +1,11 @@
+# Godot cache and imports (regenerated automatically)
+.godot/
+game/.godot/
+*.import
+# Exported builds
+build/
+*.exe
+*.pck
+# OS clutter
+Thumbs.db
+.DS_Store
