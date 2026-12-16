@@ -1,0 +1,214 @@
+class_name Hud
+extends CanvasLayer
+## Everything drawn on top of the 3D world: the loading screen, the picture
+## bar of blocks, the aiming dot, the Undo button and the "click to play" card.
+##
+## Built in code so it is easy to read and change. Milestone 3 replaces it with
+## the full child-friendly interface.
+
+signal block_selected(index: int)
+signal undo_pressed
+
+const SLOT := 64
+
+var _loading: Control
+var _loading_bar: ProgressBar
+var _loading_label: Label
+var _bar: HBoxContainer
+var _slots: Array[Panel] = []
+var _click_card: Control
+var _fps: Label
+## Extra line under the fps counter (start-up timings), shown with F3.
+var stats_text := ""
+var _fly: Label
+var _normal_style: StyleBoxFlat
+var _selected_style: StyleBoxFlat
+
+
+func _ready() -> void:
+	_build_loading()
+	_build_crosshair()
+	_build_undo()
+	_build_click_card()
+	_fps = Label.new()
+	_fps.position = Vector2(12, 96)
+	_fps.visible = false
+	_fps.add_theme_font_size_override("font_size", 20)
+	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
+	_fps.add_theme_constant_override("outline_size", 6)
+	add_child(_fps)
+	_fly = Label.new()
+	_fly.text = "~ flying ~"
+	_fly.visible = false
+	_fly.anchor_left = 1.0
+	_fly.anchor_right = 1.0
+	_fly.offset_left = -170
+	_fly.offset_top = 16
+	_fly.add_theme_font_size_override("font_size", 26)
+	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
+	_fly.add_theme_constant_override("outline_size", 8)
+	add_child(_fly)
+
+
+func _process(_delta: float) -> void:
+	if _fps.visible:
+		_fps.text = "%d fps\n%s" % [Engine.get_frames_per_second(), stats_text]
+
+
+# ---------- loading screen ----------
+
+func _build_loading() -> void:
+	_loading = ColorRect.new()
+	_loading.color = Color("8fd3ff")
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.custom_minimum_size = Vector2(520, 140)
+	box.position = Vector2(-260, -70)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_loading_label = Label.new()
+	_loading_label.text = "Building your island..."
+	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_label.add_theme_font_size_override("font_size", 40)
+	_loading_label.add_theme_color_override("font_color", Color("1d3557"))
+	_loading_bar = ProgressBar.new()
+	_loading_bar.custom_minimum_size = Vector2(520, 36)
+	_loading_bar.show_percentage = false
+	box.add_child(_loading_label)
+	box.add_child(_loading_bar)
+	_loading.add_child(box)
+	add_child(_loading)
+
+
+func set_loading(text: String, fraction: float) -> void:
+	_loading.visible = true
+	move_child(_loading, get_child_count() - 1)  # always on top
+	_loading_label.text = text
+	_loading_bar.value = fraction * 100.0
+
+
+func hide_loading() -> void:
+	_loading.visible = false
+
+
+# ---------- aiming dot ----------
+
+func _build_crosshair() -> void:
+	var dot := ColorRect.new()
+	dot.color = Color(1, 1, 1, 0.9)
+	dot.size = Vector2(8, 8)
+	dot.set_anchors_preset(Control.PRESET_CENTER)
+	dot.position = Vector2(-4, -4)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dot)
+
+
+# ---------- picture bar ----------
+
+func build_bar(icons: Array[Texture2D]) -> void:
+	_normal_style = StyleBoxFlat.new()
+	_normal_style.bg_color = Color(0, 0, 0, 0.35)
+	_normal_style.set_corner_radius_all(10)
+	_normal_style.set_border_width_all(3)
+	_normal_style.border_color = Color(1, 1, 1, 0.35)
+	_selected_style = _normal_style.duplicate()
+	_selected_style.border_color = Color("ffd93d")
+	_selected_style.set_border_width_all(6)
+	_selected_style.bg_color = Color(1, 1, 1, 0.3)
+
+	_bar = HBoxContainer.new()
+	_bar.add_theme_constant_override("separation", 6)
+	_bar.anchor_left = 0.5
+	_bar.anchor_right = 0.5
+	_bar.anchor_top = 1.0
+	_bar.anchor_bottom = 1.0
+	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bar.offset_top = -SLOT - 18
+	_bar.offset_bottom = -18
+	for i in icons.size():
+		var slot := Panel.new()
+		slot.custom_minimum_size = Vector2(SLOT, SLOT)
+		slot.add_theme_stylebox_override("panel", _normal_style)
+		var pic := TextureRect.new()
+		pic.texture = icons[i]
+		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pic.offset_left = 9
+		pic.offset_top = 9
+		pic.offset_right = -9
+		pic.offset_bottom = -9
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(pic)
+		slot.gui_input.connect(_on_slot_input.bind(i))
+		_bar.add_child(slot)
+		_slots.append(slot)
+	add_child(_bar)
+
+
+func select(index: int) -> void:
+	for i in _slots.size():
+		_slots[i].add_theme_stylebox_override("panel", _selected_style if i == index else _normal_style)
+
+
+func _on_slot_input(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		block_selected.emit(index)
+
+
+# ---------- undo ----------
+
+func _build_undo() -> void:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(84, 72)
+	b.position = Vector2(16, 16)
+	b.tooltip_text = "Undo (Ctrl+Z)"
+	b.focus_mode = Control.FOCUS_NONE
+	var icon := _UndoIcon.new()
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(icon)
+	b.pressed.connect(func(): undo_pressed.emit())
+	add_child(b)
+
+
+## A curved arrow pointing back, drawn with lines so no image file is needed.
+class _UndoIcon extends Control:
+	func _draw() -> void:
+		var c := size / 2.0 + Vector2(4, 4)
+		var r := minf(size.x, size.y) * 0.28
+		draw_arc(c, r, PI * 1.05, PI * 2.25, 24, Color.WHITE, 7.0, true)
+		var tip := c + Vector2(cos(PI * 1.05), sin(PI * 1.05)) * r
+		draw_colored_polygon(PackedVector2Array([
+			tip + Vector2(-12, -2), tip + Vector2(10, -6), tip + Vector2(0, 14)]), Color.WHITE)
+
+
+# ---------- click to play ----------
+
+func _build_click_card() -> void:
+	_click_card = ColorRect.new()
+	(_click_card as ColorRect).color = Color(0, 0, 0, 0.35)
+	_click_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_click_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.text = "Click to play"
+	label.set_anchors_preset(Control.PRESET_CENTER)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	label.add_theme_font_size_override("font_size", 56)
+	label.add_theme_color_override("font_outline_color", Color("1d3557"))
+	label.add_theme_constant_override("outline_size", 12)
+	_click_card.add_child(label)
+	add_child(_click_card)
+
+
+func show_click_card(show_it: bool) -> void:
+	_click_card.visible = show_it
+
+
+func toggle_fps() -> void:
+	_fps.visible = not _fps.visible
+
+
+func show_flying(on: bool) -> void:
+	_fly.visible = on

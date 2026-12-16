@@ -1,0 +1,245 @@
+class_name Player
+extends Node3D
+## The child's character: walking, flying, looking, and building.
+##
+## Collision is done directly against the block grid instead of the physics
+## engine: the body is a box 0.6 wide and 1.7 tall, moved one axis at a time,
+## and stopped at the edge of any solid block. This is simple, predictable and
+## very cheap, which matters on the older laptop.
+##
+## Kid-friendly touches: walking into a one-block step hops up it
+## automatically, water slows you down and Space swims up, and falling off the
+## world puts you back at the start.
+
+signal place_requested(pos: Vector3i)
+signal remove_requested(pos: Vector3i)
+
+const WIDTH := 0.6
+const HEIGHT := 1.7
+const EYE_HEIGHT := 1.55
+const WALK_SPEED := 4.5
+const FLY_SPEED := 9.0
+const GRAVITY := 22.0
+const JUMP_SPEED := 8.0
+const SWIM_SPEED := 3.0
+const REACH := 6.0
+const MOUSE_SENSITIVITY := 0.0025
+const KEY_TURN_SPEED := 2.2  # radians per second with the arrow keys
+const REPEAT_DELAY := 0.25  # holding the mouse button keeps building
+
+var world: VoxelWorld
+var velocity := Vector3.ZERO
+var flying := false
+var on_floor := false
+var in_water := false
+var yaw := 0.0
+var pitch := -0.2
+var spawn_point := Vector3.ZERO
+var target := {}  # what VoxelRay hit this frame
+var camera: Camera3D
+var _repeat_timer := 0.0
+## Set when a click only grabbed the mouse, so it does not also build.
+var wait_for_release := false
+
+
+func _ready() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(0, EYE_HEIGHT, 0)
+	camera.fov = 75.0
+	camera.far = 180.0
+	add_child(camera)
+	_apply_look()
+
+
+func setup(p_world: VoxelWorld, start: Vector3) -> void:
+	world = p_world
+	spawn_point = start
+	position = start
+
+
+func eye_position() -> Vector3:
+	return position + Vector3(0, EYE_HEIGHT, 0)
+
+
+func look_direction() -> Vector3:
+	return -camera.global_transform.basis.z if camera else Vector3.FORWARD
+
+
+## True if the player's body overlaps the given block (used so a block is
+## never placed inside a child).
+func occupies(cell: Vector3i) -> bool:
+	var half := WIDTH / 2.0
+	var lo := position - Vector3(half, 0, half)
+	var hi := position + Vector3(half, HEIGHT, half)
+	return cell.x + 1 > lo.x and cell.x < hi.x and cell.y + 1 > lo.y and cell.y < hi.y and cell.z + 1 > lo.z and cell.z < hi.z
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * MOUSE_SENSITIVITY
+		pitch -= event.relative.y * MOUSE_SENSITIVITY
+		_apply_look()
+	elif event.is_action_pressed("toggle_fly"):
+		flying = not flying
+		velocity.y = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if world == null:
+		return
+	_keyboard_look(delta)
+	_move(delta)
+	_update_target()
+	_building(delta)
+
+
+func _keyboard_look(delta: float) -> void:
+	var turn := Input.get_axis("turn_right", "turn_left")
+	var tilt := Input.get_axis("look_down", "look_up")
+	if turn != 0.0 or tilt != 0.0:
+		yaw += turn * KEY_TURN_SPEED * delta
+		pitch += tilt * KEY_TURN_SPEED * 0.7 * delta
+		_apply_look()
+
+
+func _apply_look() -> void:
+	pitch = clampf(pitch, -1.5, 1.5)
+	rotation = Vector3(0, yaw, 0)
+	if camera:
+		camera.rotation = Vector3(pitch, 0, 0)
+
+
+func _move(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var wish := (transform.basis * Vector3(input.x, 0, input.y))
+	wish.y = 0
+	wish = wish.normalized() if wish.length() > 1.0 else wish
+	in_water = _touching_water()
+
+	if flying:
+		var vertical := Input.get_axis("descend", "jump")
+		velocity = Vector3(wish.x * FLY_SPEED, vertical * FLY_SPEED, wish.z * FLY_SPEED)
+	else:
+		var speed := WALK_SPEED * (0.6 if in_water else 1.0)
+		velocity.x = wish.x * speed
+		velocity.z = wish.z * speed
+		if in_water:
+			velocity.y = move_toward(velocity.y, -2.0, GRAVITY * 0.3 * delta)
+			if Input.is_action_pressed("jump"):
+				velocity.y = SWIM_SPEED
+		else:
+			velocity.y -= GRAVITY * delta
+			if on_floor and Input.is_action_pressed("jump"):
+				velocity.y = JUMP_SPEED
+	velocity.y = maxf(velocity.y, -40.0)
+
+	var hit_wall := move_and_collide(velocity * delta)
+	if hit_wall and on_floor and not flying and wish.length() > 0.1 and _can_step_up(wish):
+		velocity.y = JUMP_SPEED  # auto-hop onto a one-block step
+
+	if position.y < -10.0:
+		respawn()
+
+
+## Moves by `motion`, one axis at a time, stopping at solid blocks.
+## Returns true if a horizontal move was blocked.
+func move_and_collide(motion: Vector3) -> bool:
+	var steps := int(ceil(motion.length() / 0.4)) if motion.length() > 0.4 else 1
+	var part := motion / steps
+	var blocked_side := false
+	on_floor = false
+	for i in steps:
+		for axis in [1, 0, 2]:  # vertical first, so landing happens before sliding
+			var d: float = part[axis]
+			if d == 0.0:
+				continue
+			position[axis] += d
+			if _collides():
+				position[axis] = _snap(axis, d)
+				if axis == 1:
+					if d < 0.0:
+						on_floor = true
+					velocity.y = 0.0
+				else:
+					blocked_side = true
+	if not on_floor and velocity.y <= 0.0:
+		# Standing still on the ground: check just below the feet.
+		position.y -= 0.01
+		on_floor = _collides()
+		position.y += 0.01
+	return blocked_side
+
+
+func _bounds() -> AABB:
+	var half := WIDTH / 2.0
+	return AABB(position - Vector3(half, 0, half), Vector3(WIDTH, HEIGHT, WIDTH))
+
+
+func _collides() -> bool:
+	var box := _bounds()
+	var lo := Vector3i(floori(box.position.x), floori(box.position.y), floori(box.position.z))
+	var end := box.end - Vector3(0.0001, 0.0001, 0.0001)
+	var hi := Vector3i(floori(end.x), floori(end.y), floori(end.z))
+	for y in range(lo.y, hi.y + 1):
+		for z in range(lo.z, hi.z + 1):
+			for x in range(lo.x, hi.x + 1):
+				if world.blocks_player(x, y, z):
+					return true
+	return false
+
+
+## After overlapping a block, puts the body exactly against its face.
+func _snap(axis: int, d: float) -> float:
+	var half := WIDTH / 2.0
+	var p: float = position[axis]
+	var eps := 0.001
+	if axis == 1:
+		return floorf(p) + 1.0 if d < 0.0 else floorf(p + HEIGHT) - HEIGHT - eps
+	if d > 0.0:
+		return floorf(p + half) - half - eps
+	return floorf(p - half) + 1.0 + half + eps
+
+
+func _can_step_up(wish: Vector3) -> bool:
+	var ahead := position + wish.normalized() * (WIDTH / 2.0 + 0.3)
+	var foot := Vector3i(floori(ahead.x), floori(position.y), floori(ahead.z))
+	return world.blocks_player(foot.x, foot.y, foot.z) \
+		and not world.blocks_player(foot.x, foot.y + 1, foot.z) \
+		and not world.blocks_player(foot.x, foot.y + 2, foot.z) \
+		and not world.blocks_player(floori(position.x), foot.y + 2, floori(position.z))
+
+
+func _touching_water() -> bool:
+	var feet := Vector3i(floori(position.x), floori(position.y + 0.3), floori(position.z))
+	return world.get_block(feet) == Blocks.WATER
+
+
+func respawn() -> void:
+	position = spawn_point
+	velocity = Vector3.ZERO
+
+
+func _update_target() -> void:
+	target = VoxelRay.cast(world, eye_position(), look_direction(), REACH)
+
+
+func _building(delta: float) -> void:
+	_repeat_timer -= delta
+	var place := Input.is_action_pressed("place")
+	var remove := Input.is_action_pressed("remove")
+	if not place and not remove:
+		_repeat_timer = 0.0
+		wait_for_release = false
+		return
+	if wait_for_release:
+		return
+	var by_key := Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_Q)
+	if not by_key and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return  # the first click only grabs the mouse
+	if _repeat_timer > 0.0 or target.is_empty():
+		return
+	_repeat_timer = REPEAT_DELAY
+	if place:
+		place_requested.emit(target["pos"] + target["normal"])
+	else:
+		remove_requested.emit(target["pos"])
