@@ -25,7 +25,10 @@ You need three free tools. Nothing here needs the command line.
    *.NET* version). Unzip it to a folder such as `C:\Tools\Godot`. There is no
    installer: the `.exe` inside is the whole editor. Pin it to the taskbar.
 2. **GitHub Desktop** from <https://desktop.github.com/>. Sign in, then
-   *File > Clone repository > lambertopisani/minecraft-game*.
+   *File > Clone repository > lambertopisani/minecraft-game*, with the local
+   path `C:\Dev\minecraft-game` (outside OneDrive, so it does not sync
+   Godot's cache files). Until a milestone's pull request is merged, switch
+   *Current branch* to that milestone's branch.
 3. **VS Code** (optional, for reading and editing scripts) with the
    *godot-tools* extension.
 
