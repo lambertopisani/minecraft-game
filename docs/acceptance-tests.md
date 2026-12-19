@@ -7,7 +7,7 @@ checks of all earlier milestones.
 
 Automated (run on every push, and from the editor):
 
-- [ ] Unit tests: `tests/run_tests.gd` reports `0 failed`.
+- [ ] Unit tests: open `tests/run_tests.tscn` in Godot and press F6; it shows "All tests passed".
 - [ ] Smoke test: `SMOKE RESULT: PASS`.
 
 By hand, on **both** laptops, using the exported `.exe`:

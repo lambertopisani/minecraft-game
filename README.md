@@ -81,9 +81,10 @@ damaged, the game restores the newest working backup automatically.
 There are two kinds of automated check.
 
 * **Unit tests** (32 tests: blocks, undo, terrain, meshing, aiming, saving,
-  backups, walking and collisions). In Godot, open `tests/run_tests.gd` in the
-  Script tab and choose **File > Run** (Ctrl+Shift+X). Results show in the
-  Output panel; the last line says how many failed.
+  backups, walking and collisions). In Godot's FileSystem panel (bottom left),
+  double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
+  A window says "All tests passed" in green, and the Output panel lists every
+  test; the last line says how many failed.
 * **Smoke test** (the full-size game without a window): builds an island,
   builds and removes 100 blocks, undoes, saves, reloads and checks the
   reloaded island is identical. From a terminal:
