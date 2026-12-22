@@ -26,6 +26,9 @@ By hand, on **both** laptops, using the exported `.exe`:
 - [ ] **Building.** Choose each of the 17 blocks once and place it. Build a
       small 3 x 3 house. Remove a few blocks. The see-through preview always
       shows where the block will go.
+- [ ] **Help.** Press H: the picture of the keys appears and you stand still.
+      Press H again: it closes and the mouse turns the view again. Press Esc,
+      click the Help button, then close the picture with the red cross.
 - [ ] **Undo.** Place 10 blocks, then press the Undo button 10 times: all 10
       are gone. Remove a block and undo: it comes back.
 - [ ] **Safe by design.** Try to remove the bottom-most rock layer: nothing
