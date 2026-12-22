@@ -220,7 +220,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (65 tests: blocks, undo, terrain, meshing, aiming, saving,
+* **Unit tests** (66 tests: blocks, undo, terrain, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every

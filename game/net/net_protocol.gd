@@ -106,8 +106,9 @@ static func say_bye(peer: ENetMultiplayerPeer, ids: Array) -> void:
 	for i in 3:
 		for link in links:
 			link.send(0, encode(["bye"]), ENetPacketPeer.FLAG_UNSEQUENCED)
-	if peer.host:
-		peer.host.flush()
+		if peer.host:
+			peer.host.flush()  # each copy travels on its own, or all three would be lost at once
+		OS.delay_msec(5)
 	for link in links:
 		link.reset()
 	peer.close()
