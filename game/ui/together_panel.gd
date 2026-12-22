@@ -189,12 +189,9 @@ func set_islands(islands: Array) -> void:
 		badge.position = Vector2(20, 12)
 		b.add_child(badge)
 		for i in island["players"]:
-			var dot := Panel.new()
-			dot.add_theme_stylebox_override("panel", _box(NetProtocol.COLORS[i % NetProtocol.COLORS.size()], 11))
-			dot.position = Vector2(18 + 28 * i, 160)
-			dot.size = Vector2(22, 22)
-			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(dot)
+			var friend := _figure(NetProtocol.COLORS[i % NetProtocol.COLORS.size()], 34)
+			friend.position = Vector2(12 + 28 * i, 154)
+			b.add_child(friend)
 		var corner := ""
 		if not island["same_version"]:
 			corner = "update"
@@ -379,7 +376,8 @@ func _build_seats() -> void:
 	move_child(_seats, 0)
 
 
-## One coloured dot per player; faded while their connection is lost.
+## One little figure per player, in that player's colour. Yours stands on a white
+## card; a figure is faded while that player's connection is lost.
 func set_players(roster: Dictionary, my_slot: int) -> void:
 	for c in _seats.get_children():
 		c.queue_free()
@@ -389,14 +387,16 @@ func set_players(roster: Dictionary, my_slot: int) -> void:
 	var slots := roster.keys()
 	slots.sort()
 	for slot in slots:
-		var dot := Panel.new()
-		var color: Color = NetProtocol.COLORS[slot]
-		dot.custom_minimum_size = Vector2(34, 34)
-		dot.add_theme_stylebox_override("panel",
-			_box(color, 17, Color.WHITE if slot == my_slot else INK, 5 if slot == my_slot else 3))
-		dot.modulate.a = 1.0 if roster[slot] else 0.35
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_seats.add_child(dot)
+		var card := Panel.new()
+		card.custom_minimum_size = Vector2(56, 60)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_theme_stylebox_override("panel",
+			_box(Color.WHITE, 14, INK, 4) if slot == my_slot else StyleBoxEmpty.new())
+		var figure := _figure(NetProtocol.COLORS[slot], 46)
+		figure.position = Vector2(5, 5)
+		card.add_child(figure)
+		card.modulate.a = 1.0 if roster[slot] else 0.35
+		_seats.add_child(card)
 
 
 ## Hidden while the help picture is open.
@@ -500,6 +500,14 @@ func _badge(id: String, size: float) -> Control:
 	shape.modulate = badge_color(id)
 	disc.add_child(shape)
 	return disc
+
+
+## A small person in a player's colour.
+func _figure(color: Color, size: float) -> Control:
+	var body := _icon(preload("res://ui/together/player_body.svg"), size)
+	body.self_modulate = color
+	body.add_child(_icon(preload("res://ui/together/player_head.svg"), size))
+	return body
 
 
 func _icon(texture: Texture2D, size: float) -> TextureRect:

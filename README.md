@@ -42,6 +42,10 @@ You need three free tools. Nothing here needs the command line.
    few seconds and the game starts.
 3. Click in the window to start playing.
 
+### What you see on the screen
+
+![The game screen, with a number and an explanation for each part](docs/images/game-screen.png)
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -93,7 +97,9 @@ Every PC needs the same version of the game and the same home Wi-Fi.
 3. **On the other PC** press **P**. The host's badge appears, for example a red
    star, with a small lock on it. Click it and type the code.
 
-A code works for one PC and two minutes. Click **New code** for the next PC.
+A code works for one PC and two minutes, and only while its page stays open. The
+page closes when the PC is paired. For the next PC press **P**, click the
+**lock** and type your PIN again.
 
 ### Every time after that, by the children
 
@@ -102,7 +108,8 @@ A code works for one PC and two minutes. Click **New code** for the next PC.
 - **Visitor:** press **P** and click the badge. Press **P** and click the
   **house** to go home.
 - Everybody has their own colour, their own Undo, and a heart above their head
-  that shows through hills.
+  that shows through hills. The little figures at the top right show who is
+  playing; the one on a white card is you.
 - If the Wi-Fi drops, the visitor sees a Wi-Fi picture and is reconnected
   automatically (it tries for a minute). Their character dozes until then.
 
