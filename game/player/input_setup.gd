@@ -12,6 +12,10 @@ extends RefCounted
 ##   Pick block .. 1-9, or mouse wheel
 ##   Undo ........ Ctrl+Z, or the Undo button
 ##   Let go of the mouse: Esc
+##   Help picture  H, or the Help button
+##
+## The help picture (ui/help/help_picture.png) shows these keys. If you change
+## one, redraw the picture too: see tools/help_picture/.
 
 
 static func setup() -> void:
@@ -30,6 +34,7 @@ static func setup() -> void:
 	_keys("remove", [KEY_Q])
 	_keys("release_mouse", [KEY_ESCAPE])
 	_keys("toggle_fps", [KEY_F3])
+	_keys("help", [KEY_H])
 	_mouse("place", MOUSE_BUTTON_LEFT)
 	_mouse("remove", MOUSE_BUTTON_RIGHT)
 	_add("undo")

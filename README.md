@@ -54,6 +54,7 @@ You need three free tools. Nothing here needs the command line.
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
 | Let go of the mouse | Esc |
+| Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
 | Show speed (frames per second) | F3 |
 
 A see-through block shows where your next block will go. Nothing can be

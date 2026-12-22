@@ -1,15 +1,19 @@
 class_name Hud
 extends CanvasLayer
 ## Everything drawn on top of the 3D world: the loading screen, the picture
-## bar of blocks, the aiming dot, the Undo button and the "click to play" card.
+## bar of blocks, the aiming dot, the Undo and Help buttons, the help picture and
+## the "click to play" card.
 ##
 ## Built in code so it is easy to read and change. Milestone 3 replaces it with
 ## the full child-friendly interface.
 
 signal block_selected(index: int)
 signal undo_pressed
+signal help_pressed
 
 const SLOT := 64
+const HELP_PICTURE := preload("res://ui/help/help_picture.png")
+const HELP_BUTTON := preload("res://ui/help/help_button.png")
 
 var _loading: Control
 var _loading_bar: ProgressBar
@@ -17,6 +21,7 @@ var _loading_label: Label
 var _bar: HBoxContainer
 var _slots: Array[Panel] = []
 var _click_card: Control
+var _help: Control
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
@@ -30,6 +35,8 @@ func _ready() -> void:
 	_build_crosshair()
 	_build_undo()
 	_build_click_card()
+	_build_help_button()
+	_build_help()
 	_fps = Label.new()
 	_fps.position = Vector2(12, 96)
 	_fps.visible = false
@@ -204,6 +211,63 @@ func _build_click_card() -> void:
 
 func show_click_card(show_it: bool) -> void:
 	_click_card.visible = show_it
+
+
+# ---------- help ----------
+
+## Added after the "click to play" card, so the button stays bright on top of it.
+func _build_help_button() -> void:
+	var b := TextureButton.new()
+	b.texture_normal = HELP_BUTTON
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	b.position = Vector2(112, 13)
+	b.size = Vector2(164, 78)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func(): help_pressed.emit())
+	add_child(b)
+
+
+## The picture of the keys. The dark sheet behind it catches clicks, so nothing
+## underneath can be pressed by accident while it is open.
+func _build_help() -> void:
+	_help = ColorRect.new()
+	(_help as ColorRect).color = Color(0.05, 0.14, 0.26, 0.45)
+	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_help.visible = false
+	var pic := TextureRect.new()
+	pic.texture = HELP_PICTURE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_preset(Control.PRESET_CENTER)
+	pic.offset_left = -640
+	pic.offset_top = -360
+	pic.offset_right = 640
+	pic.offset_bottom = 360
+	_help.add_child(pic)
+	# The H key and red cross are part of the picture; this makes them clickable.
+	var close := Button.new()
+	close.flat = true
+	close.focus_mode = Control.FOCUS_NONE
+	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close.position = Vector2(1096, 48)
+	close.size = Vector2(128, 68)
+	close.pressed.connect(func(): help_pressed.emit())
+	pic.add_child(close)
+	add_child(_help)
+
+
+func show_help(on: bool) -> void:
+	_help.visible = on
+	if on:
+		move_child(_help, get_child_count() - 1)  # always on top
+
+
+func help_open() -> bool:
+	return _help.visible
 
 
 func toggle_fps() -> void:

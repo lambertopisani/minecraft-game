@@ -30,6 +30,7 @@ var _ghost: MeshInstance3D
 var _highlight: MeshInstance3D
 var _autosave := 0.0
 var _ready_to_play := false
+var _mouse_before_help := Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
@@ -82,6 +83,7 @@ func _start() -> void:
 	hud.select(selected)
 	hud.block_selected.connect(_select)
 	hud.undo_pressed.connect(_undo)
+	hud.help_pressed.connect(_toggle_help)
 	hud.hide_loading()
 	hud.show_click_card(not smoke)
 	hud.stats_text = "island %.1f s, meshes %.1f s, %d CPU threads" % [
@@ -240,6 +242,14 @@ func _update_markers() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_to_play:
 		return
+	if event.is_action_pressed("help"):
+		_toggle_help()
+		return
+	if hud.help_open():
+		# Only closing works here, so trying out the keys on the picture is safe.
+		if event.is_action_pressed("release_mouse"):
+			_toggle_help()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -268,9 +278,24 @@ func _notification(what: int) -> void:
 		if _ready_to_play and not smoke:
 			save_now()
 		get_tree().quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and _ready_to_play:
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and _ready_to_play and not hud.help_open():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		hud.show_click_card(true)
+
+
+## Opens or closes the help picture. The player stands still while it is open,
+## and afterwards the mouse goes back to what it was doing before.
+func _toggle_help() -> void:
+	if not _ready_to_play:
+		return
+	var opening := not hud.help_open()
+	hud.show_help(opening)
+	player.process_mode = Node.PROCESS_MODE_DISABLED if opening else Node.PROCESS_MODE_INHERIT
+	if opening:
+		_mouse_before_help = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = _mouse_before_help
 
 
 func _select(index: int) -> void:
