@@ -75,3 +75,26 @@ each visitor can send.
 **Known limit.** Messages are not encrypted yet. Someone already on the home
 Wi-Fi who records the pairing itself could work out the secret from the short
 code. Encryption (DTLS) is planned for Milestone 5.
+
+## Menus and islands
+
+```
+Who is playing?  -->  Pick an island  -->  Playing
+(ProfileService)      (SaveService)        (one island open at a time)
+      ^                 |        ^            |
+      |                 |        +--- palm ---+
+      +---- my face ----+            tree
+                        +--> an island on another PC (NetGuest)
+```
+
+`main.gd` decides what happens; `ui/together_panel.gd` and `ui/island_pages.gd`
+only draw pages and report clicks.
+
+| What | How | Why |
+| --- | --- | --- |
+| The page over a running game | The island stays open behind it until another one is picked | Looking at the menu does not send visitors home. |
+| Pictures of islands | Drawn once when the island is left, from behind the place last built on | All islands look alike from far away; children recognise what they built. |
+| Deleting | The folder moves to `recycle_bin` in one step | It is always whole in one place or the other, even after a power cut. |
+| Own place for each player | `world.json` holds a position and block per player | Two children can share an island on one PC without losing their spot. |
+| Removed players | Their id is remembered and sent like a change | Otherwise the next paired PC would bring them back. |
+| Voice | The one built into Windows | No sound files, no download, works offline. |

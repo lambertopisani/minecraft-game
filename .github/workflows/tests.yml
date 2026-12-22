@@ -31,5 +31,10 @@ jobs:
           ./godot --headless --path game -- --smoke | tee smoke.log
           grep -q "SMOKE RESULT: PASS" smoke.log
 
+      - name: Menus (every page, by mouse clicks)
+        run: |
+          ./godot --headless --path game -s res://tests/menu_bot.gd -- --data="$RUNNER_TEMP/menu" | tee menu.log
+          grep -q "MENU RESULT: PASS" menu.log
+
       - name: Play together (six copies of the game)
         run: python3 tools/play_together_test.py ./godot

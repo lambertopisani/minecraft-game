@@ -13,7 +13,7 @@ extends RefCounted
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
 
-const VERSION := 2  # 2: players' names and pictures
+const VERSION := 3  # 2: players' names and pictures, 3: ages and removed players
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host

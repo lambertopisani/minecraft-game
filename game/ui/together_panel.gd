@@ -1,7 +1,8 @@
 class_name TogetherPanel
 extends CanvasLayer
 ## The "play together" window, opened with the P key or the friends button, and
-## the "who is playing" window, opened by clicking your own figure.
+## the "who is playing" window, opened by clicking your own figure. The pages for
+## choosing an island are in island_pages.gd and use the same window.
 ##
 ## Children only need pictures: the door opens or closes their own island, and
 ## every other open island is a big coloured badge to click. Words appear only
@@ -28,6 +29,12 @@ signal add_photo_pressed(id: String)
 signal photo_file_wanted
 signal photo_cropped(id: String, photo: Image)
 signal photo_removed(id: String)
+signal settings_pressed(id: String)
+signal age_chosen(id: String, age: String)
+signal voice_switched
+signal player_removed(id: String)
+## A sentence to say aloud.
+signal prompt(text: String)
 
 const ICONS := {
 	"friends": preload("res://ui/together/friends.svg"), "home": preload("res://ui/together/home.svg"),
@@ -37,7 +44,9 @@ const ICONS := {
 	"yes": preload("res://ui/together/yes.svg"), "close": preload("res://ui/together/close.svg"),
 	"back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
 	"pencil": preload("res://ui/together/pencil.svg"), "plus": preload("res://ui/together/plus.svg"),
-	"camera": preload("res://ui/together/camera.svg"),
+	"camera": preload("res://ui/together/camera.svg"), "island": preload("res://ui/together/island.svg"),
+	"stop": preload("res://ui/together/stop.svg"), "bin": preload("res://ui/together/bin.svg"),
+	"speaker": preload("res://ui/together/speaker.svg"),
 }
 const EMOTE_ICONS: Array[Texture2D] = [
 	preload("res://ui/together/wave.svg"), preload("res://ui/together/heart.svg"),
@@ -67,6 +76,7 @@ const PAGE := Vector2(1040, 560)
 
 ## Where the photos of the players come from.
 var profiles: ProfileService
+var islands := IslandPages.new(self)
 
 var _shade: ColorRect
 var _page: Panel
@@ -87,6 +97,7 @@ var _islands_box: HFlowContainer
 var _code_label: Label
 var _code_note: Label
 var _mode := ""
+var _mode_before := ""  # of the page that this one replaced
 var _typing_id := ""
 var _typed := ""
 var _typed_label: Label
@@ -132,9 +143,10 @@ func close() -> void:
 
 # ---------- pages ----------
 
-func _new_page(p_mode: String, title := "") -> void:
+func _new_page(p_mode: String, title := "", size := PAGE, can_close := true) -> void:
 	if _page:
 		_page.queue_free()
+	_mode_before = _mode
 	_mode = p_mode
 	_keypad_done = Callable()
 	_islands_box = null
@@ -144,16 +156,27 @@ func _new_page(p_mode: String, title := "") -> void:
 	_page = Panel.new()
 	_page.add_theme_stylebox_override("panel", _box(Color("f4faff"), 36, INK, 6))
 	_page.set_anchors_preset(Control.PRESET_CENTER)
-	_page.offset_left = -PAGE.x / 2
-	_page.offset_right = PAGE.x / 2
-	_page.offset_top = -PAGE.y / 2
-	_page.offset_bottom = PAGE.y / 2
+	_page.offset_left = -size.x / 2
+	_page.offset_right = size.x / 2
+	_page.offset_top = -size.y / 2
+	_page.offset_bottom = size.y / 2
 	_shade.add_child(_page)
-	var x := _picture_button(ICONS["close"], Vector2(84, 84), func(): closed.emit())
-	x.position = Vector2(PAGE.x - 108, 24)
-	_page.add_child(x)
+	if can_close:
+		var x := _picture_button(ICONS["close"], Vector2(84, 84), func(): closed.emit())
+		x.position = Vector2(size.x - 108, 24)
+		_page.add_child(x)
 	if title != "":
 		_text(title, 34, Vector2(130, 36), Vector2(PAGE.x - 260, 50))
+
+
+## Says what this page asks, once, and adds a button to hear it again.
+func _ask(text: String) -> void:
+	if _mode != _mode_before:
+		prompt.emit(text)
+	var wide := _page.offset_right - _page.offset_left > PAGE.x
+	var b := _picture_button(ICONS["speaker"], Vector2(84, 84), func(): prompt.emit(text))
+	b.position = Vector2(_page.offset_right * 2 - (204 if wide else 108), 24 if wide else 112)
+	_page.add_child(b)
 
 
 ## The children's page. `visiting` is the island being visited, or "".
@@ -200,7 +223,7 @@ func show_main(my_id: String, open: bool, visiting: String) -> void:
 
 ## islands: [{"id", "players", "paired", "full", "same_version"}]
 func set_islands(islands: Array) -> void:
-	if _mode != "main" or _islands_box == null:
+	if _islands_box == null:
 		return
 	for c in _islands_box.get_children():
 		c.queue_free()
@@ -268,7 +291,7 @@ func _keypad(p_mode: String, title: String, length: int, secret: bool, done: Cal
 			continue
 		var b := Button.new()
 		b.text = n if n != "<" else ""
-		b.custom_minimum_size = Vector2(106, 78)
+		b.custom_minimum_size = Vector2(106, 80)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 38)
 		_style_button(b, Color.WHITE)
@@ -310,24 +333,17 @@ func _show_digits() -> void:
 
 func show_players(players: Array[Dictionary], current: String, can_add: bool) -> void:
 	_new_page("players")
+	_ask("Who is playing?")
 	var grid := _picture_grid()
 	for p in players:
 		var id: String = p["id"]
 		var b := _card_button(Color("fff3c4") if id == current else Color.WHITE, func(): player_chosen.emit(id))
 		var pic := _icon(_portrait(p), 104)
-		pic.position = Vector2(20, 6)
+		pic.position = Vector2(10, 6)
 		b.add_child(pic)
-		var l := Label.new()
-		l.text = p["name"]
-		l.position = Vector2(4, 110)
-		l.size = Vector2(192, 40)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 25)
-		l.add_theme_color_override("font_color", INK)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(l)
-		var pencil := _picture_button(ICONS["pencil"], Vector2(56, 56), func(): name_edit_pressed.emit(id))
-		pencil.position = Vector2(138, 8)
+		b.add_child(_name_label(p["name"], Vector2(4, 110), Vector2(192, 40)))
+		var pencil := _picture_button(ICONS["pencil"], Vector2(80, 80), func(): name_edit_pressed.emit(id))
+		pencil.position = Vector2(116, 18)
 		b.add_child(pencil)
 		grid.add_child(b)
 	if can_add:
@@ -342,6 +358,18 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 		grid.add_child(looking)
 
 
+func _name_label(text: String, at: Vector2, area: Vector2, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = at
+	l.size = area
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", 25)
+	l.add_theme_color_override("font_color", INK)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
 func _portrait(p: Dictionary) -> Texture2D:
 	if p["picture"] != ProfileService.PHOTO:
 		return FACES[p["picture"]]
@@ -353,6 +381,7 @@ func _portrait(p: Dictionary) -> Texture2D:
 ## Faces of other players cannot be clicked.
 func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 	_new_page("pictures")
+	_ask("Pick a face!")
 	var grid := _picture_grid()
 	for name in FACES:
 		var b := _card_button(Color("fff3c4") if name == current else Color.WHITE, func(): picture_chosen.emit(id, name))
@@ -368,7 +397,7 @@ func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 		var mine := _card_button(Color("fff3c4") if current == ProfileService.PHOTO else Color.WHITE,
 			func(): picture_chosen.emit(id, ProfileService.PHOTO))
 		mine.custom_minimum_size = Vector2(100, 100)
-		mine.position = Vector2(924, 150)
+		mine.position = Vector2(924, 204)
 		var pic := _icon(photo, 88)
 		pic.position = Vector2(6, 6)
 		mine.add_child(pic)
@@ -376,6 +405,10 @@ func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 	var camera := _picture_button(ICONS["camera"], Vector2(92, 92), func(): add_photo_pressed.emit(id))
 	camera.position = Vector2(928, 408)
 	_page.add_child(camera)
+	if id != "":
+		var lock := _picture_button(ICONS["lock"], Vector2(84, 84), func(): settings_pressed.emit(id))
+		lock.position = Vector2(932, 314)
+		_page.add_child(lock)
 	_text("Grown-ups", 18, Vector2(914, 500), Vector2(120, 26))
 
 
@@ -416,6 +449,48 @@ func show_photo(id: String, has_photo: bool) -> void:
 		_page.add_child(remove)
 
 
+## For grown-ups: what suits this player, and taking them off the list.
+func show_settings(id: String, voice_on: bool) -> void:
+	_new_page("settings", "Grown-ups: " + profiles.name_of(id))
+	var pic := _icon(_portrait(profiles.player(id)), 100)
+	pic.position = Vector2(24, 16)
+	_page.add_child(pic)
+	var age := profiles.age_of(id)
+	var rows := [
+		["Younger child", age == "little", func(): age_chosen.emit(id, "little"),
+			"The game also says the name of each block aloud."],
+		["Older child", age == "big", func(): age_chosen.emit(id, "big"),
+			"The game only says what each page asks."],
+		["Voice: on" if voice_on else "Voice: off", false, func(): voice_switched.emit(),
+			"For everybody on this PC. It is the voice built into Windows."],
+	]
+	for i in rows.size():
+		var b := _text_button(rows[i][0], Vector2(240, 80), rows[i][2])
+		if rows[i][1]:
+			b.add_theme_stylebox_override("normal", _box(Color("ffd93d"), 18, INK, 4))
+		b.position = Vector2(60, 136 + 94 * i)
+		_page.add_child(b)
+		_text(rows[i][3], 21, Vector2(330, 160 + 94 * i), Vector2(660, 34), HORIZONTAL_ALIGNMENT_LEFT)
+	var remove := _text_button("Remove player", Vector2(240, 80), func(): show_remove(id))
+	remove.position = Vector2(60, 440)
+	_page.add_child(remove)
+	_text("Also from the PCs you paired. Islands this player made stay.", 21,
+		Vector2(330, 464), Vector2(660, 34), HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func show_remove(id: String) -> void:
+	_new_page("remove", "Remove %s from the list of players?" % profiles.name_of(id))
+	var pic := _icon(_portrait(profiles.player(id)), 200)
+	pic.position = Vector2(PAGE.x / 2 - 100, 120)
+	_page.add_child(pic)
+	var no := _text_button("Keep", Vector2(240, 90), func(): settings_pressed.emit(id))
+	no.position = Vector2(260, 400)
+	_page.add_child(no)
+	var yes := _text_button("Remove", Vector2(240, 90), func(): player_removed.emit(id))
+	yes.position = Vector2(540, 400)
+	_page.add_child(yes)
+
+
 ## False if the file is not a picture the game can open.
 func load_photo(path: String) -> bool:
 	return _cropper != null and _cropper.load_file(path)
@@ -444,6 +519,7 @@ func _card_button(color: Color, action: Callable) -> Button:
 ## The letters sit where they are on the keyboard, which helps finding them.
 func show_name(id: String, old_name: String) -> void:
 	_new_page("name")
+	_ask("Type your name!")
 	_typing_id = id
 	_typed = old_name
 	var figure := _figure(Color("9db4c8"), 120)
@@ -589,10 +665,10 @@ func _build_emotes() -> void:
 	_emotes.anchor_right = 1.0
 	_emotes.anchor_top = 0.5
 	_emotes.anchor_bottom = 0.5
-	_emotes.offset_left = -92
-	_emotes.offset_top = -190
+	_emotes.offset_left = -96
+	_emotes.offset_top = -216
 	for i in EMOTE_ICONS.size():
-		var b := _picture_button(EMOTE_ICONS[i], Vector2(76, 76), func(): emote_pressed.emit(i))
+		var b := _picture_button(EMOTE_ICONS[i], Vector2(80, 80), func(): emote_pressed.emit(i))
 		var key := Label.new()
 		key.text = EMOTE_KEYS[i]
 		key.position = Vector2(-26, 22)
@@ -609,7 +685,7 @@ func _build_seats() -> void:
 	_seats.anchor_left = 1.0
 	_seats.anchor_right = 1.0
 	_seats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_seats.offset_top = 62
+	_seats.offset_top = 14
 	_seats.offset_right = -16
 	_seats.add_theme_constant_override("separation", 6)
 	_seats.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -628,12 +704,12 @@ func set_players(roster: Dictionary, my_slot: int, names := {}) -> void:
 	slots.sort()
 	for slot in slots:
 		var card := Panel.new()
-		card.custom_minimum_size = Vector2(56, 60)
+		card.custom_minimum_size = Vector2(80, 80)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_theme_stylebox_override("panel",
 			_box(Color.WHITE, 14, INK, 4) if slot == my_slot else StyleBoxEmpty.new())
-		var figure := _figure(NetProtocol.COLORS[slot], 46)
-		figure.position = Vector2(5, 5)
+		var figure := _figure(NetProtocol.COLORS[slot], 62)
+		figure.position = Vector2(9, 8)
 		card.add_child(figure)
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if slot == my_slot:

@@ -29,7 +29,7 @@ func _say(what: String, more := {}) -> void:
 
 
 func _process(delta: float) -> bool:
-	if main == null or not main._ready_to_play:
+	if main == null or not (main._ready_to_play or main.panel.mode() == "islands" or main.panel.waiting()):
 		return false
 	_frames += 1
 	_slowest = maxf(_slowest, delta)
@@ -40,6 +40,8 @@ func _process(delta: float) -> bool:
 		now = "waiting"
 	elif main.visiting:
 		now = "visiting"
+	elif not main._ready_to_play:
+		now = "menu"
 	if now != _announced:
 		_announced = now
 		_say(now, {"slot": main.guest.my_slot if main.visiting else 0})
@@ -77,6 +79,11 @@ func _obey(o: Dictionary) -> bool:
 			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "placed": _placed,
 				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
 				"slowest_ms": int(_slowest * 1000), "position": var_to_str(main.player.position)})
+		"menu":  # as at the start of the game, before an island is open
+			main._leave_island()
+			main.world_name = ""
+			main.hud.show_sky()
+			main._show_islands()
 		"undo":
 			main._undo()
 		"close":

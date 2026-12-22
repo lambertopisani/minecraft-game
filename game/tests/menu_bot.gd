@@ -1,0 +1,266 @@
+extends SceneTree
+## Plays the menus of the real game with mouse clicks only, like a child would:
+## new player, new islands up to six, a seventh, switching player, going back.
+##
+##   godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>
+##
+## Prints "MENU RESULT: PASS" and exits with 0 if everything worked. Add
+## "--shots=<folder>" (without --headless) to save a picture of every page.
+
+var main: Node
+var data := ""
+var failed := 0
+var _shot := 0
+
+
+func _initialize() -> void:
+	Engine.max_fps = 60
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_play()
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + what)
+	if not ok:
+		failed += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _until(done: Callable, what: String, seconds := 60.0) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000)
+	while not done.call():
+		if Time.get_ticks_msec() > end:
+			_check(false, "waited too long: " + what)
+			return
+		await process_frame
+
+
+func _shoot(name: String) -> void:
+	var folder: String = main._arg_value("--shots=")
+	if folder == "":
+		return
+	await _frames(4)
+	await RenderingServer.frame_post_draw
+	_shot += 1
+	root.get_texture().get_image().save_png("%s/%02d-%s.png" % [folder, _shot, name])
+
+
+func _mouse(at: Vector2, down: bool) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move)
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = at
+	e.global_position = at
+	root.push_input(e)
+
+
+## Clicks the middle of a control, where it really is on the screen, so a
+## button that is covered or outside the window fails the test.
+func _click(c: Control, small_ok := false) -> void:
+	await _frames(2)
+	var r := c.get_global_rect()
+	if not small_ok and minf(r.size.x, r.size.y) < 80.0:
+		_check(false, "button smaller than 80 pixels: %s %s" % [main.panel.mode(), r.size])
+	var at := root.get_final_transform() * r.get_center()
+	_mouse(at, true)
+	await _frames(2)
+	_mouse(at, false)
+	await _frames(2)
+
+
+func _press_key(key: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = key
+		e.unicode = char(key).to_lower().unicode_at(0) if key < 128 else 0
+		e.pressed = down
+		root.push_input(e)
+	await _frames(1)
+
+
+## The button on the page that shows this picture.
+func _with_picture(texture: Texture2D, from: Node = null) -> Control:
+	var top: Node = from if from else main.panel._page
+	for b in top.find_children("*", "TextureButton", true, false):
+		if b.texture_normal == texture and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func _icon(name: String) -> Control:
+	return _with_picture(TogetherPanel.ICONS[name])
+
+
+func _cards() -> Array:
+	return main.panel._page.find_children("*", "GridContainer", true, false)[0].get_children().filter(
+		func(c): return c is Button)
+
+
+func _playing() -> bool:
+	return main._ready_to_play and not main.panel.is_open()
+
+
+func _to_islands() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(_with_picture(Hud.ISLAND, main.hud))
+	_check(main.panel.mode() == "islands", "the island button opens the islands")
+
+
+func _new_player(name: String, face: int) -> void:
+	for ch in name:
+		await _press_key(OS.find_keycode_from_string(ch))
+	await _click(_icon("yes"))
+	await _click(_cards()[face])
+
+
+func _play() -> void:
+	await _until(func(): return main._menu_ready, "the menu")
+	var said: Voice = main.voice
+	_check(main.panel.mode() == "name", "the first start asks for a name")
+	await _shoot("name")
+	await _new_player("ANNA", 0)
+	_check(main.profiles.current_name() == "Anna" and main.panel.mode() == "islands", "then for an island")
+	_check(said.last_said == "Pick an island!", "and says so")
+	_check(_cards().is_empty(), "there is none yet")
+	await _press_key(KEY_ESCAPE)
+	await _press_key(KEY_P)
+	_check(main.panel.mode() == "islands", "keys do not close the menu when no island is open")
+	await _shoot("no-islands")
+
+	await _click(_icon("plus"))
+	await _until(_playing, "the first island")
+	var first: String = main.world_name
+	_check(main.home_open and first.begins_with("island_"), "the plus makes an island")
+	await _shoot("playing")
+	main._select(1)
+	_check(said.last_said == "Dirt", "a little player hears the block's name")
+	await _press_key(KEY_0)
+	_check(main.selected == Blocks.GROUPS[1], "0 shows the colours")
+	await _press_key(KEY_3)
+	_check(Blocks.PALETTE[main.selected] == Blocks.YELLOW, "3 is the third colour")
+	await _press_key(KEY_9)
+	_check(Blocks.PALETTE[main.selected] == Blocks.YELLOW, "there is no ninth colour")
+	await _shoot("colours")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(main.hud._group_tabs[0])
+	_check(main.selected == 0, "clicking the tree shows nature blocks")
+	await _click(main.hud._group_tabs[1])
+	await _click(main.hud._slots[Blocks.PALETTE.find(Blocks.YELLOW)])
+
+	# Something to recognise in the picture: a yellow tower.
+	var ahead: Vector3 = main.player.position + Vector3(0, 0, -6)
+	for y in 5:
+		for x in 3:
+			main._on_place(Vector3i(int(ahead.x) + x, main.world.surface_y(int(ahead.x) + x, int(ahead.z)) + 1, int(ahead.z)))
+	var built: String = main.world.checksum()
+	main.player.position.y += 3
+	main.player.flying = true
+	var anna_at: Vector3 = main.player.position
+
+	await _to_islands()
+	_check(_cards().size() == 1, "one island in the menu")
+	if DisplayServer.get_name() != "headless":
+		_check(main.saves.picture(first) != null, "with a picture")
+	await _click(_cards()[0])
+	_check(_playing() and main.world_name == first, "clicking the open island goes back to it")
+
+	# Another child takes over, and gets a place of their own.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _to_islands()
+	main.panel.me_pressed.emit()
+	await _shoot("players-one")
+	await _click(_icon("plus") if _icon("plus") else _cards()[-1])
+	await _new_player("LEO", 1)
+	_check(_playing() and main.profiles.current_name() == "Leo", "Leo plays now")
+	main._select(3)
+	main.player.position += Vector3(5, 6, 5)
+	var anna: String = main.profiles.players[0]["id"]
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	main.panel.me_pressed.emit()
+	await _shoot("players")
+	await _click(_cards()[0])
+	_check(main.profiles.current_id == anna and main.player.position.distance_to(anna_at) < 0.6, "Anna is back in her place")
+	_check(Blocks.PALETTE[main.selected] == Blocks.YELLOW, "with her block")
+
+	# Five more islands, then a seventh.
+	for i in 5:
+		await _to_islands()
+		await _click(_icon("plus"))
+		await _until(func(): return _playing() and main.home_open, "island %d" % (i + 2))
+	_check(main.saves.list_islands().size() == 6, "six islands")
+	var open_now: String = main.world_name
+	await _to_islands()
+	await _shoot("six-islands")
+	await _click(_icon("plus"))
+	_check(main.panel.mode() == "which_goes", "the seventh asks which one goes")
+	_check(said.last_said.begins_with("Which island"), "and says so")
+	await _shoot("which-goes")
+	await _click(_cards()[5])
+	_check(main.panel.mode() == "which_goes", "the open island cannot be chosen")
+	await _click(_cards()[0])
+	_check(main.panel.mode() == "really", "the chosen one is shown large")
+	await _shoot("really")
+	var tick: HoldButton = main.panel._page.find_children("*", "HoldButton", true, false)[0]
+	await _click(tick)
+	await _frames(30)
+	_check(main.panel.mode() == "really" and main.saves.world_exists(first), "a quick click deletes nothing")
+	await _click(_icon("close"))
+	_check(main.panel.mode() == "islands" and main.saves.list_islands().size() == 6, "the red cross goes back")
+	await _click(_icon("plus"))
+	await _click(_cards()[0])
+	tick = main.panel._page.find_children("*", "HoldButton", true, false)[0]
+	_mouse(root.get_final_transform() * tick.get_global_rect().get_center(), true)
+	await create_timer(1.2).timeout
+	await _shoot("holding")
+	_check(main.saves.world_exists(first), "not yet after one second")
+	await _until(func(): return _playing() and main.world_name != open_now, "the seventh island")
+	_mouse(Vector2.ZERO, false)
+	_check(not main.saves.world_exists(first) and main.saves.list_islands().size() == 6, "holding lets it go")
+	var bin: Array = main.saves.list_recycled()
+	_check(bin.size() == 1 and bin[0]["name"] == first, "it is in the recycle bin")
+	main.saves.recycle(main.saves.list_islands()[0]["name"])
+	_check(main.saves.restore_recycled(bin[0]["folder"]) == OK, "and can come back")
+	await _to_islands()
+	await _click(_cards()[0])
+	await _until(func(): return _playing() and main.world_name == first, "the restored island")
+	_check(main.world.checksum() == built, "with everything that was built")
+	_check(main.player.position.distance_to(anna_at) < 0.6, "and Anna where she was")
+
+	# Pages for grown-ups.
+	main.store.set_pin("1234")
+	main.panel.me_pressed.emit()
+	await _click(_with_picture(TogetherPanel.ICONS["pencil"], _cards()[1]))
+	await _shoot("name-edit")
+	await _click(_icon("yes"))
+	await _shoot("faces")
+	await _click(_icon("lock"))
+	for d in "1234":
+		await _press_key(OS.find_keycode_from_string(d))
+	_check(main.panel.mode() == "settings", "the PIN opens a player's settings")
+	var leo: String = main.profiles.players[1]["id"]
+	main.panel.age_chosen.emit(leo, "big")
+	await _shoot("settings")
+	_check(main.profiles.age_of(leo) == "big", "older child")
+	main.panel.show_remove(leo)
+	await _shoot("remove")
+	main.panel.player_removed.emit(leo)
+	_check(main.profiles.players.size() == 1 and main.panel.mode() == "players", "Leo is off the list")
+	await _click(_icon("close"))
+	_check(_playing(), "back to the game")
+	main.panel.islands.show_leave([1, 2])
+	await _shoot("leave")
+	main._show_islands()
+	print("MENU RESULT: ", "FAIL" if failed else "PASS")
+	if failed:
+		quit(1)
+	else:
+		await _click(_icon("stop"))  # the last button: it saves and closes the game

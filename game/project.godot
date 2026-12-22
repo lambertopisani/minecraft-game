@@ -12,6 +12,10 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="KidsBlocks"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[audio]
+
+general/text_to_speech=true
+
 [display]
 
 window/size/viewport_width=1280

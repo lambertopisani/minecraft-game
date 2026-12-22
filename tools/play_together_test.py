@@ -128,6 +128,9 @@ def main():
             c.wait("home", 90)
         own_islands = {g.name: g.ask("report")["sum"] for g in guests}
 
+        cat = guests[2]
+        cat.ask("menu")  # she visits straight from the menu
+
         slowest_join = 0.0
         for i, g in enumerate(guests):
             code = host.ask("code")
@@ -172,6 +175,10 @@ def main():
         host.order("close")
         for g in guests:
             check(g.wait("ended")["reason"] == "closed", f"{g.name} is told that the island closed")
+            if g is cat:
+                g.wait("menu")
+                check(True, "cat is back in the menu, where she started")
+                continue
             g.wait("home")
             check(g.ask("report")["sum"] == own_islands[g.name], f"{g.name} is back on an unchanged home island")
         for c in [host, *guests]:

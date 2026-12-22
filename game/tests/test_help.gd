@@ -37,6 +37,15 @@ func test_picture_matches_the_controls() -> void:
 func test_number_keys_match_the_picture_bar() -> void:
 	for i in BLOCKS_IN_PICTURE.size():
 		assert_eq(Blocks.PALETTE[i], BLOCKS_IN_PICTURE[i], "key %d" % (i + 1))
+	assert_eq(Blocks.group_end(0), BLOCKS_IN_PICTURE.size(), "the first group is the one in the picture")
+
+
+func test_every_block_has_a_key() -> void:
+	for g in Blocks.GROUPS.size():
+		assert_true(Blocks.group_end(g) - Blocks.GROUPS[g] <= 9, "keys 1 to 9 reach the whole group")
+		assert_eq(Blocks.group_of(Blocks.GROUPS[g]), g)
+		assert_eq(Blocks.group_of(Blocks.group_end(g) - 1), g)
+	assert_eq(Blocks.group_end(Blocks.GROUPS.size() - 1), Blocks.PALETTE.size())
 
 
 func test_h_only_opens_help() -> void:
