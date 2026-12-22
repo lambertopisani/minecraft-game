@@ -39,12 +39,17 @@ var _paused := false
 
 # Shared play
 var store: PairingStore
+var profiles: ProfileService  # who plays on this PC
 var finder: IslandFinder
 var panel: TogetherPanel
 var host: NetHost  # set while this island is open to visitors
 var guest: NetGuest  # set while joining or visiting another island
 var visiting := false
 var avatars := {}  # seat number -> Avatar
+var _new_name := ""  # typed, still choosing a picture
+var _photo_for := ""  # whose photo a grown-up is adding, "" for a new player
+var _file_dialog: FileDialog
+var _asked := {}  # PCs whose list of players was fetched since the page opened
 var _after_pin := ""  # what the PIN was asked for
 var _go_home_reason := ""  # the visit ended while the island was still loading
 var _backed_up := false
@@ -66,6 +71,9 @@ func _ready() -> void:
 	var data := _arg_value("--data=")
 	saves = SaveService.new(data if data != "" else "user://")
 	store = PairingStore.new(data if data != "" else "user://")
+	profiles = ProfileService.new(data if data != "" else "user://")
+	if _arg_value("--name=") != "" and profiles.players.is_empty():
+		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
 	if _arg_value("--port=") != "":
 		_game_port = int(_arg_value("--port="))
 	if _arg_value("--find-port=") != "":
@@ -93,6 +101,9 @@ func _start() -> void:
 	_ready_to_play = true
 	if store.hosting and not smoke:
 		_open_door()
+	_on_roster_changed()
+	if not smoke and _arg_value("--screenshot=") == "" and _arg_value("--name=") == "":
+		_ask_who_plays()
 
 	if smoke:
 		_run_smoke_test()
@@ -422,8 +433,20 @@ func _make_together() -> void:
 	finder.changed.connect(_show_found_islands)
 	add_child(finder)
 	panel = TogetherPanel.new()
+	panel.profiles = profiles
 	add_child(panel)
-	panel.closed.connect(_toggle_together)
+	panel.closed.connect(_close_panel)
+	panel.me_pressed.connect(_show_players)
+	panel.player_chosen.connect(_on_player_chosen)
+	panel.name_edit_pressed.connect(_edit_player)
+	panel.name_entered.connect(_on_name_entered)
+	panel.picture_chosen.connect(_on_picture_chosen)
+	panel.add_photo_pressed.connect(func(id):
+		_photo_for = id
+		_ask_pin("photo"))
+	panel.photo_file_wanted.connect(_choose_photo_file)
+	panel.photo_cropped.connect(_on_photo_cropped)
+	panel.photo_removed.connect(_on_photo_removed)
 	panel.door_pressed.connect(_on_door)
 	panel.island_pressed.connect(_on_island)
 	panel.go_home_pressed.connect(func():
@@ -436,6 +459,130 @@ func _make_together() -> void:
 	panel.code_entered.connect(_on_code)
 	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
 	panel.address_entered.connect(_on_address)
+
+
+# --- who is playing ---
+
+## At every start each child picks their own picture. Somebody new types a name
+## and chooses a face. If this PC is paired, players made on the other PCs
+## appear here by themselves.
+func _ask_who_plays() -> void:
+	if profiles.players.is_empty() and store.islands.is_empty():
+		_edit_player("")
+	else:
+		_show_players()
+
+
+func _show_players() -> void:
+	if not _ready_to_play or hud.help_open() or panel.waiting() or panel.is_open():
+		return
+	_asked.clear()
+	panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
+	if not visiting:
+		finder.start()
+	_update_pause()
+
+
+## Compares lists of players with every paired PC whose island is open.
+func _fetch_players() -> void:
+	for id in finder.found:
+		var f: Dictionary = finder.found[id]
+		if _asked.has(id) or not store.islands.has(id) or f["version"] != NetProtocol.VERSION:
+			continue
+		_asked[id] = true
+		var g := NetGuest.new()
+		g.list_only = true
+		g.profiles = profiles
+		g.players_changed.connect(_on_players_changed)
+		g.ended.connect(func(_reason): g.queue_free())
+		add_child(g)
+		g.join(store, id, f["address"], f["port"])
+
+
+func _on_players_changed() -> void:
+	if panel.mode() == "players":
+		panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
+	if host:
+		host.send_players()
+	_tell_my_name()
+
+
+## id "" means a new player.
+func _edit_player(id: String) -> void:
+	panel.show_name(id, profiles.name_of(id))
+	_update_pause()
+
+
+func _on_name_entered(id: String, text: String) -> void:
+	_new_name = text
+	panel.show_pictures(id, profiles.picture_of(id), profiles.taken_pictures(id))
+
+
+func _on_picture_chosen(id: String, picture: String, photo := "") -> void:
+	if id == "":
+		profiles.add(_new_name, picture, photo)
+	else:
+		profiles.change(id, _new_name, picture, photo)
+		profiles.choose(id)
+	_share_players()
+	_close_panel()
+	_tell_my_name()
+
+
+func _share_players() -> void:
+	if host:
+		host.send_players()
+	if guest:
+		guest.send_players()
+
+
+# A photo needs the PIN, so children cannot browse the files on the PC.
+
+func _choose_photo_file() -> void:
+	if _file_dialog == null:
+		_file_dialog = FileDialog.new()
+		_file_dialog.use_native_dialog = true  # the normal Windows window
+		_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		_file_dialog.title = "Choose a photo"
+		_file_dialog.filters = PackedStringArray(["*.jpg,*.jpeg,*.png,*.webp;Photos"])
+		_file_dialog.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+		_file_dialog.file_selected.connect(_on_photo_file)
+		add_child(_file_dialog)
+	_file_dialog.popup_centered(Vector2i(900, 600))
+
+
+func _on_photo_file(path: String) -> void:
+	if panel.mode() == "photo" and not panel.load_photo(path):
+		panel.toast("close", "The game cannot open this file. Save the photo as JPG or PNG first.")
+
+
+func _on_photo_cropped(id: String, image: Image) -> void:
+	var photo := profiles.save_photo(image)
+	if photo == "":
+		panel.toast("close", "The photo could not be saved.")
+		return
+	_on_picture_chosen(id, ProfileService.PHOTO, photo)
+
+
+func _on_photo_removed(id: String) -> void:
+	profiles.remove_photo(id)
+	_share_players()
+	panel.show_pictures(id, profiles.picture_of(id), profiles.taken_pictures(id))
+
+
+func _on_player_chosen(id: String) -> void:
+	profiles.choose(id)
+	_close_panel()
+	_tell_my_name()
+
+
+func _tell_my_name() -> void:
+	if host:
+		host.my_name = profiles.current_name()
+	if guest:
+		guest.my_name = profiles.current_name()
+	_on_roster_changed()
 
 
 func my_pose() -> Array:
@@ -470,6 +617,9 @@ func _close_panel() -> void:
 
 
 func _show_found_islands() -> void:
+	if panel.mode() == "players":
+		_fetch_players()
+		return
 	var list := []
 	for id in finder.found:
 		var f: Dictionary = finder.found[id]
@@ -499,6 +649,9 @@ func _open_door() -> bool:
 	var h := NetHost.new()
 	h.spawn_point = _spawn_point()
 	h.host_pose = my_pose
+	h.my_name = profiles.current_name()
+	h.profiles = profiles
+	h.players_changed.connect(_on_players_changed)
 	h.last_places = meta.get("guests", {})
 	if h.start(world, commands, store, _game_port, _find_port) != OK:
 		h.free()
@@ -536,10 +689,13 @@ func _ask_pin(purpose: String) -> void:
 func _on_pin(pin: String) -> void:
 	if not store.has_pin():
 		store.set_pin(pin)
-		panel.toast("yes", "PIN saved. You need it to let another PC in.")
+		panel.toast("yes", "PIN saved. You need it to let another PC in or add a photo.")
 	elif not store.check_pin(pin):
 		panel.toast("lock", "Too many tries. Wait half a minute." if store.pin_locked() else "That is not the PIN.")
 		panel.show_pin(false)
+		return
+	if _after_pin == "photo":
+		panel.show_photo(_photo_for, profiles.photo_of(_photo_for) != "")
 		return
 	if _after_pin == "door":
 		_on_door()
@@ -596,6 +752,9 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	_close_panel()
 	guest = NetGuest.new()
 	guest.my_pose = my_pose
+	guest.my_name = profiles.current_name()
+	guest.profiles = profiles
+	guest.players_changed.connect(_on_players_changed)
 	guest.entered.connect(_on_entered)
 	guest.rejoined.connect(_on_rejoined)
 	guest.connection_lost.connect(_on_connection_lost)
@@ -706,8 +865,16 @@ func roster() -> Dictionary:
 	return guest.roster if guest and visiting else {0: true}
 
 
+## Seat number -> name of everybody on this island.
+func player_names() -> Dictionary:
+	if host:
+		return host.names()
+	return guest.names if guest and visiting else {0: profiles.current_name()}
+
+
 func _on_roster_changed() -> void:
 	var who := roster()
+	var called := player_names()
 	var me: int = guest.my_slot if guest and visiting else 0
 	for slot in avatars.keys():
 		if not who.has(slot) or slot == me:
@@ -723,7 +890,8 @@ func _on_roster_changed() -> void:
 			add_child(a)
 			avatars[slot] = a
 		avatars[slot].set_away(not who[slot])
-	panel.set_players(who, me)
+		avatars[slot].set_player_name(called.get(slot, ""))
+	panel.set_players(who, me, called)
 
 
 func _update_friends() -> void:

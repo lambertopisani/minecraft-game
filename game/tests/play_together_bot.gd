@@ -74,7 +74,7 @@ func _obey(o: Dictionary) -> bool:
 			var seen := 0
 			for slot in main.avatars:
 				seen += 1 if main.avatars[slot].visible else 0
-			_say("report", {"sum": main.world.checksum(), "friends": seen, "placed": _placed,
+			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "placed": _placed,
 				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
 				"slowest_ms": int(_slowest * 1000), "position": var_to_str(main.player.position)})
 		"undo":

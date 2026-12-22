@@ -10,9 +10,12 @@ signal entered(position: Vector3, yaw: float)
 signal rejoined(chunks: Array[Vector2i])
 signal connection_lost
 ## The visit is over or never started. Reasons: "closed" (the host stopped),
-## "lost", "unreachable", "full", "version", "not_paired", "wrong_code", "no_code".
+## "lost", "unreachable", "full", "version", "not_paired", "wrong_code", "no_code",
+## or "done" when only the lists of players were compared.
 signal ended(reason: String)
 signal roster_changed
+## The other PC knew players that this one did not.
+signal players_changed
 signal emote_received(slot: int, emote: int)
 
 enum { IDLE, CONNECTING, PLAYING, WAITING }
@@ -33,6 +36,18 @@ var state := IDLE
 ## Seat number -> [position, yaw, pitch, flying], newest known.
 var poses := {}
 var roster := {}
+## The family's players, shared with every paired PC.
+var profiles: ProfileService
+## True to only compare the lists of players and leave again.
+var list_only := false
+## Seat number -> name.
+var names := {}
+## This player's name. Only sent once the host has proved that it is a paired PC.
+var my_name := "":
+	set(value):
+		my_name = value
+		if state == PLAYING:
+			_send(["name", my_name])
 ## Returns this player's pose: [position, yaw, pitch, flying].
 var my_pose: Callable
 var give_up_ms := GIVE_UP_MS
@@ -47,6 +62,8 @@ var _loading := false
 var _held: Array[PackedInt32Array] = []  # changes that arrived while drawing the island
 var _since := 0
 var _connected := false
+var _list_open := false  # comparing lists, and the host has proved itself
+var _list_sent := false
 var _heard := 0
 var _lost_at := 0
 var _pose_timer := 0.0
@@ -61,6 +78,11 @@ func join(p_store: PairingStore, p_host_id: String, address: String, port: int, 
 	_port = port
 	_code = code
 	_connect()
+
+
+func send_players() -> void:
+	if profiles and state == PLAYING:
+		_send(["players", profiles.to_message()])
 
 
 func leave() -> void:
@@ -166,6 +188,9 @@ func _hang_up() -> void:
 ## The connection failed. During a visit, wait and retry; otherwise give up.
 func _on_trouble() -> void:
 	_hang_up()
+	if _list_sent:
+		_finish("done")
+		return
 	if world == null:
 		_finish("unreachable")
 		return
@@ -206,6 +231,20 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"welcome":
 			if state == CONNECTING and m.size() == 8:
 				_on_welcome(m)
+		"list":
+			if state == CONNECTING and list_only and m.size() == 3:
+				_on_list(m)
+		"players":
+			if state == PLAYING and m.size() == 2:
+				_merge_players(m[1])
+				if profiles and not profiles.missing_photos().is_empty():
+					_send(["need", profiles.missing_photos()])
+		"photo":
+			if (state == PLAYING or _list_open) and m.size() == 2 and profiles and profiles.receive_photo(m[1]):
+				players_changed.emit()
+		"need":
+			if (state == PLAYING or _list_open) and m.size() == 2 and m[1] is Array:
+				_on_need(m[1])
 		"blocks":
 			if state == PLAYING and m.size() == 2 and m[1] is PackedInt32Array:
 				if _loading:
@@ -216,8 +255,13 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if m.size() == 2 and m[1] is PackedFloat32Array:
 				_on_state(m[1])
 		"roster":
-			if m.size() == 2 and m[1] is Dictionary:
-				roster = m[1]
+			if m.size() == 3 and m[1] is Dictionary and m[2] is Dictionary:
+				roster = {}
+				names = {}
+				for slot in m[1]:
+					if slot is int and slot >= 0 and slot < NetProtocol.MAX_PLAYERS:
+						roster[slot] = m[1][slot] == true
+						names[slot] = ProfileService.clean_name(str(m[2].get(slot, "")))
 				for slot in poses.keys():
 					if not roster.has(slot):
 						poses.erase(slot)
@@ -249,7 +293,35 @@ func _on_hello(m: Array) -> void:
 		_finish("not_paired")
 		return
 	_send(["login", NetProtocol.VERSION, store.device_id, "code" if _code != "" else "token", nonce,
-		NetProtocol.hmac(_key, "guest", _nonces)])
+		NetProtocol.hmac(_key, "guest", _nonces), list_only])
+
+
+func _on_list(m: Array) -> void:
+	if not (m[1] is PackedByteArray) or not NetProtocol.same(NetProtocol.hmac(_key, "host", _nonces), m[1]):
+		_finish("not_paired")
+		return
+	_list_open = true
+	_merge_players(m[2])
+	_send(["need", profiles.missing_photos()])
+	_send(["players", profiles.to_message()])
+
+
+## Sends the photos the host does not have yet. When only comparing lists, this
+## is the last thing it asks; the photos we asked for have arrived before it.
+func _on_need(photos: Array) -> void:
+	if profiles:
+		for photo in photos.slice(0, ProfileService.MAX_PLAYERS):
+			var pixels := profiles.photo_pixels(photo)
+			if not pixels.is_empty():
+				_send(["photo", pixels])
+	if _list_open:
+		_send(["done"])
+		_list_sent = true  # the host hangs up once it has everything
+
+
+func _merge_players(list) -> void:
+	if profiles and list is Array and profiles.merge(list):
+		players_changed.emit()
 
 
 func _on_welcome(m: Array) -> void:
@@ -271,6 +343,8 @@ func _on_welcome(m: Array) -> void:
 	my_slot = m[2]
 	state = PLAYING
 	_heard = Time.get_ticks_msec()
+	_send(["name", my_name])
+	send_players()
 	if world == null:
 		world = VoxelWorld.new(m[3], m[4])
 		for i in chunks.size():

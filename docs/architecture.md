@@ -63,6 +63,7 @@ PCs can never show different islands.
 | Arriving | The whole island in one compressed message, then only changes | Simple, and always correct after a reconnect. |
 | Positions | 15 a second, may get lost | A newer one is on its way; blocks use guaranteed, ordered delivery. |
 | Undo | One list per player | Nobody can undo someone else's work. |
+| Players' names and pictures | Each PC keeps the whole list; paired PCs swap lists when they meet, the later change wins, and each asks for the photos it lacks | A child finds their picture on any PC, without a server. Only sent after both PCs proved who they are. |
 | Lost Wi-Fi | Noticed after 4 s, retried every 3 s for a minute; the host keeps the seat for 2 minutes | |
 
 **Who may join.** Only PCs a grown-up paired. Pairing uses a six-digit code (one

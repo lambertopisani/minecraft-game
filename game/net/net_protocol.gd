@@ -7,19 +7,21 @@ extends RefCounted
 ## turned into bytes by Godot. Objects are never encoded or decoded, so a
 ## message can only ever contain plain data, not code.
 ##
-## Guest to host: login, pose, place, remove, undo, emote, alive, bye
-## Host to guest: hello, welcome, refused, blocks, state, roster, emote, bye
+## Guest to host: login, name, players, need, photo, done, pose, place, remove, undo, emote, alive, bye
+## Host to guest: hello, welcome, refused, blocks, state, roster, players, need, photo, emote, bye
 ##
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
 
-const VERSION := 1
+const VERSION := 2  # 2: players' names and pictures
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host
 const MAX_GUESTS := MAX_PLAYERS - 1
 ## Guests only send tiny messages; anything bigger is not our game.
-const MAX_GUEST_MESSAGE := 2048
+const MAX_GUEST_MESSAGE := 4096
+## Except a player's photo, and only from a PC that proved it is paired.
+const MAX_PHOTO_MESSAGE := ProfileService.PHOTO_BYTES + 64
 const NONCE_BYTES := 16
 const FIND_MAGIC := "block-island"
 const EMOTES: Array[String] = ["wave", "heart", "come", "look", "thumb"]

@@ -70,7 +70,7 @@ class Copy:
         self.log = open(folder / f"{name}.log", "w")
         self.process = subprocess.Popen(
             [godot, "--headless", "--path", str(GAME), "-s", "res://tests/play_together_bot.gd", "--",
-             f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
+             f"--name={name.capitalize()}", f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=self._listen, daemon=True).start()
 
@@ -164,6 +164,8 @@ def main():
                   f"slowest frame {r['slowest_ms']} ms, {r['slow_frames']} of {r['frames']} frames under 30 fps")
         check(len({r["sum"] for r in reports.values()}) == 1, "all five islands are identical")
         check(all(r["friends"] == 4 for r in reports.values()), "everybody sees the four others")
+        check(all(sorted(r["names"]) == ["Ann", "Ben", "Cat", "Dad", "Host"] for r in reports.values()),
+              "everybody sees everybody's name")
         r = reports["host"]
         check(r["slow_frames"] < r["frames"] * 0.02, "the host keeps up with five busy players")
 

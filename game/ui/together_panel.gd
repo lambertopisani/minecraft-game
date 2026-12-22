@@ -1,6 +1,7 @@
 class_name TogetherPanel
 extends CanvasLayer
-## The "play together" window, opened with the P key or the friends button.
+## The "play together" window, opened with the P key or the friends button, and
+## the "who is playing" window, opened by clicking your own figure.
 ##
 ## Children only need pictures: the door opens or closes their own island, and
 ## every other open island is a big coloured badge to click. Words appear only
@@ -17,6 +18,16 @@ signal grown_ups_pressed
 signal new_code_pressed
 signal address_entered(address: String)
 signal stop_waiting_pressed
+signal me_pressed
+signal player_chosen(id: String)
+## id "" stands for a new player.
+signal name_edit_pressed(id: String)
+signal name_entered(id: String, text: String)
+signal picture_chosen(id: String, picture: String)
+signal add_photo_pressed(id: String)
+signal photo_file_wanted
+signal photo_cropped(id: String, photo: Image)
+signal photo_removed(id: String)
 
 const ICONS := {
 	"friends": preload("res://ui/together/friends.svg"), "home": preload("res://ui/together/home.svg"),
@@ -25,12 +36,22 @@ const ICONS := {
 	"full": preload("res://ui/together/full.svg"), "update": preload("res://ui/together/update.svg"),
 	"yes": preload("res://ui/together/yes.svg"), "close": preload("res://ui/together/close.svg"),
 	"back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
+	"pencil": preload("res://ui/together/pencil.svg"), "plus": preload("res://ui/together/plus.svg"),
+	"camera": preload("res://ui/together/camera.svg"),
 }
 const EMOTE_ICONS: Array[Texture2D] = [
 	preload("res://ui/together/wave.svg"), preload("res://ui/together/heart.svg"),
 	preload("res://ui/together/come.svg"), preload("res://ui/together/look.svg"),
 	preload("res://ui/together/thumb.svg"),
 ]
+const FACES := {
+	"face1": preload("res://ui/players/face1.svg"), "face2": preload("res://ui/players/face2.svg"),
+	"face3": preload("res://ui/players/face3.svg"), "face4": preload("res://ui/players/face4.svg"),
+	"face5": preload("res://ui/players/face5.svg"), "face6": preload("res://ui/players/face6.svg"),
+	"face7": preload("res://ui/players/face7.svg"), "face8": preload("res://ui/players/face8.svg"),
+	"face9": preload("res://ui/players/face9.svg"), "face10": preload("res://ui/players/face10.svg"),
+	"face11": preload("res://ui/players/face11.svg"), "face12": preload("res://ui/players/face12.svg"),
+}
 const EMOTE_KEYS: Array[String] = ["X", "C", "V", "B", "N"]
 const BADGE_SHAPES: Array[Texture2D] = [
 	preload("res://ui/together/badge_star.svg"), preload("res://ui/together/badge_heart.svg"),
@@ -43,6 +64,9 @@ const BADGE_COLORS: Array[Color] = [
 ]
 const INK := Color("1d3557")
 const PAGE := Vector2(1040, 560)
+
+## Where the photos of the players come from.
+var profiles: ProfileService
 
 var _shade: ColorRect
 var _page: Panel
@@ -63,6 +87,11 @@ var _islands_box: HFlowContainer
 var _code_label: Label
 var _code_note: Label
 var _mode := ""
+var _typing_id := ""
+var _typed := ""
+var _typed_label: Label
+var _typed_done: TextureButton
+var _cropper: PhotoCropper
 
 
 func _ready() -> void:
@@ -110,6 +139,7 @@ func _new_page(p_mode: String, title := "") -> void:
 	_keypad_done = Callable()
 	_islands_box = null
 	_code_label = null
+	_cropper = null
 	_shade.visible = true
 	_page = Panel.new()
 	_page.add_theme_stylebox_override("panel", _box(Color("f4faff"), 36, INK, 6))
@@ -276,8 +306,219 @@ func _show_digits() -> void:
 	_digits_label.text = shown.strip_edges()
 
 
+# ---------- who is playing ----------
+
+func show_players(players: Array[Dictionary], current: String, can_add: bool) -> void:
+	_new_page("players")
+	var grid := _picture_grid()
+	for p in players:
+		var id: String = p["id"]
+		var b := _card_button(Color("fff3c4") if id == current else Color.WHITE, func(): player_chosen.emit(id))
+		var pic := _icon(_portrait(p), 104)
+		pic.position = Vector2(20, 6)
+		b.add_child(pic)
+		var l := Label.new()
+		l.text = p["name"]
+		l.position = Vector2(4, 110)
+		l.size = Vector2(192, 40)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 25)
+		l.add_theme_color_override("font_color", INK)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+		var pencil := _picture_button(ICONS["pencil"], Vector2(56, 56), func(): name_edit_pressed.emit(id))
+		pencil.position = Vector2(138, 8)
+		b.add_child(pencil)
+		grid.add_child(b)
+	if can_add:
+		var add := _card_button(Color("d9f2e0"), func(): name_edit_pressed.emit(""))
+		var plus := _icon(ICONS["plus"], 100)
+		plus.position = Vector2(50, 28)
+		add.add_child(plus)
+		grid.add_child(add)
+	if players.is_empty():  # looking for players on the paired PCs
+		var looking := _icon(ICONS["wifi"], 100)
+		looking.modulate.a = 0.6
+		grid.add_child(looking)
+
+
+func _portrait(p: Dictionary) -> Texture2D:
+	if p["picture"] != ProfileService.PHOTO:
+		return FACES[p["picture"]]
+	var photo := profiles.round_photo(p["photo"])
+	return photo if photo else preload("res://ui/together/player_head.svg")  # still on its way
+
+
+## A player chooses a drawn face, or their photo if a grown-up added one.
+## Faces of other players cannot be clicked.
+func show_pictures(id: String, current: String, taken: Array[String]) -> void:
+	_new_page("pictures")
+	var grid := _picture_grid()
+	for name in FACES:
+		var b := _card_button(Color("fff3c4") if name == current else Color.WHITE, func(): picture_chosen.emit(id, name))
+		var pic := _icon(FACES[name], 136)
+		pic.position = Vector2(32, 10)
+		b.add_child(pic)
+		if taken.has(name):
+			b.disabled = true
+			b.modulate.a = 0.2
+		grid.add_child(b)
+	var photo := profiles.round_photo(profiles.photo_of(id))
+	if photo:
+		var mine := _card_button(Color("fff3c4") if current == ProfileService.PHOTO else Color.WHITE,
+			func(): picture_chosen.emit(id, ProfileService.PHOTO))
+		mine.custom_minimum_size = Vector2(100, 100)
+		mine.position = Vector2(924, 150)
+		var pic := _icon(photo, 88)
+		pic.position = Vector2(6, 6)
+		mine.add_child(pic)
+		_page.add_child(mine)
+	var camera := _picture_button(ICONS["camera"], Vector2(92, 92), func(): add_photo_pressed.emit(id))
+	camera.position = Vector2(928, 408)
+	_page.add_child(camera)
+	_text("Grown-ups", 18, Vector2(914, 500), Vector2(120, 26))
+
+
+## For grown-ups: choose a photo and move it until the face fills the circle.
+func show_photo(id: String, has_photo: bool) -> void:
+	_new_page("photo", "Grown-ups: add a photo")
+	_cropper = PhotoCropper.new()
+	_cropper.position = Vector2(60, 120)
+	_page.add_child(_cropper)
+	var x := 500.0
+	var file := _text_button("Choose a photo...", Vector2(300, 64), func(): photo_file_wanted.emit())
+	file.position = Vector2(x, 120)
+	_page.add_child(file)
+	var tools := [["+", 1.2], ["-", 1.0 / 1.2]]
+	for i in tools.size():
+		var zoom: float = tools[i][1]
+		var b := _text_button(tools[i][0], Vector2(70, 64), func(): _cropper.zoom_by(zoom))
+		b.position = Vector2(x + 82 * i, 200)
+		_page.add_child(b)
+	var turn := _text_button("Turn", Vector2(136, 64), func(): _cropper.turn())
+	turn.position = Vector2(x + 164, 200)
+	_page.add_child(turn)
+	_text("Drag the photo so the face fills the circle.\nIt stays on this PC and the PCs you paired.", 20,
+		Vector2(x, 284), Vector2(480, 60), HORIZONTAL_ALIGNMENT_LEFT)
+	var yes := _picture_button(ICONS["yes"], Vector2(120, 120), func():
+		if _cropper.has_photo():
+			photo_cropped.emit(id, _cropper.result()))
+	yes.position = Vector2(x, 380)
+	yes.disabled = true
+	yes.modulate.a = 0.25
+	_page.add_child(yes)
+	_cropper.loaded.connect(func():
+		yes.disabled = false
+		yes.modulate.a = 1.0)
+	if has_photo:
+		var remove := _text_button("Remove photo", Vector2(220, 64), func(): photo_removed.emit(id))
+		remove.position = Vector2(x + 260, 408)
+		_page.add_child(remove)
+
+
+## False if the file is not a picture the game can open.
+func load_photo(path: String) -> bool:
+	return _cropper != null and _cropper.load_file(path)
+
+
+func _picture_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.position = Vector2(56, 24)
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 16)
+	_page.add_child(grid)
+	return grid
+
+
+func _card_button(color: Color, action: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(200, 156)
+	b.focus_mode = Control.FOCUS_NONE
+	_style_button(b, color)
+	b.pressed.connect(action)
+	return b
+
+
+## A child types their own name, on the real keyboard or by clicking letters.
+## The letters sit where they are on the keyboard, which helps finding them.
+func show_name(id: String, old_name: String) -> void:
+	_new_page("name")
+	_typing_id = id
+	_typed = old_name
+	var figure := _figure(Color("9db4c8"), 120)
+	figure.position = Vector2(60, 36)
+	_page.add_child(figure)
+	var line := Panel.new()
+	line.add_theme_stylebox_override("panel", _box(Color.WHITE, 20, INK, 5))
+	line.position = Vector2(200, 50)
+	line.size = Vector2(560, 100)
+	_page.add_child(line)
+	_typed_label = _text("", 60, Vector2(224, 58), Vector2(530, 84), HORIZONTAL_ALIGNMENT_LEFT)
+	_typed_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_typed_done = _picture_button(ICONS["yes"], Vector2(120, 120), _finish_name)
+	_typed_done.position = Vector2(784, 40)
+	_page.add_child(_typed_done)
+	var rows := ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM<"]
+	for r in rows.size():
+		for i in rows[r].length():
+			var ch: String = rows[r][i]
+			var b := Button.new()
+			b.text = ch if ch != "<" else ""
+			b.position = Vector2(60 + 46 * r + 92 * i, 196 + 100 * r)
+			b.size = Vector2(84, 88)
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", 44)
+			_style_button(b, Color.WHITE)
+			if ch == "<":
+				var arrow := _icon(ICONS["back"], 56)
+				arrow.position = Vector2(14, 16)
+				b.add_child(arrow)
+			b.pressed.connect(_type_letter.bind(ch.to_lower()))
+			_page.add_child(b)
+	_show_typed()
+
+
+func _type_letter(ch: String) -> void:
+	if ch == "<":
+		_typed = _typed.left(-1)
+	elif _typed.length() < ProfileService.MAX_NAME and ProfileService.is_name_letter(ch):
+		# "anna" becomes "Anna", so nobody needs to know about Shift.
+		var starts_word := _typed == "" or _typed.right(1) in [" ", "-"]
+		_typed += ch.to_upper() if starts_word else ch
+	_show_typed()
+
+
+func _show_typed() -> void:
+	_typed_label.text = _typed + "_"
+	var ok := ProfileService.clean_name(_typed) != ""
+	_typed_done.disabled = not ok
+	_typed_done.modulate = Color.WHITE if ok else Color(1, 1, 1, 0.25)
+
+
+func _finish_name() -> void:
+	if ProfileService.clean_name(_typed) != "":
+		name_entered.emit(_typing_id, _typed)
+
+
+func _name_key(event: InputEventKey) -> void:
+	if event.keycode == KEY_BACKSPACE:
+		_type_letter("<")
+	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+		_finish_name()
+	elif event.unicode >= 32:
+		var ch := char(event.unicode)
+		if ch != "<":
+			_type_letter(ch)
+
+
 ## Number keys work on the keypad too.
 func _input(event: InputEvent) -> void:
+	if is_open() and _mode == "name" and event is InputEventKey and event.keycode != KEY_ESCAPE:
+		if event.pressed:
+			_name_key(event)
+		get_viewport().set_input_as_handled()  # typing a name must not play the game
+		return
 	if not is_open() or not _keypad_done.is_valid():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -349,7 +590,7 @@ func _build_emotes() -> void:
 	_emotes.anchor_top = 0.5
 	_emotes.anchor_bottom = 0.5
 	_emotes.offset_left = -92
-	_emotes.offset_top = -210
+	_emotes.offset_top = -190
 	for i in EMOTE_ICONS.size():
 		var b := _picture_button(EMOTE_ICONS[i], Vector2(76, 76), func(): emote_pressed.emit(i))
 		var key := Label.new()
@@ -377,13 +618,12 @@ func _build_seats() -> void:
 
 
 ## One little figure per player, in that player's colour. Yours stands on a white
-## card; a figure is faded while that player's connection is lost.
-func set_players(roster: Dictionary, my_slot: int) -> void:
+## card, and clicking it opens "who is playing". A figure is faded while that
+## player's connection is lost.
+func set_players(roster: Dictionary, my_slot: int, names := {}) -> void:
 	for c in _seats.get_children():
 		c.queue_free()
 	_emotes.visible = roster.size() > 1
-	if roster.size() <= 1:
-		return
 	var slots := roster.keys()
 	slots.sort()
 	for slot in slots:
@@ -395,8 +635,25 @@ func set_players(roster: Dictionary, my_slot: int) -> void:
 		var figure := _figure(NetProtocol.COLORS[slot], 46)
 		figure.position = Vector2(5, 5)
 		card.add_child(figure)
-		card.modulate.a = 1.0 if roster[slot] else 0.35
-		_seats.add_child(card)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if slot == my_slot:
+			card.mouse_filter = Control.MOUSE_FILTER_STOP
+			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			card.gui_input.connect(func(e):
+				if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+					me_pressed.emit())
+		var seat := VBoxContainer.new()
+		seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seat.add_theme_constant_override("separation", 0)
+		seat.add_child(card)
+		var l := Label.new()
+		l.text = names.get(slot, "")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_outline(l, 20)
+		seat.add_child(l)
+		seat.modulate.a = 1.0 if roster[slot] else 0.35
+		_seats.add_child(seat)
 
 
 ## Hidden while the help picture is open.
@@ -552,6 +809,7 @@ func _style_button(b: Button, color: Color) -> void:
 	b.add_theme_stylebox_override("normal", _box(color, 18, INK, 4))
 	b.add_theme_stylebox_override("hover", _box(Color("fff3c4"), 18, INK, 4))
 	b.add_theme_stylebox_override("pressed", _box(Color("ffd93d"), 18, INK, 4))
+	b.add_theme_stylebox_override("disabled", _box(color, 18, INK, 4))
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(state, INK)
 

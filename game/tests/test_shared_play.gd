@@ -31,6 +31,11 @@ func _finish() -> void:
 	for g in guests:
 		g.free()
 	host.free()
+	for sub in Array(DirAccess.get_directories_at(root)):
+		if DirAccess.dir_exists_absolute(root + sub + "/photos"):
+			for f in DirAccess.get_files_at(root + sub + "/photos"):
+				DirAccess.remove_absolute(root + sub + "/photos/" + f)
+			DirAccess.remove_absolute(root + sub + "/photos")
 	for sub in DirAccess.get_directories_at(root):
 		for f in DirAccess.get_files_at(root + sub):
 			DirAccess.remove_absolute(root + sub + "/" + f)
@@ -89,6 +94,74 @@ func test_building_is_shared_both_ways() -> void:
 	var seen := []
 	a.emote_received.connect(func(slot, e): seen.append([slot, e]))
 	_until(func(): return seen == [[b.my_slot, 1]], "emote arrives")
+	_finish()
+
+
+func test_everybody_learns_the_names() -> void:
+	host.my_name = "Papa"
+	var a := _guest("a")
+	a.my_name = "Zoë"
+	_join(a, host.open_pairing())
+	_until(func(): return a.state == NetGuest.PLAYING, "joins")
+	var b := _pair("b")
+	_until(func(): return b.names == {0: "Papa", 1: "Zoë", 2: ""}, "newcomer knows everybody")
+	b.my_name = "Leo"
+	_until(func(): return a.names.get(2) == "Leo" and host.names()[2] == "Leo", "a new name reaches all")
+	b._send(["name", "x\n<b>\u202e" + "y".repeat(50)])
+	_until(func(): return a.names.get(2, "").begins_with("x"), "odd names are cleaned")
+	assert_eq(a.names[2], "xbyyyyyyyyyy")
+	_finish()
+
+
+## Adds a player with a photo (a plain coloured square, never a real one).
+func _add_with_photo(p: ProfileService, name: String, color: Color) -> void:
+	var image := Image.create_empty(ProfileService.PHOTO_SIZE, ProfileService.PHOTO_SIZE, false, Image.FORMAT_RGB8)
+	image.fill(color)
+	p.add(name, ProfileService.PHOTO, p.save_photo(image))
+
+
+func _complete(p: ProfileService, count: int) -> bool:
+	return p.players.size() == count and p.missing_photos().is_empty()
+
+
+func test_players_are_shared_between_paired_pcs() -> void:
+	host.profiles = ProfileService.new(root + "host")
+	_add_with_photo(host.profiles, "Anna", Color.RED)
+	var a := _guest("a")
+	a.profiles = ProfileService.new(root + "a")
+	_add_with_photo(a.profiles, "Leo", Color.BLUE)
+	_join(a, host.open_pairing())
+	_until(func(): return _complete(host.profiles, 2) and _complete(a.profiles, 2), "both lists and photos complete")
+	# A third PC gets the photo of a player it has never met from the host.
+	var d := _guest("d")
+	d.profiles = ProfileService.new(root + "d")
+	_join(d, host.open_pairing())
+	_until(func(): return _complete(d.profiles, 2), "third PC has both photos")
+	# A photo added during a visit reaches everybody.
+	_add_with_photo(a.profiles, "Papa", Color.GREEN)
+	a.send_players()
+	_until(func(): return _complete(host.profiles, 3) and _complete(d.profiles, 3), "new photo travels on")
+	d.leave()
+	a.leave()
+	_until(func(): return host.guests.is_empty(), "leaves")
+	# A paired PC can also fetch the list without visiting.
+	_add_with_photo(host.profiles, "Mia", Color.WHITE)
+	var b := _guest("a")
+	b.profiles = ProfileService.new(root + "a")
+	_add_with_photo(b.profiles, "Zoe", Color.BLACK)
+	b.list_only = true
+	_join(b)
+	_until(func(): return ended.has("done"), "lists compared")
+	assert_true(_complete(b.profiles, 5) and _complete(host.profiles, 5), "photos copied both ways")
+	assert_eq(host.online_count(), 0, "nobody took a seat")
+	# A PC that is not paired learns nothing.
+	var c := _guest("stranger")
+	c.profiles = ProfileService.new(root + "stranger")
+	c.list_only = true
+	_join(c)
+	_until(func(): return ended.has("not_paired"), "refused")
+	assert_eq(c.profiles.players.size(), 0)
+	assert_false(DirAccess.dir_exists_absolute(root + "stranger/photos"))
 	_finish()
 
 
