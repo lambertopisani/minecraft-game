@@ -42,6 +42,36 @@ You need three free tools. Nothing here needs the command line.
    few seconds and the game starts.
 3. Click in the window to start playing.
 
+### What you see on the screen
+
+![The game screen, with a number and an explanation for each part](docs/images/game-screen.png)
+
+### Who is playing
+
+When the game starts, each child clicks their own picture. Somebody new clicks
+the green **+**, types a name (on the keyboard, or by clicking letters) and
+chooses a drawn face. The pencil changes a name or picture later. To switch player
+during the game, press Esc and click your own figure at the top right.
+
+To use a photo instead (JPG, PNG or WebP):
+
+1. Click the pencil on the player, then the green tick.
+2. Click the camera and type your PIN. Without a PIN yet, you choose one here.
+3. Click **Choose a photo...**, then drag and zoom until the face fills the circle.
+   **Turn** helps if the photo lies on its side.
+4. Click the green tick. The child can now choose between the photo and a face.
+
+Do this on one PC only. Paired PCs copy the list and the photos to each other
+whenever they meet, so a child finds their picture on every PC. **Remove photo**
+deletes it on all of them, the next time they meet. The game keeps a small copy
+in `%APPDATA%\KidsBlocks\photos` and does not touch your original.
+
+For the copying, the other PC's island must be open. On a PC
+that has never been paired, or while the host is off, only the players made on
+that PC appear. Names and photos are only sent to PCs
+you paired, inside your home network. They are not encrypted by the game yet
+(planned for Milestone 5), so your Wi-Fi password is what protects them.
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -93,7 +123,9 @@ Every PC needs the same version of the game and the same home Wi-Fi.
 3. **On the other PC** press **P**. The host's badge appears, for example a red
    star, with a small lock on it. Click it and type the code.
 
-A code works for one PC and two minutes. Click **New code** for the next PC.
+A code works for one PC and two minutes, and only while its page stays open. The
+page closes when the PC is paired. For the next PC press **P**, click the
+**lock** and type your PIN again.
 
 ### Every time after that, by the children
 
@@ -102,7 +134,8 @@ A code works for one PC and two minutes. Click **New code** for the next PC.
 - **Visitor:** press **P** and click the badge. Press **P** and click the
   **house** to go home.
 - Everybody has their own colour, their own Undo, and a heart above their head
-  that shows through hills.
+  that shows through hills. The little figures at the top right show who is
+  playing; the one on a white card is you.
 - If the Wi-Fi drops, the visitor sees a Wi-Fi picture and is reconnected
   automatically (it tries for a minute). Their character dozes until then.
 
@@ -137,8 +170,8 @@ again.
 
 There are three kinds of automated check.
 
-* **Unit tests** (49 tests: blocks, undo, terrain, meshing, aiming, saving,
-  backups, walking, collisions and shared play). In Godot's FileSystem panel (bottom left),
+* **Unit tests** (56 tests: blocks, undo, terrain, meshing, aiming, saving,
+  backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
   test; the last line says how many failed.
@@ -163,7 +196,7 @@ game/
   render/     block textures (painted in code), chunk meshes, world view
   player/     movement, collisions, controls
   net/        shared play: hosting, visiting, finding islands, pairing
-  services/   saving, loading, backups
+  services/   saving, loading, backups, the list of players
   ui/         on-screen picture bar, Undo button, loading screen, play-together window
   tests/      automated tests and the tiny test runner
   main.gd     starts everything and connects the parts

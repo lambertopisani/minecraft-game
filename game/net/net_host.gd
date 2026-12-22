@@ -8,11 +8,14 @@ extends Node
 
 signal roster_changed
 signal emote_received(slot: int, emote: int)
+## Another PC knew players that this one did not.
+signal players_changed
 ## A new PC was paired with the code.
 signal device_paired
 
 const STATE_SECONDS := 1.0 / 15.0
 const LOGIN_MS := 8000  # time to say who you are
+const LIST_MS := 20000  # time to compare lists of players and copy photos
 const SILENT_MS := 8000  # no word for this long = connection lost
 const CODE_MS := 120000  # a pairing code works for two minutes...
 const CODE_TRIES := 5  # ...or five wrong guesses
@@ -24,6 +27,14 @@ var commands: WorldCommands
 var store: PairingStore
 ## Returns the host player's pose: [position, yaw, pitch, flying].
 var host_pose: Callable
+## The family's players, shared with every paired PC.
+var profiles: ProfileService
+## The name of the player on this PC.
+var my_name := "":
+	set(value):
+		my_name = value
+		if _peer:
+			_send_roster()
 ## Where a new guest starts.
 var spawn_point := Vector3.ZERO
 ## Last known place of each guest PC, saved with the island: id -> [x, y, z, yaw].
@@ -153,7 +164,7 @@ func _on_connected(id: int) -> void:
 		return
 	NetProtocol.never_hold_back(link)
 	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
-	_connections[id] = {"since": Time.get_ticks_msec(), "nonce": nonce, "slot": 0, "refused": false}
+	_connections[id] = {"since": Time.get_ticks_msec(), "nonce": nonce, "slot": 0, "refused": false, "list_only": false}
 	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce])
 
 
@@ -187,7 +198,7 @@ func _check_clocks(delta: float) -> void:
 	for id in _connections.keys():
 		var c: Dictionary = _connections[id]
 		if c["slot"] == 0:
-			if now - c["since"] > LOGIN_MS:
+			if now - c["since"] > (LIST_MS if c["list_only"] else LOGIN_MS):
 				_drop(id)
 		elif now - guests[c["slot"]]["heard"] > SILENT_MS:
 			_drop(id)
@@ -199,7 +210,7 @@ func _check_clocks(delta: float) -> void:
 
 
 func _login(id: int, m: Array) -> void:
-	if m.size() != 6 or not (m[1] is int) or not (m[2] is String) or not (m[3] is String) \
+	if m.size() != 7 or not (m[6] is bool) or not (m[1] is int) or not (m[2] is String) or not (m[3] is String) \
 			or not (m[4] is PackedByteArray) or not (m[5] is PackedByteArray):
 		_drop(id)
 		return
@@ -231,6 +242,10 @@ func _login(id: int, m: Array) -> void:
 		store.allow(device, NetProtocol.hmac(key, "token", nonces))
 		pairing_code = ""  # one code pairs one PC
 		device_paired.emit()
+	if m[6]:  # only here to compare the lists of players, not to visit
+		_connections[id]["list_only"] = true
+		_send(id, ["list", NetProtocol.hmac(key, "host", nonces), profiles.to_message() if profiles else []])
+		return
 	# The same PC coming back takes its own seat again.
 	for slot in guests:
 		if guests[slot]["device"] == device and guests[slot]["online"]:
@@ -247,6 +262,8 @@ func _login(id: int, m: Array) -> void:
 	_send(id, ["welcome", NetProtocol.hmac(key, "host", nonces), slot, world.chunks_x, world.chunks_z,
 		g["position"], g["yaw"], NetProtocol.pack_world(world)])
 	_send_roster()
+	if profiles:
+		_send(id, ["players", profiles.to_message()])
 
 
 ## A seat for this PC: the one it is parked in, the one it had last time, any
@@ -283,6 +300,7 @@ func _seat_guest(id: int, slot: int, device: String) -> void:
 	guests[slot] = {
 		"id": id, "device": device, "online": true, "lost_at": 0, "heard": Time.get_ticks_msec(),
 		"position": pos, "yaw": yaw, "pitch": 0.0, "flying": false, "budget": MESSAGES_PER_SECOND,
+		"name": guests[slot]["name"] if guests.has(slot) else "",
 	}
 	if store.allowed.has(device) and int(store.allowed[device].get("slot", 0)) != slot:
 		store.allowed[device]["slot"] = slot
@@ -315,14 +333,26 @@ func _remember_place(g: Dictionary) -> void:
 func _on_packet(id: int, bytes: PackedByteArray) -> void:
 	if not _connections.has(id) or _connections[id]["refused"]:
 		return
-	var m: Array = NetProtocol.decode(bytes) if bytes.size() <= NetProtocol.MAX_GUEST_MESSAGE else []
-	if m.is_empty():
+	var proved: bool = _connections[id]["slot"] > 0 or _connections[id]["list_only"]
+	var limit := NetProtocol.MAX_PHOTO_MESSAGE if proved else NetProtocol.MAX_GUEST_MESSAGE
+	var m: Array = NetProtocol.decode(bytes) if bytes.size() <= limit else []
+	if m.is_empty() or (bytes.size() > NetProtocol.MAX_GUEST_MESSAGE and m[0] != "photo"):
 		_drop(id)
 		return
 	var slot: int = _connections[id]["slot"]
 	if slot == 0:
 		if m[0] == "login":
 			_login(id, m)
+		elif m[0] == "need" and proved:
+			_on_need(id, m)
+		elif m[0] == "players" and proved:
+			_on_players(m)
+			_send(id, ["need", profiles.missing_photos() if profiles else []])
+		elif m[0] == "photo" and proved:
+			_on_photo(m)
+		elif m[0] == "done" and proved:
+			_connections[id]["refused"] = true  # nothing more to hear
+			_peer.get_peer(id).peer_disconnect_later()
 		else:
 			_drop(id)
 		return
@@ -351,6 +381,18 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				commands.apply(WorldCommands.remove(m[1]), slot)
 		"undo":
 			commands.undo(slot)
+		"players":
+			_on_players(m)
+			if profiles and not profiles.missing_photos().is_empty():
+				_send(id, ["need", profiles.missing_photos()])
+		"need":
+			_on_need(id, m)
+		"photo":
+			_on_photo(m)
+		"name":
+			if m.size() == 2 and m[1] is String:
+				g["name"] = ProfileService.clean_name(m[1])
+				_send_roster()
 		"emote":
 			if m.size() == 2 and m[1] is int and m[1] >= 0 and m[1] < NetProtocol.EMOTES.size():
 				send_emote(m[1], slot)
@@ -437,8 +479,42 @@ func roster() -> Dictionary:
 	return r
 
 
+func _on_players(m: Array) -> void:
+	if profiles and m.size() == 2 and m[1] is Array and profiles.merge(m[1]):
+		send_players()
+		players_changed.emit()
+
+
+## Sends the photos that another paired PC does not have yet.
+func _on_need(id: int, m: Array) -> void:
+	if profiles and m.size() == 2 and m[1] is Array:
+		for photo in m[1].slice(0, ProfileService.MAX_PLAYERS):
+			var pixels := profiles.photo_pixels(photo)
+			if not pixels.is_empty():
+				_send(id, ["photo", pixels])
+
+
+func _on_photo(m: Array) -> void:
+	if profiles and m.size() == 2 and profiles.receive_photo(m[1]):
+		send_players()  # the others ask for the photo when they hear this
+		players_changed.emit()
+
+
+func send_players() -> void:
+	if profiles:
+		_send_all(["players", profiles.to_message()])
+
+
+## Seat number -> name, "" for someone who has not typed one.
+func names() -> Dictionary:
+	var n := {0: my_name}
+	for slot in guests:
+		n[slot] = guests[slot]["name"]
+	return n
+
+
 func _send_roster() -> void:
-	_send_all(["roster", roster()])
+	_send_all(["roster", roster(), names()])
 	roster_changed.emit()
 
 

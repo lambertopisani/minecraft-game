@@ -19,6 +19,7 @@ var _legs: Array[Node3D] = []
 var _bubble: Sprite3D
 var _marker: Sprite3D
 var _sleep: Sprite3D
+var _name: Label3D
 var _body_materials: Array[StandardMaterial3D] = []
 
 
@@ -38,16 +39,29 @@ func setup(color: Color) -> void:
 	_box(_head, Vector3(0.16, 0.04, 0.02), Vector3(0, 0.09, -0.225), Color("c0563f"))  # smile
 	for side in [-1, 1]:
 		_box(_head, Vector3(0.04, 0.05, 0.02), Vector3(0.1 * side, 0.125, -0.225), Color("c0563f"))
-	_marker = _sprite(preload("res://ui/together/badge_heart.svg"), 2.05, 0.0006)
+	_marker = _sprite(preload("res://ui/together/badge_heart.svg"), 2.0, 0.0006)
+	_marker.offset = Vector2(0, 205)  # above the name, however far away
 	_marker.fixed_size = true  # same size near and far
 	_marker.no_depth_test = true
 	_marker.modulate = color
-	_bubble = _sprite(preload("res://ui/together/wave.svg"), 2.45, 0.0012)
+	_bubble = _sprite(preload("res://ui/together/wave.svg"), 2.0, 0.0012)
+	_bubble.offset = Vector2(0, 230)
 	_bubble.fixed_size = true
 	_bubble.no_depth_test = true
 	_bubble.render_priority = 1
 	_bubble.visible = false
-	_sleep = _sprite(preload("res://ui/together/sleep.svg"), 2.1, 0.003)
+	_name = Label3D.new()
+	_name.position = Vector3(0, 2.0, 0)
+	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name.fixed_size = true
+	_name.no_depth_test = true
+	_name.pixel_size = 0.0006
+	_name.font_size = 104
+	_name.outline_size = 34
+	_name.outline_modulate = dark
+	_name.offset = Vector2(0, 35)
+	add_child(_name)
+	_sleep = _sprite(preload("res://ui/together/sleep.svg"), 2.45, 0.003)
 	_sleep.visible = false
 
 
@@ -83,6 +97,10 @@ func _sprite(texture: Texture2D, height: float, pixel: float) -> Sprite3D:
 	s.position = Vector3(0, height, 0)
 	add_child(s)
 	return s
+
+
+func set_player_name(text: String) -> void:
+	_name.text = text
 
 
 func set_pose(p: Vector3, yaw: float, pitch: float) -> void:

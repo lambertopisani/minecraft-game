@@ -62,6 +62,11 @@ By hand, with the 2022 laptop as host and the same `.exe` on every PC:
 - [ ] **Speed.** With F3 on, the host and the 2016 laptop stay above 30 fps
       while three people play. Write the numbers down.
 - [ ] **Pictures.** Press X, C, V, B and N: the others see each one above your head.
+- [ ] **Names.** Each child types their own name and picks a face on one PC.
+      Everybody sees the name above their character. Start the game on another
+      paired PC while the host's island is open: their picture is already there.
+- [ ] **Photos.** Add a photo to one player (pencil, tick, camera, PIN). It appears
+      on the other paired PCs without adding it again.
 - [ ] **Undo.** Two players build; one presses Undo. Only their own block goes.
 - [ ] **Lost Wi-Fi.** Turn a visitor's Wi-Fi off for 20 seconds and on again. The
       Wi-Fi picture appears, then the game continues in the same place.
