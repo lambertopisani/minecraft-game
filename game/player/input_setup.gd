@@ -13,9 +13,14 @@ extends RefCounted
 ##   Undo ........ Ctrl+Z, or the Undo button
 ##   Let go of the mouse: Esc
 ##   Help picture  H, or the Help button
+##   Play together P, or the friends button
+##   Emotes ...... X C V B N (shown on screen while playing together)
 ##
 ## The help picture (ui/help/help_picture.png) shows these keys. If you change
 ## one, redraw the picture too: see tools/help_picture/.
+
+
+const EMOTE_KEYS: Array[Key] = [KEY_X, KEY_C, KEY_V, KEY_B, KEY_N]
 
 
 static func setup() -> void:
@@ -35,6 +40,9 @@ static func setup() -> void:
 	_keys("release_mouse", [KEY_ESCAPE])
 	_keys("toggle_fps", [KEY_F3])
 	_keys("help", [KEY_H])
+	_keys("together", [KEY_P])
+	for i in EMOTE_KEYS.size():
+		_keys("emote_%d" % i, [EMOTE_KEYS[i]])
 	_mouse("place", MOUSE_BUTTON_LEFT)
 	_mouse("remove", MOUSE_BUTTON_RIGHT)
 	_add("undo")

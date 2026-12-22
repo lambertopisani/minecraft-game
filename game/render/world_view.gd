@@ -14,6 +14,7 @@ var opaque_material: StandardMaterial3D
 var water_material: StandardMaterial3D
 var _instances := {}  # Vector2i -> {"opaque": MeshInstance3D, "water": MeshInstance3D}
 var _pending := {}  # chunks waiting to be rebuilt
+var _working := {}  # chunks being rebuilt right now: Vector2i -> {"task", "out"}
 var _results: Array = []
 var _mutex := Mutex.new()
 var _done := 0
@@ -110,14 +111,47 @@ func _on_block_changed(pos: Vector3i, _old: int, _new: int) -> void:
 		_pending[Vector2i(cx, cz + 1)] = true
 
 
+## Redraws whole chunks that were replaced at once (after reconnecting).
+func refresh(keys: Array[Vector2i]) -> void:
+	for key in keys:
+		for next in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if world.get_chunk(key.x + next.x, key.y + next.y):
+				_pending[key + next] = true
+
+
+## Starts drawing changed chunks in the background and shows the finished ones.
+## One chunk takes long enough to be felt as a hitch, and in shared play five
+## people change things at once.
 func _process(_delta: float) -> void:
-	if _pending.is_empty():
-		return
-	var table := Blocks.opaque_table()
+	for key in _working.keys():
+		var job: Dictionary = _working[key]
+		if WorkerThreadPool.is_task_completed(job["task"]):
+			WorkerThreadPool.wait_for_task_completion(job["task"])
+			_working.erase(key)
+			_apply(key, job["out"])
+	var most := maxi(1, OS.get_processor_count() - 2)
 	for key in _pending.keys():
-		_apply(key, ChunkMesher.build_arrays(world, key.x, key.y, atlas, table))
-	_pending.clear()
+		if _working.size() >= most:
+			break
+		if _working.has(key):
+			continue  # changed again meanwhile: draw it again afterwards
+		_pending.erase(key)
+		var out := {}
+		var task := WorkerThreadPool.add_task(
+			_redraw.bind(world.snapshot_around(key.x, key.y), key, Blocks.opaque_table(), out), true, "redraw chunk")
+		_working[key] = {"task": task, "out": out}
 
 
+func _redraw(snapshot: VoxelWorld, key: Vector2i, table: PackedByteArray, out: Dictionary) -> void:
+	out.merge(ChunkMesher.build_arrays(snapshot, key.x, key.y, atlas, table))
+
+
+func _exit_tree() -> void:
+	for key in _working:
+		WorkerThreadPool.wait_for_task_completion(_working[key]["task"])
+	_working.clear()
+
+
+## Chunks that do not show their newest blocks yet.
 func pending_count() -> int:
-	return _pending.size()
+	return _pending.size() + _working.size()

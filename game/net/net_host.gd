@@ -1,0 +1,466 @@
+class_name NetHost
+extends Node
+## Opens this PC's island to up to four paired PCs.
+##
+## The host owns the only real copy of the island. Guests send requests; the
+## host checks each one with the same rules as its own player (WorldCommands)
+## and tells everybody what changed. If two PCs ever disagree, the host wins.
+
+signal roster_changed
+signal emote_received(slot: int, emote: int)
+## A new PC was paired with the code.
+signal device_paired
+
+const STATE_SECONDS := 1.0 / 15.0
+const LOGIN_MS := 8000  # time to say who you are
+const SILENT_MS := 8000  # no word for this long = connection lost
+const CODE_MS := 120000  # a pairing code works for two minutes...
+const CODE_TRIES := 5  # ...or five wrong guesses
+const MESSAGES_PER_SECOND := 40.0  # building, undo and emotes, per guest
+const SPARE_CONNECTIONS := 4  # room to tell a sixth player "the island is full"
+
+var world: VoxelWorld
+var commands: WorldCommands
+var store: PairingStore
+## Returns the host player's pose: [position, yaw, pitch, flying].
+var host_pose: Callable
+## Where a new guest starts.
+var spawn_point := Vector3.ZERO
+## Last known place of each guest PC, saved with the island: id -> [x, y, z, yaw].
+var last_places := {}
+## How long a lost guest's character waits for them.
+var parked_ms := 120000
+## Seat number (1 to 4) -> guest. See _seat_guest() for the fields.
+var guests := {}
+var pairing_code := ""
+var port := 0
+
+var _peer: ENetMultiplayerPeer
+var _find: PacketPeerUDP
+var _connections := {}  # network id -> {"since", "nonce", "slot"}
+var _code_until := 0
+var _code_misses := 0
+var _state_timer := 0.0
+var _changes := PackedInt32Array()
+
+
+func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore,
+		p_port := NetProtocol.GAME_PORT, p_find_port := NetProtocol.FIND_PORT) -> Error:
+	world = p_world
+	commands = p_commands
+	store = p_store
+	port = p_port
+	_peer = ENetMultiplayerPeer.new()
+	# IPv4 only: home routers hide IPv4 addresses from the internet, but IPv6
+	# ones can be reachable from outside.
+	_peer.set_bind_ip("0.0.0.0")
+	var err := _peer.create_server(port, NetProtocol.MAX_GUESTS + SPARE_CONNECTIONS)
+	if err != OK:
+		_peer = null
+		return err
+	_peer.peer_connected.connect(_on_connected)
+	_peer.peer_disconnected.connect(_on_disconnected)
+	# Without this second port guests can still join by a remembered address.
+	_find = PacketPeerUDP.new()
+	if _find.bind(p_find_port, "0.0.0.0") != OK:
+		push_warning("Port %d is busy, so other PCs may not see this island." % p_find_port)
+		_find = null
+	world.block_changed.connect(_on_block_changed)
+	commands.blockers.append(_guest_in_the_way)
+	return OK
+
+
+func stop() -> void:
+	if _peer == null:
+		return
+	_flush_changes()
+	NetProtocol.say_bye(_peer, _connections.keys())
+	_peer = null
+	if _find:
+		_find.close()
+		_find = null
+	for slot in guests:
+		_remember_place(guests[slot])
+	guests.clear()
+	_connections.clear()
+	pairing_code = ""
+	world.block_changed.disconnect(_on_block_changed)
+	commands.blockers.erase(_guest_in_the_way)
+	roster_changed.emit()
+
+
+func is_open() -> bool:
+	return _peer != null
+
+
+func _exit_tree() -> void:
+	stop()
+
+
+func _process(delta: float) -> void:
+	poll(delta)
+
+
+func poll(delta: float) -> void:
+	if _peer == null:
+		return
+	_peer.poll()
+	while _peer and _peer.get_available_packet_count() > 0:
+		var id := _peer.get_packet_peer()
+		_on_packet(id, _peer.get_packet())
+	_answer_searches()
+	_check_clocks(delta)
+	_flush_changes()
+	_state_timer -= delta
+	if _state_timer <= 0.0:
+		_state_timer = STATE_SECONDS
+		_send_state()
+
+
+func online_count() -> int:
+	var n := 0
+	for slot in guests:
+		if guests[slot]["online"]:
+			n += 1
+	return n
+
+
+# ---------- pairing ----------
+
+## Starts a two-minute pairing window and returns the six-digit code.
+func open_pairing() -> String:
+	var random := Crypto.new().generate_random_bytes(8).decode_u64(0) & 0x7FFFFFFFFFFFFFFF
+	pairing_code = "%06d" % (random % 1000000)
+	_code_until = Time.get_ticks_msec() + CODE_MS
+	_code_misses = 0
+	return pairing_code
+
+
+func close_pairing() -> void:
+	pairing_code = ""
+
+
+func pairing_seconds_left() -> int:
+	return maxi(0, (_code_until - Time.get_ticks_msec()) / 1000) if pairing_code != "" else 0
+
+
+# ---------- connections ----------
+
+func _on_connected(id: int) -> void:
+	var link := _peer.get_peer(id)
+	if link == null or not NetProtocol.is_home_address(link.get_remote_address()):
+		_peer.disconnect_peer(id, true)
+		return
+	NetProtocol.never_hold_back(link)
+	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
+	_connections[id] = {"since": Time.get_ticks_msec(), "nonce": nonce, "slot": 0, "refused": false}
+	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce])
+
+
+func _on_disconnected(id: int) -> void:
+	var c: Dictionary = _connections.get(id, {})
+	_connections.erase(id)
+	if not c.is_empty() and c["slot"] > 0:
+		_park(c["slot"])
+
+
+## Tells a PC why it cannot join, then hangs up once the message has gone.
+func _refuse(id: int, reason: String) -> void:
+	_connections[id]["refused"] = true
+	_send(id, ["refused", reason])
+	_peer.get_peer(id).peer_disconnect_later()
+
+
+func _drop(id: int) -> void:
+	var c: Dictionary = _connections.get(id, {})
+	_connections.erase(id)
+	if not c.is_empty() and c["slot"] > 0:
+		_park(c["slot"])
+	if _peer.get_peer(id):
+		_peer.disconnect_peer(id, true)
+
+
+func _check_clocks(delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	if pairing_code != "" and now > _code_until:
+		pairing_code = ""
+	for id in _connections.keys():
+		var c: Dictionary = _connections[id]
+		if c["slot"] == 0:
+			if now - c["since"] > LOGIN_MS:
+				_drop(id)
+		elif now - guests[c["slot"]]["heard"] > SILENT_MS:
+			_drop(id)
+	for slot in guests.keys():
+		var g: Dictionary = guests[slot]
+		g["budget"] = minf(g["budget"] + delta * MESSAGES_PER_SECOND, MESSAGES_PER_SECOND)
+		if not g["online"] and now - g["lost_at"] > parked_ms:
+			_remove_guest(slot)
+
+
+func _login(id: int, m: Array) -> void:
+	if m.size() != 6 or not (m[1] is int) or not (m[2] is String) or not (m[3] is String) \
+			or not (m[4] is PackedByteArray) or not (m[5] is PackedByteArray):
+		_drop(id)
+		return
+	var device: String = m[2]
+	if m[1] != NetProtocol.VERSION:
+		_refuse(id, "version")
+		return
+	if device.length() != 32 or not device.is_valid_hex_number() or m[4].size() != NetProtocol.NONCE_BYTES:
+		_drop(id)
+		return
+	var nonces: PackedByteArray = _connections[id]["nonce"] + m[4]
+	var key := PackedByteArray()
+	var by_code: bool = m[3] == "code"
+	if by_code:
+		if pairing_code == "":
+			_refuse(id, "no_code")
+			return
+		key = NetProtocol.key_from_code(pairing_code, nonces)
+	else:
+		key = store.token_for(device)
+	if key.is_empty() or not NetProtocol.same(NetProtocol.hmac(key, "guest", nonces), m[5]):
+		if by_code:
+			_code_misses += 1
+			if _code_misses >= CODE_TRIES:
+				pairing_code = ""
+		_refuse(id, "wrong_code" if by_code else "not_paired")
+		return
+	if by_code:
+		store.allow(device, NetProtocol.hmac(key, "token", nonces))
+		pairing_code = ""  # one code pairs one PC
+		device_paired.emit()
+	# The same PC coming back takes its own seat again.
+	for slot in guests:
+		if guests[slot]["device"] == device and guests[slot]["online"]:
+			_drop(guests[slot]["id"])
+			break
+	var slot := _find_seat(device)
+	if slot == 0:
+		_refuse(id, "full")
+		return
+	_seat_guest(id, slot, device)
+	_flush_changes()  # everybody else hears these; the newcomer gets them in the island
+	var g: Dictionary = guests[slot]
+	_connections[id]["slot"] = slot
+	_send(id, ["welcome", NetProtocol.hmac(key, "host", nonces), slot, world.chunks_x, world.chunks_z,
+		g["position"], g["yaw"], NetProtocol.pack_world(world)])
+	_send_roster()
+
+
+## A seat for this PC: the one it is parked in, the one it had last time, any
+## free one, or the seat of whoever has been gone longest. 0 = island full.
+func _find_seat(device: String) -> int:
+	for slot in guests:
+		if guests[slot]["device"] == device:
+			return slot
+	var usual := int(store.allowed.get(device, {}).get("slot", 0))
+	if usual >= 1 and usual <= NetProtocol.MAX_GUESTS and not guests.has(usual):
+		return usual
+	for slot in range(1, NetProtocol.MAX_GUESTS + 1):
+		if not guests.has(slot):
+			return slot
+	var oldest := 0
+	for slot in guests:
+		if not guests[slot]["online"] and (oldest == 0 or guests[slot]["lost_at"] < guests[oldest]["lost_at"]):
+			oldest = slot
+	if oldest > 0:
+		_remove_guest(oldest)
+	return oldest
+
+
+func _seat_guest(id: int, slot: int, device: String) -> void:
+	var place: Array = last_places.get(device, [])
+	var pos := spawn_point
+	var yaw := 0.0
+	if guests.has(slot):
+		pos = guests[slot]["position"]
+		yaw = guests[slot]["yaw"]
+	elif place.size() == 4:
+		pos = Vector3(place[0], place[1], place[2])
+		yaw = place[3]
+	guests[slot] = {
+		"id": id, "device": device, "online": true, "lost_at": 0, "heard": Time.get_ticks_msec(),
+		"position": pos, "yaw": yaw, "pitch": 0.0, "flying": false, "budget": MESSAGES_PER_SECOND,
+	}
+	if store.allowed.has(device) and int(store.allowed[device].get("slot", 0)) != slot:
+		store.allowed[device]["slot"] = slot
+		store.save()
+
+
+## The connection is gone but the player may be back in a moment.
+func _park(slot: int) -> void:
+	if guests.has(slot):
+		guests[slot]["online"] = false
+		guests[slot]["lost_at"] = Time.get_ticks_msec()
+		_remember_place(guests[slot])
+		_send_roster()
+
+
+func _remove_guest(slot: int) -> void:
+	_remember_place(guests[slot])
+	guests.erase(slot)
+	commands.undo_stacks.erase(slot)  # the next player here starts afresh
+	_send_roster()
+
+
+func _remember_place(g: Dictionary) -> void:
+	var p: Vector3 = g["position"]
+	last_places[g["device"]] = [p.x, p.y, p.z, g["yaw"]]
+
+
+# ---------- messages from guests ----------
+
+func _on_packet(id: int, bytes: PackedByteArray) -> void:
+	if not _connections.has(id) or _connections[id]["refused"]:
+		return
+	var m: Array = NetProtocol.decode(bytes) if bytes.size() <= NetProtocol.MAX_GUEST_MESSAGE else []
+	if m.is_empty():
+		_drop(id)
+		return
+	var slot: int = _connections[id]["slot"]
+	if slot == 0:
+		if m[0] == "login":
+			_login(id, m)
+		else:
+			_drop(id)
+		return
+	var g: Dictionary = guests[slot]
+	g["heard"] = Time.get_ticks_msec()
+	match m[0]:
+		"alive":
+			return
+		"pose":
+			_on_pose(g, m)
+			return
+		"bye":
+			_connections.erase(id)
+			_remove_guest(slot)
+			_peer.disconnect_peer(id)
+			return
+	if g["budget"] < 1.0:
+		return
+	g["budget"] -= 1.0
+	match m[0]:
+		"place":
+			if m.size() == 3 and m[1] is Vector3i and m[2] is int and _in_reach(g, m[1]):
+				commands.apply(WorldCommands.place(m[1], m[2]), slot)
+		"remove":
+			if m.size() == 2 and m[1] is Vector3i and _in_reach(g, m[1]):
+				commands.apply(WorldCommands.remove(m[1]), slot)
+		"undo":
+			commands.undo(slot)
+		"emote":
+			if m.size() == 2 and m[1] is int and m[1] >= 0 and m[1] < NetProtocol.EMOTES.size():
+				send_emote(m[1], slot)
+
+
+func _on_pose(g: Dictionary, m: Array) -> void:
+	if m.size() != 5 or not (m[1] is Vector3) or not (m[2] is float) or not (m[3] is float) or not (m[4] is bool):
+		return
+	var p: Vector3 = m[1]
+	if not p.is_finite() or not is_finite(m[2]) or not is_finite(m[3]):
+		return
+	if p.x < 0 or p.z < 0 or p.x > world.size_x() or p.z > world.size_z() or p.y < -20 or p.y > 500:
+		return
+	g["position"] = p
+	g["yaw"] = m[2]
+	g["pitch"] = m[3]
+	g["flying"] = m[4]
+
+
+## Guests can only change blocks near themselves. A few blocks of slack,
+## because their last known position is slightly old.
+func _in_reach(g: Dictionary, cell: Vector3i) -> bool:
+	var eye: Vector3 = g["position"] + Vector3(0, Player.EYE_HEIGHT, 0)
+	return eye.distance_to(Vector3(cell) + Vector3.ONE * 0.5) <= Player.REACH + 4.0
+
+
+func _guest_in_the_way(cell: Vector3i) -> bool:
+	for slot in guests:
+		if guests[slot]["online"] and Player.body_overlaps(guests[slot]["position"], cell):
+			return true
+	return false
+
+
+# ---------- messages to guests ----------
+
+func _send(id: int, message: Array, reliable := true) -> void:
+	if _peer == null or not _connections.has(id):
+		return
+	_peer.set_target_peer(id)
+	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable \
+		else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+	_peer.put_packet(NetProtocol.encode(message))
+
+
+func _send_all(message: Array, reliable := true) -> void:
+	for slot in guests:
+		if guests[slot]["online"]:
+			_send(guests[slot]["id"], message, reliable)
+
+
+func _on_block_changed(pos: Vector3i, _old: int, new_id: int) -> void:
+	_changes.append(NetProtocol.pack_pos(pos))
+	_changes.append(new_id)
+
+
+func _flush_changes() -> void:
+	if _changes.is_empty():
+		return
+	_send_all(["blocks", _changes])
+	_changes = PackedInt32Array()
+
+
+func _send_state() -> void:
+	if online_count() == 0:
+		return
+	var pose: Array = host_pose.call() if host_pose.is_valid() else [spawn_point, 0.0, 0.0, false]
+	var s := PackedFloat32Array()
+	_add_pose(s, 0, pose[0], pose[1], pose[2], pose[3])
+	for slot in guests:
+		var g: Dictionary = guests[slot]
+		_add_pose(s, slot, g["position"], g["yaw"], g["pitch"], g["flying"])
+	_send_all(["state", s], false)
+
+
+func _add_pose(s: PackedFloat32Array, slot: int, p: Vector3, yaw: float, pitch: float, flying: bool) -> void:
+	s.append_array(PackedFloat32Array([slot, p.x, p.y, p.z, yaw, pitch, 1.0 if flying else 0.0]))
+
+
+## Who is here: seat number -> true if connected, false if parked.
+func roster() -> Dictionary:
+	var r := {0: true}
+	for slot in guests:
+		r[slot] = guests[slot]["online"]
+	return r
+
+
+func _send_roster() -> void:
+	_send_all(["roster", roster()])
+	roster_changed.emit()
+
+
+func send_emote(emote: int, slot := 0) -> void:
+	_send_all(["emote", slot, emote])
+	emote_received.emit(slot, emote)
+
+
+# ---------- answering "is anybody hosting?" ----------
+
+func _answer_searches() -> void:
+	if _find == null:
+		return
+	for i in 20:  # never let a flood of questions slow the game down
+		if _find.get_available_packet_count() == 0:
+			return
+		var bytes := _find.get_packet()
+		var address := _find.get_packet_ip()
+		if bytes.size() > 64 or not NetProtocol.is_home_address(address):
+			continue
+		var m := NetProtocol.decode(bytes)
+		if m.size() == 3 and m[0] == NetProtocol.FIND_MAGIC and m[1] is String and m[1] == "ask":
+			_find.set_dest_address(address, _find.get_packet_port())
+			_find.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "here", NetProtocol.VERSION,
+				store.device_id, port, 1 + online_count()]))

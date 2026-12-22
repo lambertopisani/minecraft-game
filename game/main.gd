@@ -5,6 +5,10 @@ extends Node3D
 ## mesh it on background threads; put the player on it; autosave every minute
 ## and when the window closes.
 ##
+## Shared play: this PC's island can be open to visitors (NetHost), or this
+## player can be visiting another PC's island (NetGuest). While visiting, the
+## home island is saved and put away, and nothing of the visit is saved here.
+##
 ## Run with "-- --smoke" for a self-check without a window: it builds a fresh
 ## test island, places/removes/undoes blocks, saves, reloads, compares, prints
 ## timings and exits with code 0 if everything matched.
@@ -30,7 +34,22 @@ var _ghost: MeshInstance3D
 var _highlight: MeshInstance3D
 var _autosave := 0.0
 var _ready_to_play := false
-var _mouse_before_help := Input.MOUSE_MODE_VISIBLE
+var _mouse_before := Input.MOUSE_MODE_VISIBLE
+var _paused := false
+
+# Shared play
+var store: PairingStore
+var finder: IslandFinder
+var panel: TogetherPanel
+var host: NetHost  # set while this island is open to visitors
+var guest: NetGuest  # set while joining or visiting another island
+var visiting := false
+var avatars := {}  # seat number -> Avatar
+var _after_pin := ""  # what the PIN was asked for
+var _go_home_reason := ""  # the visit ended while the island was still loading
+var _backed_up := false
+var _game_port := NetProtocol.GAME_PORT
+var _find_port := NetProtocol.FIND_PORT
 
 
 func _ready() -> void:
@@ -42,39 +61,22 @@ func _ready() -> void:
 	_make_environment()
 	hud = Hud.new()
 	add_child(hud)
-	saves = SaveService.new()
+	# "--data=folder", "--port=" and "--find-port=" let tests run several copies
+	# of the game on one PC.
+	var data := _arg_value("--data=")
+	saves = SaveService.new(data if data != "" else "user://")
+	store = PairingStore.new(data if data != "" else "user://")
+	if _arg_value("--port=") != "":
+		_game_port = int(_arg_value("--port="))
+	if _arg_value("--find-port=") != "":
+		_find_port = int(_arg_value("--find-port="))
+	_make_together()
 	await _start()
 
 
 func _start() -> void:
-	hud.set_loading("Building your island...", 0.0)
-	await get_tree().process_frame
-
-	var t := Time.get_ticks_msec()
-	if not smoke and saves.world_exists(world_name):
-		hud.set_loading("Opening your island...", 0.05)
-		saves.backup_world(world_name)
-		var loaded := saves.load_world(world_name)
-		if loaded.is_empty():
-			loaded = _recover_from_backup()
-		if not loaded.is_empty():
-			world = loaded["world"]
-			meta = loaded["meta"]
-	if world == null:
-		await _generate_new()
-	timings["world_ms"] = Time.get_ticks_msec() - t
-
-	commands = WorldCommands.new(world)
 	atlas = TextureAtlas.build()
-	view = WorldView.new()
-	add_child(view)
-	view.setup(world, atlas)
-	view.progress.connect(func(done, total): hud.set_loading("Building your island...", 0.4 + 0.6 * done / max(total, 1)))
-	t = Time.get_ticks_msec()
-	await view.build_all()
-	timings["mesh_ms"] = Time.get_ticks_msec() - t
-
-	_make_player()
+	await _open_home()
 	_make_markers()
 	var icons: Array[Texture2D] = []
 	for id in Blocks.PALETTE:
@@ -84,17 +86,71 @@ func _start() -> void:
 	hud.block_selected.connect(_select)
 	hud.undo_pressed.connect(_undo)
 	hud.help_pressed.connect(_toggle_help)
-	hud.hide_loading()
+	hud.together_pressed.connect(_toggle_together)
 	hud.show_click_card(not smoke)
 	hud.stats_text = "island %.1f s, meshes %.1f s, %d CPU threads" % [
 		timings["world_ms"] / 1000.0, timings["mesh_ms"] / 1000.0, OS.get_processor_count()]
 	_ready_to_play = true
+	if store.hosting and not smoke:
+		_open_door()
 
 	if smoke:
 		_run_smoke_test()
 	var shot := _arg_value("--screenshot=")
 	if shot != "":
 		_take_screenshot(shot)
+
+
+## Loads this PC's own island (or builds the first one) and puts the player on it.
+func _open_home() -> void:
+	hud.set_loading("Building your island...", 0.0)
+	await get_tree().process_frame
+	var t := Time.get_ticks_msec()
+	world = null
+	if not smoke and saves.world_exists(world_name):
+		hud.set_loading("Opening your island...", 0.05)
+		if not _backed_up:  # once per game, not after every visit
+			saves.backup_world(world_name)
+			_backed_up = true
+		var loaded := saves.load_world(world_name)
+		if loaded.is_empty():
+			loaded = _recover_from_backup()
+		if not loaded.is_empty():
+			world = loaded["world"]
+			meta = loaded["meta"]
+	if world == null:
+		await _generate_new()
+	timings["world_ms"] = Time.get_ticks_msec() - t
+	t = Time.get_ticks_msec()
+	await _show_island(world)
+	timings["mesh_ms"] = Time.get_ticks_msec() - t
+	var start := _spawn_point()
+	player.setup(world, start)
+	var saved: Dictionary = meta.get("player", {})
+	if not saved.is_empty():
+		player.position = Vector3(saved.get("x", start.x), saved.get("y", start.y), saved.get("z", start.z))
+		player.yaw = saved.get("yaw", 0.0)
+		player.pitch = saved.get("pitch", -0.2)
+		player.flying = saved.get("flying", false)
+		player._apply_look()
+	hud.hide_loading()
+
+
+## Replaces whatever island is on screen with this one.
+func _show_island(island: VoxelWorld) -> void:
+	world = island
+	if view:
+		view.queue_free()
+	view = WorldView.new()
+	add_child(view)
+	view.setup(world, atlas)
+	view.progress.connect(func(done, total): hud.set_loading("Building your island...", 0.4 + 0.6 * done / max(total, 1)))
+	await view.build_all()
+	if player == null:
+		_make_player()
+	commands = WorldCommands.new(world)
+	commands.blockers.append(player.occupies)
+	world.block_changed.connect(_on_block_changed)
 
 
 func _arg_value(prefix: String) -> String:
@@ -166,16 +222,6 @@ func _make_environment() -> void:
 func _make_player() -> void:
 	player = Player.new()
 	add_child(player)
-	var start := _spawn_point()
-	player.setup(world, start)
-	var saved: Dictionary = meta.get("player", {})
-	if not saved.is_empty():
-		player.position = Vector3(saved.get("x", start.x), saved.get("y", start.y), saved.get("z", start.z))
-		player.yaw = saved.get("yaw", 0.0)
-		player.pitch = saved.get("pitch", -0.2)
-		player.flying = saved.get("flying", false)
-		player._apply_look()
-	commands.blockers.append(player.occupies)
 	player.place_requested.connect(_on_place)
 	player.remove_requested.connect(_on_remove)
 
@@ -217,6 +263,7 @@ func _process(delta: float) -> void:
 		return
 	_update_markers()
 	hud.show_flying(player.flying)
+	_update_friends()
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
@@ -242,6 +289,12 @@ func _update_markers() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_to_play:
 		return
+	if panel.waiting():
+		return
+	if panel.is_open():
+		if event.is_action_pressed("together") or event.is_action_pressed("release_mouse"):
+			_toggle_together()
+		return
 	if event.is_action_pressed("help"):
 		_toggle_help()
 		return
@@ -264,6 +317,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		hud.show_click_card(true)
+	elif event.is_action_pressed("together"):
+		_toggle_together()
 	elif event.is_action_pressed("undo"):
 		_undo()
 	elif event.is_action_pressed("toggle_fps"):
@@ -271,6 +326,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			_select(event.keycode - KEY_1)
+			return
+		for i in NetProtocol.EMOTES.size():
+			if event.is_action_pressed("emote_%d" % i):
+				_emote(i)
 
 
 func _notification(what: int) -> void:
@@ -278,24 +337,34 @@ func _notification(what: int) -> void:
 		if _ready_to_play and not smoke:
 			save_now()
 		get_tree().quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and _ready_to_play and not hud.help_open():
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and _ready_to_play and not _paused:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		hud.show_click_card(true)
 
 
-## Opens or closes the help picture. The player stands still while it is open,
-## and afterwards the mouse goes back to what it was doing before.
+## Opens or closes the help picture.
 func _toggle_help() -> void:
-	if not _ready_to_play:
+	if not _ready_to_play or panel.is_open() or panel.waiting():
 		return
-	var opening := not hud.help_open()
-	hud.show_help(opening)
-	player.process_mode = Node.PROCESS_MODE_DISABLED if opening else Node.PROCESS_MODE_INHERIT
-	if opening:
-		_mouse_before_help = Input.mouse_mode
+	hud.show_help(not hud.help_open())
+	panel.show_play_buttons(not hud.help_open())
+	_update_pause()
+
+
+## The player stands still while a picture or window covers the game, and
+## afterwards the mouse goes back to what it was doing before.
+func _update_pause() -> void:
+	var pause := hud.help_open() or panel.is_open() or panel.waiting()
+	if pause == _paused:
+		return
+	_paused = pause
+	player.process_mode = Node.PROCESS_MODE_DISABLED if pause else Node.PROCESS_MODE_INHERIT
+	if pause:
+		_mouse_before = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
-		Input.mouse_mode = _mouse_before_help
+		Input.mouse_mode = _mouse_before
+		player.wait_for_release = true
 
 
 func _select(index: int) -> void:
@@ -304,23 +373,399 @@ func _select(index: int) -> void:
 
 
 func _on_place(pos: Vector3i) -> void:
-	commands.apply(WorldCommands.place(pos, Blocks.PALETTE[selected]))
+	if visiting:
+		guest.request_place(pos, Blocks.PALETTE[selected])
+	else:
+		commands.apply(WorldCommands.place(pos, Blocks.PALETTE[selected]))
 
 
 func _on_remove(pos: Vector3i) -> void:
-	commands.apply(WorldCommands.remove(pos))
+	if visiting:
+		guest.request_remove(pos)
+	else:
+		commands.apply(WorldCommands.remove(pos))
 
 
 func _undo() -> void:
-	commands.undo()
+	if visiting:
+		guest.request_undo()
+	else:
+		commands.undo()
 
 
+func _on_block_changed(pos: Vector3i, _old: int, new_id: int) -> void:
+	if Blocks.is_solid(new_id) and player.occupies(pos):
+		player.unstick()
+
+
+## Saves this PC's own island. During a visit there is nothing to save here:
+## the island belongs to the other PC.
 func save_now() -> Error:
+	if visiting:
+		return OK
 	meta["player"] = {
 		"x": player.position.x, "y": player.position.y, "z": player.position.z,
 		"yaw": player.yaw, "pitch": player.pitch, "flying": player.flying,
 	}
+	if host:
+		for slot in host.guests:
+			host._remember_place(host.guests[slot])
+		meta["guests"] = host.last_places
 	return saves.save_world(world, world_name, meta)
+
+
+# ---------- playing together ----------
+
+func _make_together() -> void:
+	finder = IslandFinder.new()
+	finder.setup(store, _find_port)
+	finder.changed.connect(_show_found_islands)
+	add_child(finder)
+	panel = TogetherPanel.new()
+	add_child(panel)
+	panel.closed.connect(_toggle_together)
+	panel.door_pressed.connect(_on_door)
+	panel.island_pressed.connect(_on_island)
+	panel.go_home_pressed.connect(func():
+		_close_panel()
+		_go_home())
+	panel.stop_waiting_pressed.connect(_on_stop_waiting)
+	panel.emote_pressed.connect(_emote)
+	panel.grown_ups_pressed.connect(_ask_pin.bind("grown_ups"))
+	panel.pin_entered.connect(_on_pin)
+	panel.code_entered.connect(_on_code)
+	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
+	panel.address_entered.connect(_on_address)
+
+
+func my_pose() -> Array:
+	return [player.position, player.yaw, player.pitch, player.flying]
+
+
+func _toggle_together() -> void:
+	if not _ready_to_play or hud.help_open() or panel.waiting():
+		return
+	if panel.is_open():
+		_close_panel()
+	else:
+		_show_together()
+
+
+func _show_together() -> void:
+	panel.show_main(store.device_id, host != null, guest.host_id if visiting else "")
+	if host:
+		host.close_pairing()
+	if not visiting:
+		finder.start()
+		_show_found_islands()
+	_update_pause()
+
+
+func _close_panel() -> void:
+	panel.close()
+	finder.stop()
+	if host:
+		host.close_pairing()
+	_update_pause()
+
+
+func _show_found_islands() -> void:
+	var list := []
+	for id in finder.found:
+		var f: Dictionary = finder.found[id]
+		list.append({"id": id, "players": f["players"], "paired": store.islands.has(id),
+			"full": f["players"] >= NetProtocol.MAX_PLAYERS, "same_version": f["version"] == NetProtocol.VERSION})
+	panel.set_islands(list)
+
+
+# --- this island's door ---
+
+func _on_door() -> void:
+	if host:
+		_close_door()
+		store.hosting = false
+		store.save()
+	elif not store.has_pin():
+		_ask_pin("door")  # a grown-up switches shared play on the first time
+		return
+	else:
+		_open_door()
+	_show_together()
+
+
+func _open_door() -> bool:
+	if host or visiting:
+		return host != null
+	var h := NetHost.new()
+	h.spawn_point = _spawn_point()
+	h.host_pose = my_pose
+	h.last_places = meta.get("guests", {})
+	if h.start(world, commands, store, _game_port, _find_port) != OK:
+		h.free()
+		panel.toast("close", "The game is already open in another window on this PC.")
+		return false
+	h.roster_changed.connect(_on_roster_changed)
+	h.emote_received.connect(_on_emote)
+	h.device_paired.connect(_on_paired)
+	add_child(h)
+	host = h
+	if not store.hosting:
+		store.hosting = true
+		store.save()
+	return true
+
+
+func _close_door() -> void:
+	if host == null:
+		return
+	host.stop()
+	meta["guests"] = host.last_places
+	host.queue_free()
+	host = null
+	_on_roster_changed()
+
+
+# --- pages for grown-ups ---
+
+func _ask_pin(purpose: String) -> void:
+	finder.stop()
+	_after_pin = purpose
+	panel.show_pin(not store.has_pin())
+
+
+func _on_pin(pin: String) -> void:
+	if not store.has_pin():
+		store.set_pin(pin)
+		panel.toast("yes", "PIN saved. You need it to let another PC in.")
+	elif not store.check_pin(pin):
+		panel.toast("lock", "Too many tries. Wait half a minute." if store.pin_locked() else "That is not the PIN.")
+		panel.show_pin(false)
+		return
+	if _after_pin == "door":
+		_on_door()
+		return
+	if _open_door():
+		host.open_pairing()
+		panel.show_grown_ups(store.device_id, NetProtocol.my_addresses(), store.allowed.size())
+	else:
+		_show_together()
+
+
+func _on_paired() -> void:
+	panel.toast("yes", "The other PC can now visit whenever this island is open.")
+	if panel.mode() == "grown_ups":
+		_close_panel()
+
+
+func _on_address(address: String) -> void:
+	if not NetProtocol.is_home_address(address):
+		panel.toast("close", "That is not a home network address. It looks like 192.168.1.20.")
+		return
+	if not store.extra_addresses.has(address):
+		store.extra_addresses.append(address)
+		store.save()
+	_show_together()
+
+
+# --- visiting another island ---
+
+func _on_island(id: String) -> void:
+	var f: Dictionary = finder.found.get(id, {})
+	if f.is_empty():
+		return
+	if f["version"] != NetProtocol.VERSION:
+		_on_visit_ended("version")
+	elif store.islands.has(id):
+		visit(id, f["address"], f["port"])
+	else:
+		panel.show_code_entry(id)  # the finder keeps running, so the address stays fresh
+
+
+func _on_code(id: String, code: String) -> void:
+	var f: Dictionary = finder.found.get(id, {})
+	if f.is_empty():
+		_on_visit_ended("unreachable")
+		_show_together()
+	else:
+		visit(id, f["address"], f["port"], code)
+
+
+func visit(id: String, address: String, port: int, code := "") -> void:
+	if guest:
+		return
+	_close_panel()
+	guest = NetGuest.new()
+	guest.my_pose = my_pose
+	guest.entered.connect(_on_entered)
+	guest.rejoined.connect(_on_rejoined)
+	guest.connection_lost.connect(_on_connection_lost)
+	guest.ended.connect(_on_visit_ended)
+	guest.roster_changed.connect(_on_roster_changed)
+	guest.emote_received.connect(_on_emote)
+	add_child(guest)
+	panel.show_waiting(true)
+	_update_pause()
+	guest.join(store, id, address, port, code)
+
+
+func _on_entered(start: Vector3, yaw: float) -> void:
+	save_now()
+	_close_door()
+	visiting = true
+	_ready_to_play = false
+	_go_home_reason = ""
+	panel.show_waiting(false)
+	_update_pause()
+	hud.set_loading("Visiting your friend's island...", 0.4)
+	await _show_island(guest.world)
+	commands.blockers.append(_friend_in_the_way)
+	player.setup(world, start)
+	player.velocity = Vector3.ZERO
+	player.yaw = yaw
+	player.flying = false
+	player._apply_look()
+	guest.finish_loading()
+	player.unstick()
+	hud.hide_loading()
+	_ready_to_play = true
+	_on_roster_changed()
+	if _go_home_reason != "":
+		_on_visit_ended(_go_home_reason)
+
+
+func _on_connection_lost() -> void:
+	panel.close()
+	hud.show_help(false)
+	panel.show_play_buttons(true)
+	panel.show_waiting(true)
+	_update_pause()
+
+
+func _on_rejoined(chunks: Array[Vector2i]) -> void:
+	view.refresh(chunks)
+	player.unstick()
+	panel.show_waiting(false)
+	_update_pause()
+
+
+func _on_stop_waiting() -> void:
+	if visiting:
+		_go_home()
+	elif guest:
+		guest.leave()
+		_on_visit_ended("")
+
+
+func _on_visit_ended(reason: String) -> void:
+	if visiting and not _ready_to_play:
+		_go_home_reason = reason  # finish loading first
+		return
+	match reason:
+		"closed": panel.toast("home", "The other island closed. You are home again.")
+		"lost": panel.toast("wifi", "The other PC did not come back. You are home again.")
+		"unreachable": panel.toast("wifi", "Could not reach the other PC.")
+		"full": panel.toast("full", "That island is full: five players are there.")
+		"version": panel.toast("update", "The two PCs have different versions of the game. Update the older one.")
+		"wrong_code": panel.toast("lock", "That code was not right.")
+		"no_code": panel.toast("lock", "On the other PC, a grown-up needs to show a new code first.")
+		"not_paired": panel.toast("lock", "This PC needs a new code from the other PC.")
+	if visiting:
+		_go_home()
+		return
+	if guest:
+		if reason == "not_paired":
+			store.forget_island(guest.host_id)
+		guest.queue_free()
+		guest = null
+		panel.show_waiting(false)
+		_update_pause()
+
+
+func _go_home() -> void:
+	if not visiting or not _ready_to_play:
+		return
+	_ready_to_play = false
+	guest.leave()
+	guest.queue_free()
+	guest = null
+	panel.show_waiting(false)
+	_update_pause()
+	_on_roster_changed()
+	await _open_home()
+	visiting = false
+	_ready_to_play = true
+	if store.hosting:
+		_open_door()
+
+
+# --- seeing each other ---
+
+func roster() -> Dictionary:
+	if host:
+		return host.roster()
+	return guest.roster if guest and visiting else {0: true}
+
+
+func _on_roster_changed() -> void:
+	var who := roster()
+	var me: int = guest.my_slot if guest and visiting else 0
+	for slot in avatars.keys():
+		if not who.has(slot) or slot == me:
+			avatars[slot].queue_free()
+			avatars.erase(slot)
+	for slot in who:
+		if slot == me:
+			continue
+		if not avatars.has(slot):
+			var a := Avatar.new()
+			a.setup(NetProtocol.COLORS[slot])
+			a.visible = false  # until its first position arrives
+			add_child(a)
+			avatars[slot] = a
+		avatars[slot].set_away(not who[slot])
+	panel.set_players(who, me)
+
+
+func _update_friends() -> void:
+	for slot in avatars:
+		var pose: Array = []
+		if host and host.guests.has(slot):
+			var g: Dictionary = host.guests[slot]
+			pose = [g["position"], g["yaw"], g["pitch"]]
+		elif guest and guest.poses.has(slot):
+			pose = guest.poses[slot]
+		if not pose.is_empty():
+			avatars[slot].set_pose(pose[0], pose[1], pose[2])
+			avatars[slot].visible = true
+	if host:
+		hud.net_text = "island open, %d visiting" % host.online_count()
+		if panel.mode() == "grown_ups":
+			panel.set_code(host.pairing_code, host.pairing_seconds_left())
+	else:
+		hud.net_text = "visiting, delay %d ms" % guest.ping_ms() if visiting and guest else ""
+
+
+func _friend_in_the_way(cell: Vector3i) -> bool:
+	if guest == null:
+		return false
+	for slot in guest.poses:
+		if slot != guest.my_slot and guest.roster.get(slot, false) and Player.body_overlaps(guest.poses[slot][0], cell):
+			return true
+	return false
+
+
+func _emote(index: int) -> void:
+	if visiting and guest:
+		guest.request_emote(index)
+	elif host and not host.guests.is_empty():
+		host.send_emote(index)
+
+
+func _on_emote(slot: int, index: int) -> void:
+	if avatars.has(slot):
+		avatars[slot].show_emote(TogetherPanel.EMOTE_ICONS[index])
+	else:
+		panel.show_my_emote(index)
 
 
 # ---------- self-check (smoke test) ----------
@@ -354,7 +799,11 @@ func _run_smoke_test() -> void:
 				red_count += 1
 	ok = ok and placed == 100 and removed == 50 and red_count == 100
 	print("SMOKE place=%d remove=%d after_undo=%d" % [placed, removed, red_count])
-	await get_tree().process_frame  # let the changed chunks re-mesh
+	for i in 300:  # let the changed chunks re-mesh
+		await get_tree().process_frame
+		if view.pending_count() == 0:
+			break
+		OS.delay_msec(5)
 	ok = ok and view.pending_count() == 0
 
 	var t := Time.get_ticks_msec()

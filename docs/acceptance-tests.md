@@ -41,3 +41,32 @@ By hand, on **both** laptops, using the exported `.exe`:
 - [ ] **Kid test.** The 7 year old can play for 10 minutes with only a
       demonstration of the controls. Note what the 5 year old struggles with;
       that list drives Milestone 3.
+
+## Milestone 2: playing together
+
+Automated (run on every push):
+
+- [ ] Unit tests and smoke test, as above.
+- [ ] Play-together test: `PLAY TOGETHER RESULT: PASS`. Covers five players
+      building at once, a sixth turned away, 20 seconds without Wi-Fi, identical
+      islands at the end, and going home when the host closes.
+
+By hand, with the 2022 laptop as host and the same `.exe` on every PC:
+
+- [ ] **Pairing.** Follow "Play together" in the README. A PC that is not paired
+      sees a lock on the badge and cannot get in without the code.
+- [ ] **Joining.** From pressing P to standing on the island takes under 15
+      seconds, without typing an address.
+- [ ] **Building together.** Three PCs build at the same time for 10 minutes. Then
+      stand at the same spot on each: everything looks the same.
+- [ ] **Speed.** With F3 on, the host and the 2016 laptop stay above 30 fps
+      while three people play. Write the numbers down.
+- [ ] **Pictures.** Press X, C, V, B and N: the others see each one above your head.
+- [ ] **Undo.** Two players build; one presses Undo. Only their own block goes.
+- [ ] **Lost Wi-Fi.** Turn a visitor's Wi-Fi off for 20 seconds and on again. The
+      Wi-Fi picture appears, then the game continues in the same place.
+- [ ] **Host closes.** Close the game on the host. Visitors return to their own
+      islands, unchanged. Open the host again: everything built together is there.
+- [ ] **Offline.** Unplug the router's internet cable (keep the Wi-Fi on):
+      playing together still works.
+- [ ] **Kid test.** After one demonstration, each child can visit and go home alone.

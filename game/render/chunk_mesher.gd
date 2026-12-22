@@ -53,6 +53,13 @@ static func build_arrays(world: VoxelWorld, cx: int, cz: int, atlas: TextureAtla
 				var id := data[x + 16 * (z + 16 * y)]
 				if id == Blocks.AIR:
 					continue
+				# Most blocks are buried on all six sides: skip those quickly.
+				if x > 0 and x < 15 and z > 0 and z < 15 and y > 0 and y < Chunk.SIZE_Y - 1:
+					var i := x + 16 * (z + 16 * y)
+					if opaque_table[data[i + 256]] == 1 and opaque_table[data[i - 256]] == 1 \
+							and opaque_table[data[i + 1]] == 1 and opaque_table[data[i - 1]] == 1 \
+							and opaque_table[data[i + 16]] == 1 and opaque_table[data[i - 16]] == 1:
+						continue
 				var is_water := id == Blocks.WATER
 				for f in FACES:
 					var d: Vector3i = f["dir"]
