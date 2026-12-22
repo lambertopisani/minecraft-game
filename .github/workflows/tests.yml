@@ -33,8 +33,10 @@ jobs:
 
       - name: Menus (every page, by mouse clicks)
         run: |
-          ./godot --headless --path game -s res://tests/menu_bot.gd -- --data="$RUNNER_TEMP/menu" | tee menu.log
-          grep -q "MENU RESULT: PASS" menu.log
+          for language in es en; do
+            ./godot --headless --path game -s res://tests/menu_bot.gd -- --data="$RUNNER_TEMP/menu-$language" --language=$language | tee menu.log
+            grep -q "MENU RESULT: PASS" menu.log
+          done
 
       - name: Play together (six copies of the game)
         run: python3 tools/play_together_test.py ./godot

@@ -14,8 +14,12 @@ signal together_pressed
 signal islands_pressed
 
 const SLOT := 80
-const HELP_PICTURE := preload("res://ui/help/help_picture.png")
-const HELP_BUTTON := preload("res://ui/help/help_button.png")
+const HELP_PICTURES := {
+	"en": preload("res://ui/help/help_picture.png"), "es": preload("res://ui/help/help_picture_es.png"),
+}
+const HELP_BUTTONS := {
+	"en": preload("res://ui/help/help_button.png"), "es": preload("res://ui/help/help_button_es.png"),
+}
 const FRIENDS := preload("res://ui/together/friends.svg")
 const ISLAND := preload("res://ui/together/island.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
@@ -31,6 +35,11 @@ var _slots: Array[Panel] = []
 var _group_tabs: Array[Panel] = []
 var _click_card: Control
 var _help: Control
+var _help_picture: TextureRect
+var _help_button: TextureButton
+var _undo_button: Button
+var _islands_button: TextureButton
+var _friends_button: TextureButton
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
@@ -58,18 +67,28 @@ func _ready() -> void:
 	_fps.add_theme_constant_override("outline_size", 6)
 	add_child(_fps)
 	_fly = Label.new()
-	_fly.text = "~ flying ~"
 	_fly.visible = false
 	_fly.position = Vector2(516, 34)
 	_fly.add_theme_font_size_override("font_size", 26)
 	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
 	_fly.add_theme_constant_override("outline_size", 8)
 	add_child(_fly)
+	show_language()
 
 
 func _process(_delta: float) -> void:
 	if _fps.visible:
 		_fps.text = "%d fps\n%s\n%s" % [Engine.get_frames_per_second(), stats_text, net_text]
+
+
+## Puts everything that stays on the screen in the language of the game.
+func show_language() -> void:
+	_fly.text = Words.t("~ flying ~")
+	_undo_button.tooltip_text = Words.t("Undo (Ctrl+Z)")
+	_islands_button.tooltip_text = Words.t("Islands")
+	_friends_button.tooltip_text = Words.t("Play together (P)")
+	_help_button.texture_normal = HELP_BUTTONS[Words.language]
+	_help_picture.texture = HELP_PICTURES[Words.language]
 
 
 # ---------- loading screen ----------
@@ -84,7 +103,6 @@ func _build_loading() -> void:
 	box.position = Vector2(-260, -70)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_loading_label = Label.new()
-	_loading_label.text = "Building your island..."
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_label.add_theme_font_size_override("font_size", 40)
 	_loading_label.add_theme_color_override("font_color", Color("1d3557"))
@@ -203,7 +221,7 @@ func _build_undo() -> void:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(84, 80)
 	b.position = Vector2(120, 12)
-	b.tooltip_text = "Undo (Ctrl+Z)"
+	_undo_button = b
 	b.focus_mode = Control.FOCUS_NONE
 	var icon := _UndoIcon.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -254,7 +272,7 @@ func show_click_card(show_it: bool) -> void:
 ## Added after the "click to play" card, so the button stays bright on top of it.
 func _build_help_button() -> void:
 	var b := TextureButton.new()
-	b.texture_normal = HELP_BUTTON
+	_help_button = b
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -275,7 +293,7 @@ func _build_islands_button() -> void:
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.position = Vector2(14, 6)
 	b.size = Vector2(92, 92)
-	b.tooltip_text = "Islands"
+	_islands_button = b
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): islands_pressed.emit())
@@ -291,7 +309,7 @@ func _build_friends_button() -> void:
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.position = Vector2(400, 6)
 	b.size = Vector2(92, 92)
-	b.tooltip_text = "Play together (P)"
+	_friends_button = b
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): together_pressed.emit())
@@ -306,7 +324,7 @@ func _build_help() -> void:
 	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_help.visible = false
 	var pic := TextureRect.new()
-	pic.texture = HELP_PICTURE
+	_help_picture = pic
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE

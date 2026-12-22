@@ -44,6 +44,8 @@ You need three free tools. Nothing here needs the command line.
 
 ### What you see on the screen
 
+(With the game in English. In Spanish the Help button says *Ayuda*.)
+
 ![The game screen, with a number and an explanation for each part](docs/images/game-screen.png)
 
 ### Who is playing
@@ -57,6 +59,25 @@ player goes on where they last were on that island, with the block they had.
 The **lock** next to the faces is for grown-ups and asks for the PIN. There you say
 whether a player is a younger or an older child, switch the voice on or off, or
 remove a player from the list.
+
+To use a photo instead (JPG, PNG or WebP):
+
+1. Click the pencil on the player, then the green tick.
+2. Click the camera and type your PIN. Without a PIN yet, you choose one here.
+3. Click **Choose a photo...**, then drag and zoom until the face fills the circle.
+   **Turn** helps if the photo lies on its side.
+4. Click the green tick. The child can now choose between the photo and a face.
+
+Do this on one PC only. Paired PCs copy the list and the photos to each other
+whenever they meet, so a child finds their picture on every PC. **Remove photo**
+deletes it on all of them, the next time they meet. The game keeps a small copy
+in `%APPDATA%\KidsBlocks\photos` and does not touch your original.
+
+For the copying, the other PC's island must be open. On a PC
+that has never been paired, or while the host is off, only the players made on
+that PC appear. Names and photos are only sent to PCs
+you paired, inside your home network. They are not encrypted by the game yet
+(planned for Milestone 5), so your Wi-Fi password is what protects them.
 
 ### Islands
 
@@ -81,29 +102,17 @@ and remove the `~` and the number from the end of its name.
 ### The voice
 
 The game says what each page asks, such as "Pick an island!". The yellow speaker says
-it again. For a younger child it also says the name of each block. It uses the English
-voice that is part of Windows, so it needs no internet. If you hear nothing,
-add one in *Settings > Time & language > Speech > Add voices*. The game works
-without it.
+it again. For a younger child it also says the name of each block. It uses the
+voice that is part of Windows, so it needs no internet. Windows only comes with
+voices for its own language. If you hear nothing, add a Spanish (or English) one in
+*Settings > Time & language > Speech > Add voices*, then start the game again. The
+game works without it.
 
-To use a photo instead (JPG, PNG or WebP):
+### Spanish or English
 
-1. Click the pencil on the player, then the green tick.
-2. Click the camera and type your PIN. Without a PIN yet, you choose one here.
-3. Click **Choose a photo...**, then drag and zoom until the face fills the circle.
-   **Turn** helps if the photo lies on its side.
-4. Click the green tick. The child can now choose between the photo and a face.
-
-Do this on one PC only. Paired PCs copy the list and the photos to each other
-whenever they meet, so a child finds their picture on every PC. **Remove photo**
-deletes it on all of them, the next time they meet. The game keeps a small copy
-in `%APPDATA%\KidsBlocks\photos` and does not touch your original.
-
-For the copying, the other PC's island must be open. On a PC
-that has never been paired, or while the host is off, only the players made on
-that PC appear. Names and photos are only sent to PCs
-you paired, inside your home network. They are not encrypted by the game yet
-(planned for Milestone 5), so your Wi-Fi password is what protects them.
+The game starts in Spanish. The **Español** button at the bottom right of "who is
+playing" changes everything it says and shows to English, and back. Each PC
+remembers its own choice. All texts are in `game/services/words.gd`.
 
 ### Controls
 
@@ -205,7 +214,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (64 tests: blocks, undo, terrain, meshing, aiming, saving,
+* **Unit tests** (65 tests: blocks, undo, terrain, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -234,7 +243,7 @@ game/
   render/     block textures (painted in code), chunk meshes, world view
   player/     movement, collisions, controls
   net/        shared play: hosting, visiting, finding islands, pairing
-  services/   saving, loading, backups, recycle bin, the list of players, the voice
+  services/   saving, loading, backups, recycle bin, the list of players, the voice, translations
   ui/         on-screen picture bar, Undo button, loading screen, menu pages
   tests/      automated tests and the tiny test runner
   main.gd     starts everything and connects the parts

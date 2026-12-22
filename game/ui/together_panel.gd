@@ -32,6 +32,7 @@ signal photo_removed(id: String)
 signal settings_pressed(id: String)
 signal age_chosen(id: String, age: String)
 signal voice_switched
+signal language_pressed
 signal player_removed(id: String)
 ## A sentence to say aloud.
 signal prompt(text: String)
@@ -99,6 +100,7 @@ var _code_note: Label
 var _mode := ""
 var _mode_before := ""  # of the page that this one replaced
 var _typing_id := ""
+var _draw_page := Callable()  # draws the page that is open once more
 var _typed := ""
 var _typed_label: Label
 var _typed_done: TextureButton
@@ -179,6 +181,20 @@ func _ask(text: String) -> void:
 	_page.add_child(b)
 
 
+## Shows the language of the game; clicking it changes to the next one.
+func _add_language_button(draw: Callable) -> void:
+	_draw_page = draw
+	var b := _text_button(Words.NAMES[Words.language], Vector2(116, 80), func(): language_pressed.emit())
+	b.position = Vector2(PAGE.x - 138, PAGE.y - 104)
+	_page.add_child(b)
+
+
+## Draws the page again after the language changed, and asks its question again.
+func draw_again() -> void:
+	_mode = ""
+	_draw_page.call()
+
+
 ## The children's page. `visiting` is the island being visited, or "".
 func show_main(my_id: String, open: bool, visiting: String) -> void:
 	_new_page("main")
@@ -218,7 +234,7 @@ func show_main(my_id: String, open: bool, visiting: String) -> void:
 	var grown_ups := _picture_button(ICONS["lock"], Vector2(84, 84), func(): grown_ups_pressed.emit())
 	grown_ups.position = Vector2(PAGE.x - 108, PAGE.y - 108)
 	_page.add_child(grown_ups)
-	_text("Grown-ups", 20, Vector2(PAGE.x - 330, PAGE.y - 80), Vector2(210, 30), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Words.t("Grown-ups"), 20, Vector2(PAGE.x - 330, PAGE.y - 80), Vector2(210, 30), HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## islands: [{"id", "players", "paired", "full", "same_version"}]
@@ -261,12 +277,12 @@ func set_islands(islands: Array) -> void:
 
 
 func show_pin(first_time: bool) -> void:
-	_keypad("pin", "Grown-ups: choose a 4-digit PIN" if first_time else "Grown-ups: type your PIN", 4, true,
+	_keypad("pin", Words.t("Grown-ups: choose a 4-digit PIN") if first_time else Words.t("Grown-ups: type your PIN"), 4, true,
 		func(d): pin_entered.emit(d))
 
 
 func show_code_entry(id: String) -> void:
-	_keypad("code", "Grown-ups: type the code from the other PC", 6, false,
+	_keypad("code", Words.t("Grown-ups: type the code from the other PC"), 6, false,
 		func(d): code_entered.emit(id, d))
 	var badge := _badge(id, 90)
 	badge.position = Vector2(24, 24)
@@ -333,7 +349,8 @@ func _show_digits() -> void:
 
 func show_players(players: Array[Dictionary], current: String, can_add: bool) -> void:
 	_new_page("players")
-	_ask("Who is playing?")
+	_ask(Words.t("Who is playing?"))
+	_add_language_button(show_players.bind(players, current, can_add))
 	var grid := _picture_grid()
 	for p in players:
 		var id: String = p["id"]
@@ -381,7 +398,7 @@ func _portrait(p: Dictionary) -> Texture2D:
 ## Faces of other players cannot be clicked.
 func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 	_new_page("pictures")
-	_ask("Pick a face!")
+	_ask(Words.t("Pick a face!"))
 	var grid := _picture_grid()
 	for name in FACES:
 		var b := _card_button(Color("fff3c4") if name == current else Color.WHITE, func(): picture_chosen.emit(id, name))
@@ -409,17 +426,17 @@ func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 		var lock := _picture_button(ICONS["lock"], Vector2(84, 84), func(): settings_pressed.emit(id))
 		lock.position = Vector2(932, 314)
 		_page.add_child(lock)
-	_text("Grown-ups", 18, Vector2(914, 500), Vector2(120, 26))
+	_text(Words.t("Grown-ups"), 18, Vector2(914, 500), Vector2(120, 26))
 
 
 ## For grown-ups: choose a photo and move it until the face fills the circle.
 func show_photo(id: String, has_photo: bool) -> void:
-	_new_page("photo", "Grown-ups: add a photo")
+	_new_page("photo", Words.t("Grown-ups: add a photo"))
 	_cropper = PhotoCropper.new()
 	_cropper.position = Vector2(60, 120)
 	_page.add_child(_cropper)
 	var x := 500.0
-	var file := _text_button("Choose a photo...", Vector2(300, 64), func(): photo_file_wanted.emit())
+	var file := _text_button(Words.t("Choose a photo..."), Vector2(300, 64), func(): photo_file_wanted.emit())
 	file.position = Vector2(x, 120)
 	_page.add_child(file)
 	var tools := [["+", 1.2], ["-", 1.0 / 1.2]]
@@ -428,10 +445,10 @@ func show_photo(id: String, has_photo: bool) -> void:
 		var b := _text_button(tools[i][0], Vector2(70, 64), func(): _cropper.zoom_by(zoom))
 		b.position = Vector2(x + 82 * i, 200)
 		_page.add_child(b)
-	var turn := _text_button("Turn", Vector2(136, 64), func(): _cropper.turn())
+	var turn := _text_button(Words.t("Turn"), Vector2(136, 64), func(): _cropper.turn())
 	turn.position = Vector2(x + 164, 200)
 	_page.add_child(turn)
-	_text("Drag the photo so the face fills the circle.\nIt stays on this PC and the PCs you paired.", 20,
+	_text(Words.t("Drag the photo so the face fills the circle.\nIt stays on this PC and the PCs you paired."), 20,
 		Vector2(x, 284), Vector2(480, 60), HORIZONTAL_ALIGNMENT_LEFT)
 	var yes := _picture_button(ICONS["yes"], Vector2(120, 120), func():
 		if _cropper.has_photo():
@@ -444,25 +461,26 @@ func show_photo(id: String, has_photo: bool) -> void:
 		yes.disabled = false
 		yes.modulate.a = 1.0)
 	if has_photo:
-		var remove := _text_button("Remove photo", Vector2(220, 64), func(): photo_removed.emit(id))
+		var remove := _text_button(Words.t("Remove photo"), Vector2(220, 64), func(): photo_removed.emit(id))
 		remove.position = Vector2(x + 260, 408)
 		_page.add_child(remove)
 
 
 ## For grown-ups: what suits this player, and taking them off the list.
-func show_settings(id: String, voice_on: bool) -> void:
-	_new_page("settings", "Grown-ups: " + profiles.name_of(id))
+func show_settings(id: String, voice_on: bool, has_voice: bool) -> void:
+	_new_page("settings", Words.t("Grown-ups: %s") % profiles.name_of(id))
 	var pic := _icon(_portrait(profiles.player(id)), 100)
 	pic.position = Vector2(24, 16)
 	_page.add_child(pic)
 	var age := profiles.age_of(id)
 	var rows := [
-		["Younger child", age == "little", func(): age_chosen.emit(id, "little"),
-			"The game also says the name of each block aloud."],
-		["Older child", age == "big", func(): age_chosen.emit(id, "big"),
-			"The game only says what each page asks."],
-		["Voice: on" if voice_on else "Voice: off", false, func(): voice_switched.emit(),
-			"For everybody on this PC. It is the voice built into Windows."],
+		[Words.t("Younger child"), age == "little", func(): age_chosen.emit(id, "little"),
+			Words.t("The game also says the name of each block aloud.")],
+		[Words.t("Older child"), age == "big", func(): age_chosen.emit(id, "big"),
+			Words.t("The game only says what each page asks.")],
+		[Words.t("Voice: on") if voice_on else Words.t("Voice: off"), false, func(): voice_switched.emit(),
+			Words.t("For everybody on this PC. It is the voice built into Windows.") if has_voice else
+			Words.t("No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.")],
 	]
 	for i in rows.size():
 		var b := _text_button(rows[i][0], Vector2(240, 80), rows[i][2])
@@ -471,22 +489,22 @@ func show_settings(id: String, voice_on: bool) -> void:
 		b.position = Vector2(60, 136 + 94 * i)
 		_page.add_child(b)
 		_text(rows[i][3], 21, Vector2(330, 160 + 94 * i), Vector2(660, 34), HORIZONTAL_ALIGNMENT_LEFT)
-	var remove := _text_button("Remove player", Vector2(240, 80), func(): show_remove(id))
+	var remove := _text_button(Words.t("Remove player"), Vector2(240, 80), func(): show_remove(id))
 	remove.position = Vector2(60, 440)
 	_page.add_child(remove)
-	_text("Also from the PCs you paired. Islands this player made stay.", 21,
+	_text(Words.t("Also from the PCs you paired. Islands this player made stay."), 21,
 		Vector2(330, 464), Vector2(660, 34), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func show_remove(id: String) -> void:
-	_new_page("remove", "Remove %s from the list of players?" % profiles.name_of(id))
+	_new_page("remove", Words.t("Remove %s from the list of players?") % profiles.name_of(id))
 	var pic := _icon(_portrait(profiles.player(id)), 200)
 	pic.position = Vector2(PAGE.x / 2 - 100, 120)
 	_page.add_child(pic)
-	var no := _text_button("Keep", Vector2(240, 90), func(): settings_pressed.emit(id))
+	var no := _text_button(Words.t("Keep"), Vector2(240, 90), func(): settings_pressed.emit(id))
 	no.position = Vector2(260, 400)
 	_page.add_child(no)
-	var yes := _text_button("Remove", Vector2(240, 90), func(): player_removed.emit(id))
+	var yes := _text_button(Words.t("Remove"), Vector2(240, 90), func(): player_removed.emit(id))
 	yes.position = Vector2(540, 400)
 	_page.add_child(yes)
 
@@ -519,7 +537,8 @@ func _card_button(color: Color, action: Callable) -> Button:
 ## The letters sit where they are on the keyboard, which helps finding them.
 func show_name(id: String, old_name: String) -> void:
 	_new_page("name")
-	_ask("Type your name!")
+	_ask(Words.t("Type your name!"))
+	_add_language_button(func(): show_name(id, _typed))
 	_typing_id = id
 	_typed = old_name
 	var figure := _figure(Color("9db4c8"), 120)
@@ -535,7 +554,7 @@ func show_name(id: String, old_name: String) -> void:
 	_typed_done = _picture_button(ICONS["yes"], Vector2(120, 120), _finish_name)
 	_typed_done.position = Vector2(784, 40)
 	_page.add_child(_typed_done)
-	var rows := ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM<"]
+	var rows := ["QWERTYUIOP", "ASDFGHJKLÑ" if Words.language == "es" else "ASDFGHJKL", "ZXCVBNM<"]
 	for r in rows.size():
 		for i in rows[r].length():
 			var ch: String = rows[r][i]
@@ -611,15 +630,15 @@ func _input(event: InputEvent) -> void:
 
 
 func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) -> void:
-	_new_page("grown_ups", "Let another PC visit this island")
+	_new_page("grown_ups", Words.t("Let another PC visit this island"))
 	var badge := _badge(my_id, 120)
 	badge.position = Vector2(50, 110)
 	_page.add_child(badge)
-	_text("1.  On the other PC, press P and click this badge.\n2.  Type this code there:", 24,
+	_text(Words.t("1.  On the other PC, press P and click this badge.\n2.  Type this code there:"), 24,
 		Vector2(200, 120), Vector2(780, 80), HORIZONTAL_ALIGNMENT_LEFT)
 	_code_label = _text("", 76, Vector2(200, 190), Vector2(520, 100), HORIZONTAL_ALIGNMENT_LEFT)
 	_code_note = _text("", 20, Vector2(200, 290), Vector2(520, 30), HORIZONTAL_ALIGNMENT_LEFT)
-	var again := _text_button("New code", Vector2(180, 64), func(): new_code_pressed.emit())
+	var again := _text_button(Words.t("New code"), Vector2(210, 64), func(): new_code_pressed.emit())
 	again.position = Vector2(780, 215)
 	_page.add_child(again)
 	var line := ColorRect.new()
@@ -627,10 +646,10 @@ func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) ->
 	line.position = Vector2(50, 340)
 	line.size = Vector2(PAGE.x - 100, 3)
 	_page.add_child(line)
-	_text("Each PC needs this once. PCs allowed so far: %d" % paired, 20,
+	_text(Words.t("Each PC needs this once. PCs allowed so far: %d") % paired, 20,
 		Vector2(50, 356), Vector2(900, 30), HORIZONTAL_ALIGNMENT_LEFT)
-	_text("Badge not showing on the other PC? Open this page there and type this PC's address: %s"
-		% (", ".join(addresses) if not addresses.is_empty() else "(not on a network)"), 20,
+	_text(Words.t("Badge not showing on the other PC? Open this page there and type this PC's address: %s")
+		% (", ".join(addresses) if not addresses.is_empty() else Words.t("(not on a network)")), 20,
 		Vector2(50, 392), Vector2(940, 60), HORIZONTAL_ALIGNMENT_LEFT)
 	var edit := LineEdit.new()
 	edit.placeholder_text = "192.168.1.20"
@@ -644,7 +663,7 @@ func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) ->
 	edit.add_theme_color_override("font_placeholder_color", Color(INK, 0.45))
 	edit.text_submitted.connect(func(t): address_entered.emit(t.strip_edges()))
 	_page.add_child(edit)
-	var add := _text_button("Look there too", Vector2(230, 60), func(): address_entered.emit(edit.text.strip_edges()))
+	var add := _text_button(Words.t("Look there too"), Vector2(280, 60), func(): address_entered.emit(edit.text.strip_edges()))
 	add.position = Vector2(370, 468)
 	_page.add_child(add)
 
@@ -653,7 +672,7 @@ func set_code(code: String, seconds_left: int) -> void:
 	if _mode != "grown_ups" or _code_label == null:
 		return
 	_code_label.text = code.left(3) + " " + code.right(3) if code != "" else "--- ---"
-	_code_note.text = "Works for one PC, for %d more seconds" % seconds_left if code != "" else "This code has ended. Click New code."
+	_code_note.text = Words.t("Works for one PC, for %d more seconds") % seconds_left if code != "" else Words.t("This code has ended. Click New code.")
 
 
 # ---------- always on screen while playing together ----------
@@ -893,10 +912,10 @@ func _style_button(b: Button, color: Color) -> void:
 func _text(text: String, size: int, at: Vector2, area: Vector2, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # before the size, or a long text widens it
 	l.position = at
 	l.size = area
 	l.horizontal_alignment = align
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", INK)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -80,6 +80,8 @@ func _ready() -> void:
 	store = PairingStore.new(data if data != "" else "user://")
 	profiles = ProfileService.new(data if data != "" else "user://")
 	voice.on = store.voice
+	Words.language = store.language
+	hud.show_language()
 	saves.empty_old_recycled()
 	if _arg_value("--name=") != "" and profiles.players.is_empty():
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
@@ -123,12 +125,12 @@ func _start() -> void:
 
 ## Loads one of this PC's islands (or builds it) and puts the player on it.
 func _open_home() -> void:
-	hud.set_loading("Building your island...", 0.0)
+	hud.set_loading(Words.t("Building your island..."), 0.0)
 	await get_tree().process_frame
 	var t := Time.get_ticks_msec()
 	world = null
 	if not smoke and saves.world_exists(world_name):
-		hud.set_loading("Opening your island...", 0.05)
+		hud.set_loading(Words.t("Opening your island..."), 0.05)
 		if not _backed_up.has(world_name):  # once per game, not after every visit
 			saves.backup_world(world_name)
 			_backed_up[world_name] = true
@@ -139,7 +141,7 @@ func _open_home() -> void:
 			world = loaded["world"]
 			meta = loaded["meta"]
 	if world == null:
-		voice.say("Building a new island!")
+		voice.say(Words.t("Building a new island!"))
 		await _generate_new()
 	timings["world_ms"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
@@ -248,7 +250,7 @@ func _on_new_island() -> void:
 
 func _on_island_deleted(island: String) -> void:
 	if (home_open and island == world_name) or saves.recycle(island) != OK:
-		panel.toast("close", "The island could not be moved to the recycle bin. Nothing was deleted.")
+		panel.toast("close", Words.t("The island could not be moved to the recycle bin. Nothing was deleted."))
 		_show_islands()
 		return
 	_open_island(SaveService.new_name())
@@ -362,7 +364,7 @@ func _show_island(island: VoxelWorld) -> void:
 	view = WorldView.new()
 	add_child(view)
 	view.setup(world, atlas)
-	view.progress.connect(func(done, total): hud.set_loading("Building your island...", 0.4 + 0.6 * done / max(total, 1)))
+	view.progress.connect(func(done, total): hud.set_loading(Words.t("Building your island..."), 0.4 + 0.6 * done / max(total, 1)))
 	await view.build_all()
 	if player == null:
 		_make_player()
@@ -399,7 +401,7 @@ func _generate_new() -> void:
 	world = VoxelWorld.new(WORLD_CHUNKS, WORLD_CHUNKS)
 	var seed_value := 12345 if smoke else randi()
 	meta = {"seed": seed_value, "generator": TerrainGen.GENERATOR_VERSION, "made_by": profiles.current_id}
-	hud.set_loading("Building your island...", 0.1)
+	hud.set_loading(Words.t("Building your island..."), 0.1)
 	var task := WorkerThreadPool.add_task(TerrainGen.generate.bind(world, seed_value), true, "terrain")
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
@@ -610,7 +612,7 @@ func _select(index: int) -> void:
 	selected = posmod(index, Blocks.PALETTE.size())
 	hud.select(selected)
 	if profiles.age_of(profiles.current_id) == "little":
-		voice.say(Blocks.display_name(Blocks.PALETTE[selected]))
+		voice.say(Words.t(Blocks.display_name(Blocks.PALETTE[selected])))
 
 
 func _on_place(pos: Vector3i) -> void:
@@ -676,19 +678,20 @@ func _make_together() -> void:
 	panel.settings_pressed.connect(func(id):
 		_settings_for = id
 		if panel.mode() == "remove":
-			panel.show_settings(id, voice.on)
+			panel.show_settings(id, voice.on, voice.available())
 		else:
 			_ask_pin("settings"))
 	panel.age_chosen.connect(func(id, age):
 		profiles.set_age(id, age)
 		_share_players()
-		panel.show_settings(id, voice.on))
+		panel.show_settings(id, voice.on, voice.available()))
 	panel.voice_switched.connect(func():
 		voice.stop()
 		voice.on = not voice.on
 		store.voice = voice.on
 		store.save()
-		panel.show_settings(_settings_for, voice.on))
+		panel.show_settings(_settings_for, voice.on, voice.available()))
+	panel.language_pressed.connect(_switch_language)
 	panel.player_removed.connect(_on_player_removed)
 	panel.player_chosen.connect(_on_player_chosen)
 	panel.name_edit_pressed.connect(_edit_player)
@@ -788,6 +791,15 @@ func _share_players() -> void:
 		guest.send_players()
 
 
+## The next language, for everybody on this PC. The page is drawn and read again.
+func _switch_language() -> void:
+	Words.language = Words.next()
+	store.language = Words.language
+	store.save()
+	hud.show_language()
+	panel.draw_again()
+
+
 # A photo needs the PIN, so children cannot browse the files on the PC.
 
 func _choose_photo_file() -> void:
@@ -796,23 +808,23 @@ func _choose_photo_file() -> void:
 		_file_dialog.use_native_dialog = true  # the normal Windows window
 		_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
 		_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-		_file_dialog.title = "Choose a photo"
 		_file_dialog.filters = PackedStringArray(["*.jpg,*.jpeg,*.png,*.webp;Photos"])
 		_file_dialog.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 		_file_dialog.file_selected.connect(_on_photo_file)
 		add_child(_file_dialog)
+	_file_dialog.title = Words.t("Choose a photo")
 	_file_dialog.popup_centered(Vector2i(900, 600))
 
 
 func _on_photo_file(path: String) -> void:
 	if panel.mode() == "photo" and not panel.load_photo(path):
-		panel.toast("close", "The game cannot open this file. Save the photo as JPG or PNG first.")
+		panel.toast("close", Words.t("The game cannot open this file. Save the photo as JPG or PNG first."))
 
 
 func _on_photo_cropped(id: String, image: Image) -> void:
 	var photo := profiles.save_photo(image)
 	if photo == "":
-		panel.toast("close", "The photo could not be saved.")
+		panel.toast("close", Words.t("The photo could not be saved."))
 		return
 	_on_picture_chosen(id, ProfileService.PHOTO, photo)
 
@@ -934,7 +946,7 @@ func _open_door() -> bool:
 	h.last_places = meta.get("guests", {})
 	if h.start(world, commands, store, _game_port, _find_port) != OK:
 		h.free()
-		panel.toast("close", "The game is already open in another window on this PC.")
+		panel.toast("close", Words.t("The game is already open in another window on this PC."))
 		return false
 	h.roster_changed.connect(_on_roster_changed)
 	h.emote_received.connect(_on_emote)
@@ -968,16 +980,16 @@ func _ask_pin(purpose: String) -> void:
 func _on_pin(pin: String) -> void:
 	if not store.has_pin():
 		store.set_pin(pin)
-		panel.toast("yes", "PIN saved. You need it to let another PC in or add a photo.")
+		panel.toast("yes", Words.t("PIN saved. You need it to let another PC in or add a photo."))
 	elif not store.check_pin(pin):
-		panel.toast("lock", "Too many tries. Wait half a minute." if store.pin_locked() else "That is not the PIN.")
+		panel.toast("lock", Words.t("Too many tries. Wait half a minute.") if store.pin_locked() else Words.t("That is not the PIN."))
 		panel.show_pin(false)
 		return
 	if _after_pin == "photo":
 		panel.show_photo(_photo_for, profiles.photo_of(_photo_for) != "")
 		return
 	if _after_pin == "settings":
-		panel.show_settings(_settings_for, voice.on)
+		panel.show_settings(_settings_for, voice.on, voice.available())
 		return
 	if _after_pin == "door":
 		_on_door()
@@ -990,14 +1002,14 @@ func _on_pin(pin: String) -> void:
 
 
 func _on_paired() -> void:
-	panel.toast("yes", "The other PC can now visit whenever this island is open.")
+	panel.toast("yes", Words.t("The other PC can now visit whenever this island is open."))
 	if panel.mode() == "grown_ups":
 		_close_panel()
 
 
 func _on_address(address: String) -> void:
 	if not NetProtocol.is_home_address(address):
-		panel.toast("close", "That is not a home network address. It looks like 192.168.1.20.")
+		panel.toast("close", Words.t("That is not a home network address. It looks like 192.168.1.20."))
 		return
 	if not store.extra_addresses.has(address):
 		store.extra_addresses.append(address)
@@ -1060,7 +1072,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 	_go_home_reason = ""
 	panel.show_waiting(false)
 	_update_pause()
-	hud.set_loading("Visiting your friend's island...", 0.4)
+	hud.set_loading(Words.t("Visiting your friend's island..."), 0.4)
 	await _show_island(guest.world)
 	commands.blockers.append(_friend_in_the_way)
 	player.setup(world, start)
@@ -1106,14 +1118,14 @@ func _on_visit_ended(reason: String) -> void:
 		_go_home_reason = reason  # finish loading first
 		return
 	match reason:
-		"closed": panel.toast("home", "The other island closed. You are home again.")
-		"lost": panel.toast("wifi", "The other PC did not come back. You are home again.")
-		"unreachable": panel.toast("wifi", "Could not reach the other PC.")
-		"full": panel.toast("full", "That island is full: five players are there.")
-		"version": panel.toast("update", "The two PCs have different versions of the game. Update the older one.")
-		"wrong_code": panel.toast("lock", "That code was not right.")
-		"no_code": panel.toast("lock", "On the other PC, a grown-up needs to show a new code first.")
-		"not_paired": panel.toast("lock", "This PC needs a new code from the other PC.")
+		"closed": panel.toast("home", Words.t("The other island closed. You are home again."))
+		"lost": panel.toast("wifi", Words.t("The other PC did not come back. You are home again."))
+		"unreachable": panel.toast("wifi", Words.t("Could not reach the other PC."))
+		"full": panel.toast("full", Words.t("That island is full: five players are there."))
+		"version": panel.toast("update", Words.t("The two PCs have different versions of the game. Update the older one."))
+		"wrong_code": panel.toast("lock", Words.t("That code was not right."))
+		"no_code": panel.toast("lock", Words.t("On the other PC, a grown-up needs to show a new code first."))
+		"not_paired": panel.toast("lock", Words.t("This PC needs a new code from the other PC."))
 	if visiting:
 		_go_home()
 		return

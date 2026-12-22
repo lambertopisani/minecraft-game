@@ -4,6 +4,8 @@ extends SceneTree
 ##
 ##   godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>
 ##
+## Plays in Spanish, or in English with "--language=en".
+##
 ## Prints "MENU RESULT: PASS" and exits with 0 if everything worked. Add
 ## "--shots=<folder>" (without --headless) to save a picture of every page.
 
@@ -17,6 +19,7 @@ func _initialize() -> void:
 	Engine.max_fps = 60
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	data = main._arg_value("--data=")
 	_play()
 
 
@@ -105,6 +108,13 @@ func _cards() -> Array:
 		func(c): return c is Button)
 
 
+func _language_button() -> Control:
+	for b in main.panel._page.find_children("*", "Button", true, false):
+		if b.text in Words.NAMES.values():
+			return b
+	return null
+
+
 func _playing() -> bool:
 	return main._ready_to_play and not main.panel.is_open()
 
@@ -126,10 +136,17 @@ func _play() -> void:
 	await _until(func(): return main._menu_ready, "the menu")
 	var said: Voice = main.voice
 	_check(main.panel.mode() == "name", "the first start asks for a name")
+	_check(said.last_said == "¡Escribe tu nombre!", "in Spanish")
 	await _shoot("name")
+	await _click(_language_button())
+	_check(said.last_said == "Type your name!" and main.panel.mode() == "name", "one click changes it to English")
+	await _shoot("name-english")
+	if main._arg_value("--language=") != "en":
+		await _click(_language_button())
+	_check(PairingStore.new(data).language == Words.language, "and the choice is kept")
 	await _new_player("ANNA", 0)
 	_check(main.profiles.current_name() == "Anna" and main.panel.mode() == "islands", "then for an island")
-	_check(said.last_said == "Pick an island!", "and says so")
+	_check(said.last_said == Words.t("Pick an island!"), "and says so")
 	_check(_cards().is_empty(), "there is none yet")
 	await _press_key(KEY_ESCAPE)
 	await _press_key(KEY_P)
@@ -142,7 +159,7 @@ func _play() -> void:
 	_check(main.home_open and first.begins_with("island_"), "the plus makes an island")
 	await _shoot("playing")
 	main._select(1)
-	_check(said.last_said == "Dirt", "a little player hears the block's name")
+	_check(said.last_said == Words.t("Dirt"), "a little player hears the block's name")
 	await _press_key(KEY_0)
 	_check(main.selected == Blocks.GROUPS[1], "0 shows the colours")
 	await _press_key(KEY_3)
@@ -202,7 +219,7 @@ func _play() -> void:
 	await _shoot("six-islands")
 	await _click(_icon("plus"))
 	_check(main.panel.mode() == "which_goes", "the seventh asks which one goes")
-	_check(said.last_said.begins_with("Which island"), "and says so")
+	_check(said.last_said == Words.t("Which island should go away to make room?"), "and says so")
 	await _shoot("which-goes")
 	await _click(_cards()[5])
 	_check(main.panel.mode() == "which_goes", "the open island cannot be chosen")
@@ -258,6 +275,18 @@ func _play() -> void:
 	_check(_playing(), "back to the game")
 	main.panel.islands.show_leave([1, 2])
 	await _shoot("leave")
+	main.panel.show_grown_ups(main.store.device_id, PackedStringArray(["192.168.1.20"]), 2)
+	main.panel.set_code("123456", 90)
+	await _shoot("grown-ups")
+	main.panel.show_photo("", true)
+	main.panel.toast("close", Words.t("The two PCs have different versions of the game. Update the older one."))
+	await _shoot("photo")
+	main.panel.show_pin(true)
+	await _shoot("pin")
+	main._hide_panel()
+	main._toggle_help()
+	await _shoot("help")
+	main._toggle_help()
 	main._show_islands()
 	print("MENU RESULT: ", "FAIL" if failed else "PASS")
 	if failed:

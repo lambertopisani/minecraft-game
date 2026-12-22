@@ -97,4 +97,5 @@ only draw pages and report clicks.
 | Deleting | The folder moves to `recycle_bin` in one step | It is always whole in one place or the other, even after a power cut. |
 | Own place for each player | `world.json` holds a position and block per player | Two children can share an island on one PC without losing their spot. |
 | Removed players | Their id is remembered and sent like a change | Otherwise the next paired PC would bring them back. |
+| Language | `Words.t("English text")` looks up the Spanish | One short list to edit; a test finds what is missing. |
 | Voice | The one built into Windows | No sound files, no download, works offline. |

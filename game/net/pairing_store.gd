@@ -13,6 +13,8 @@ var device_id := ""
 var hosting := false
 ## Does the game speak on this PC?
 var voice := true
+## The language of the game on this PC, see Words.
+var language := "es"
 var pin_salt := ""
 var pin_hash := ""
 ## PCs allowed to join this one: device id -> {"token": hex, "slot": int}
@@ -47,6 +49,8 @@ func _load() -> void:
 	device_id = str(data.get("device_id", ""))
 	hosting = data.get("hosting", false) == true
 	voice = data.get("voice", true) == true
+	if data.get("language") in Words.NAMES:
+		language = data["language"]
 	pin_salt = str(data.get("pin_salt", ""))
 	pin_hash = str(data.get("pin_hash", ""))
 	if data.get("allowed") is Dictionary:
@@ -64,7 +68,7 @@ func save() -> void:
 		push_warning("Could not save " + path)
 		return
 	f.store_string(JSON.stringify({
-		"device_id": device_id, "hosting": hosting, "voice": voice, "pin_salt": pin_salt, "pin_hash": pin_hash,
+		"device_id": device_id, "hosting": hosting, "voice": voice, "language": language, "pin_salt": pin_salt, "pin_hash": pin_hash,
 		"allowed": allowed, "islands": islands, "extra_addresses": extra_addresses,
 	}, "  "))
 	f.close()

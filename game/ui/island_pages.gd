@@ -29,7 +29,7 @@ func _init(p_panel: TogetherPanel) -> void:
 ## last: the island to point out. playing: there is a game to go back to.
 func show_picker(islands: Array, last: String, playing: bool, visiting: bool) -> void:
 	panel._new_page("islands", "", PAGE, playing)
-	panel._ask("Pick an island!")
+	panel._ask(Words.t("Pick an island!"))
 	var page := panel._page
 	_add_me(Vector2(36, 18))
 	var grid := _grid()
@@ -67,7 +67,7 @@ func show_picker(islands: Array, last: String, playing: bool, visiting: bool) ->
 ## The one that is open right now cannot be chosen.
 func show_which_goes(islands: Array) -> void:
 	panel._new_page("which_goes", "", PAGE, false)
-	panel._ask("Which island should go away to make room?")
+	panel._ask(Words.t("Which island should go away to make room?"))
 	var bin := panel._icon(TogetherPanel.ICONS["bin"], 96)
 	bin.position = Vector2(368, 16)
 	panel._page.add_child(bin)
@@ -90,7 +90,7 @@ func show_which_goes(islands: Array) -> void:
 ## The chosen island, large. Only holding the green tick lets it go.
 func show_really(one: Dictionary) -> void:
 	panel._new_page("really", "", PAGE, false)
-	panel._ask("Hold the green button to let this island go.")
+	panel._ask(Words.t("Hold the green button to let this island go."))
 	var page := panel._page
 	var picture := panel._icon(one["picture"] if one["picture"] else UNKNOWN, 100)
 	picture.position = Vector2(280, 40)
@@ -122,7 +122,7 @@ func show_really(one: Dictionary) -> void:
 ## Friends are building here, and leaving would send them home.
 func show_leave(friends: Array) -> void:
 	panel._new_page("leave", "", TogetherPanel.PAGE, false)
-	panel._ask("Your friends are still here. Do you want to stop playing together?")
+	panel._ask(Words.t("Your friends are still here. Do you want to stop playing together?"))
 	var x := TogetherPanel.PAGE.x / 2 - friends.size() * 80
 	for slot in friends:
 		var f := panel._figure(NetProtocol.COLORS[slot], 150)

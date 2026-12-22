@@ -89,8 +89,10 @@ By hand:
 
 - [ ] **Old island.** The island from before this version is on the first page, with
       everything that was built.
-- [ ] **Voice.** Starting the game, you hear "Who is playing?". The yellow speaker
+- [ ] **Voice.** Starting the game, you hear "¿Quién va a jugar?". The yellow speaker
       repeats it. For a younger child, choosing a block says its name.
+- [ ] **Language.** The Español button on "who is playing" changes the words and the voice to
+      English and back, and the choice is still there after a restart.
 - [ ] **Kid test.** The 5 year old starts the game, builds and stops (red button) without help.
 - [ ] **Seventh island.** The 5 year old makes a 7th island and chooses which one goes,
       by pictures only. A quick click on the green tick deletes nothing.
