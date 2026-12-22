@@ -3,8 +3,8 @@ extends RefCounted
 ## Says short sentences aloud, for children who cannot read yet.
 ##
 ## It uses the voice that is built into Windows, so nothing is downloaded and
-## nothing leaves the PC. Without a voice for the language of the game (or in tests) it stays quiet,
-## and every page still works by its pictures.
+## nothing leaves the PC. Without a voice for the language of the game (or in
+## tests) it stays quiet, and every page still works by its pictures.
 
 var on := true
 ## What was said last, also when there is no voice. For tests.
@@ -25,7 +25,7 @@ func say(text: String) -> void:
 
 ## Does this PC have a voice for the language of the game?
 func available() -> bool:
-	if _voice_language != Words.language:
+	if _voice == "" or _voice_language != Words.language:
 		_voice_language = Words.language
 		_voice = _find_voice()
 	return _voice != ""

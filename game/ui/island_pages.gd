@@ -163,14 +163,23 @@ func _card(one: Dictionary, color: Color, action: Callable) -> Button:
 
 
 ## Who is playing. Clicking it goes back to "who is playing".
+## Who is playing now, as a button with an arrow: back to "who is playing".
 func _add_me(at: Vector2) -> void:
 	var me := panel.profiles.player(panel.profiles.current_id)
-	var face: Texture2D = panel._portrait(me) if not me.is_empty() else preload("res://ui/together/player_head.svg")
-	var b := panel._picture_button(face, Vector2(96, 96), func(): panel.me_pressed.emit())
+	var b := panel._card_button(Color.WHITE, func(): panel.me_pressed.emit())
+	b.name = "Me"
+	b.custom_minimum_size = Vector2(206 if me.is_empty() else 420, 96)
 	b.position = at
 	panel._page.add_child(b)
+	var arrow := panel._icon(TogetherPanel.ICONS["back"], 72)
+	arrow.position = Vector2(14, 12)
+	b.add_child(arrow)
+	var face: Texture2D = panel._portrait(me) if not me.is_empty() else preload("res://ui/together/player_head.svg")
+	var picture := panel._icon(face, 84)
+	picture.position = Vector2(100, 6)
+	b.add_child(picture)
 	if not me.is_empty():
-		panel._page.add_child(panel._name_label(me["name"], at + Vector2(108, 26), Vector2(240, 44), HORIZONTAL_ALIGNMENT_LEFT))
+		b.add_child(panel._name_label(me["name"], Vector2(196, 28), Vector2(212, 44), HORIZONTAL_ALIGNMENT_LEFT))
 
 
 func _no_button(at: Vector2, size: float) -> void:

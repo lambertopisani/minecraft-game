@@ -119,6 +119,8 @@ const SPANISH := {
 		"Voz: no",
 	"For everybody on this PC. It is the voice built into Windows.":
 		"Para todos en este PC. Es la voz incluida en Windows.",
+	"The voice is off. To switch it on: pencil, green tick, lock.":
+		"La voz está apagada. Para encenderla: lápiz, botón verde, candado.",
 	"No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.":
 		"Este PC aún no tiene voz en español. En Windows: Configuración > Hora e idioma > Voz > Agregar voces.",
 	"Remove player":

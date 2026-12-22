@@ -515,7 +515,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if panel.is_open():
 		if panel.mode() == "islands" and not _ready_to_play:
-			return  # nothing behind the menu to go back to
+			if event.is_action_pressed("release_mouse"):
+				_show_players()
+			return  # there is no game to go back to
 		if event.is_action_pressed("together") and panel.mode() == "players" and not _ready_to_play:
 			_show_link()
 		elif event.is_action_pressed("together") or event.is_action_pressed("release_mouse"):
@@ -673,6 +675,7 @@ func _make_together() -> void:
 	panel.closed.connect(_close_panel)
 	panel.me_pressed.connect(_show_players)
 	panel.prompt.connect(voice.say)
+	panel.speaker_pressed.connect(_on_speaker)
 	panel.islands.island_chosen.connect(_on_island_chosen)
 	panel.islands.new_pressed.connect(_on_new_island)
 	panel.islands.back_pressed.connect(_show_islands)
@@ -794,6 +797,16 @@ func _share_players() -> void:
 		host.send_players()
 	if guest:
 		guest.send_players()
+
+
+## Says it again, or explains to a grown-up why nothing can be heard.
+func _on_speaker(text: String) -> void:
+	voice.say(text)
+	if not voice.on:
+		panel.toast("speaker", Words.t("The voice is off. To switch it on: pencil, green tick, lock."), 10.0)
+	elif not voice.available():
+		panel.toast("speaker", Words.t(
+			"No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.").replace(". ", ".\n"), 15.0)
 
 
 ## The next language, for everybody on this PC. The page is drawn and read again.

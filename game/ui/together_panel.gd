@@ -37,6 +37,8 @@ signal language_pressed
 signal player_removed(id: String)
 ## A sentence to say aloud.
 signal prompt(text: String)
+## The speaker was clicked to hear it again.
+signal speaker_pressed(text: String)
 
 const ICONS := {
 	"friends": preload("res://ui/together/friends.svg"), "home": preload("res://ui/together/home.svg"),
@@ -177,7 +179,7 @@ func _ask(text: String) -> void:
 	if _mode != _mode_before:
 		prompt.emit(text)
 	var wide := _page.offset_right - _page.offset_left > PAGE.x
-	var b := _picture_button(ICONS["speaker"], Vector2(84, 84), func(): prompt.emit(text))
+	var b := _picture_button(ICONS["speaker"], Vector2(84, 84), func(): speaker_pressed.emit(text))
 	b.position = Vector2(_page.offset_right * 2 - (204 if wide else 108), 24 if wide else 112)
 	_page.add_child(b)
 
@@ -810,6 +812,7 @@ func _build_toast() -> void:
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the buttons below keep working
 	_toast_icon = _icon(ICONS["yes"], 84)
 	_toast_label = Label.new()
 	_toast_label.add_theme_font_size_override("font_size", 26)

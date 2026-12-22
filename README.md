@@ -90,6 +90,7 @@ at the top left of the game (press Esc first to get the mouse pointer).
   somebody last built, and below it is who made the island. The yellow one is where you were last.
 - **Green +** makes a new island. There is room for six on each PC.
 - **On the right** are islands that are open on other PCs. Click one to visit it.
+- **Your face with the arrow** goes back to "who is playing". So does Esc at the start of the game.
 - **Red button** saves and closes the game.
 
 With six islands, the green + asks which one should go. The child clicks it and
@@ -106,7 +107,8 @@ it again. For a younger child it also says the name of each block. It uses the
 voice that is part of Windows, so it needs no internet. Windows only comes with
 voices for its own language. If you hear nothing, add a Spanish (or English) one in
 *Settings > Time & language > Speech > Add voices*, then start the game again. The
-game works without it.
+game works without it. Clicking the yellow speaker on a PC without that voice shows this
+advice on the screen.
 
 ### Spanish or English
 
