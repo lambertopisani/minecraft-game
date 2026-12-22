@@ -44,9 +44,10 @@ You need three free tools. Nothing here needs the command line.
 
 ### What you see on the screen
 
-(With the game in English. In Spanish the Help button says *Ayuda*.)
+Every page of the game has a labelled picture: [in English](docs/guide/README.md) and
+[en español](docs/guide/LEEME.md). This is the game itself:
 
-![The game screen, with a number and an explanation for each part](docs/images/game-screen.png)
+![The game screen, with a number and an explanation for each part](docs/guide/game-en.png)
 
 ### Who is playing
 

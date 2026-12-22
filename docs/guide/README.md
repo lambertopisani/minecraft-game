@@ -1,0 +1,35 @@
+# Guide to every page
+
+[En español](LEEME.md)
+
+## The first start: type your name
+
+![The first start: type your name](start-en.png)
+
+## Who is playing?
+
+![Who is playing?](players-en.png)
+
+## Pick an island
+
+![Pick an island](islands-en.png)
+
+## The game screen
+
+![The game screen](game-en.png)
+
+## Play together (P key)
+
+![Play together (P key)](friends-en.png)
+
+## Grown-ups: link a new PC
+
+![Grown-ups: link a new PC](link-en.png)
+
+## Grown-ups: the code for another PC
+
+![Grown-ups: the code for another PC](code-en.png)
+
+## Grown-ups: settings of a player
+
+![Grown-ups: settings of a player](settings-en.png)

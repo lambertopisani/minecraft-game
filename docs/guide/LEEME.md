@@ -1,0 +1,35 @@
+# Guía de todas las páginas
+
+[In English](README.md)
+
+## La primera vez: escribe tu nombre
+
+![La primera vez: escribe tu nombre](start-es.png)
+
+## ¿Quién va a jugar?
+
+![¿Quién va a jugar?](players-es.png)
+
+## Elige una isla
+
+![Elige una isla](islands-es.png)
+
+## La pantalla del juego
+
+![La pantalla del juego](game-es.png)
+
+## Jugar juntos (tecla P)
+
+![Jugar juntos (tecla P)](friends-es.png)
+
+## Adultos: vincular un PC nuevo
+
+![Adultos: vincular un PC nuevo](link-es.png)
+
+## Adultos: el código para otro PC
+
+![Adultos: el código para otro PC](code-es.png)
+
+## Adultos: ajustes de un jugador
+
+![Adultos: ajustes de un jugador](settings-es.png)
