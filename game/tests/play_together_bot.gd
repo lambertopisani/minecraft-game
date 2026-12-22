@@ -29,7 +29,7 @@ func _say(what: String, more := {}) -> void:
 
 
 func _process(delta: float) -> bool:
-	if main == null or not (main._ready_to_play or main.panel.mode() == "islands" or main.panel.waiting()):
+	if main == null or not (main._ready_to_play or main.panel.is_open() or main.panel.waiting()):
 		return false
 	_frames += 1
 	_slowest = maxf(_slowest, delta)
@@ -51,11 +51,16 @@ func _process(delta: float) -> bool:
 	if FileAccess.file_exists(path):
 		var order = JSON.parse_string(FileAccess.get_file_as_string(path))
 		DirAccess.remove_absolute(path)
-		return _obey(order)
+		if order["do"] == "quit":
+			if main.home_open:
+				main.save_now()
+			quit()
+			return true
+		_obey(order)
 	return false
 
 
-func _obey(o: Dictionary) -> bool:
+func _obey(o: Dictionary) -> void:
 	match o["do"]:
 		"code":
 			if main.host == null:
@@ -84,15 +89,20 @@ func _obey(o: Dictionary) -> bool:
 			main.world_name = ""
 			main.hud.show_sky()
 			main._show_islands()
+		"link":  # a new PC, from its very first page
+			main.panel.link_pressed.emit()
+			main.panel.address_entered.emit("127.0.0.1")
+			while not main.finder.found.has(o["id"]):
+				await process_frame
+			main.panel.island_pressed.emit(o["id"])
+			main.panel.code_entered.emit(o["id"], o["code"])
+			while main.panel.waiting():
+				await process_frame
+			_say("link", {"page": main.panel.mode(), "players": main.profiles.players.map(func(p): return p["name"])})
 		"undo":
 			main._undo()
 		"close":
 			main._on_door()
-		"quit":
-			main.save_now()
-			quit()
-			return true
-	return false
 
 
 ## Wanders about and builds or removes a block near the player, like a very

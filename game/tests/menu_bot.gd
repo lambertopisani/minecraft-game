@@ -115,6 +115,13 @@ func _language_button() -> Control:
 	return null
 
 
+func _button_named(text: String) -> Control:
+	for b in main.panel._page.find_children("*", "Button", true, false):
+		if b.text == text:
+			return b
+	return null
+
+
 func _playing() -> bool:
 	return main._ready_to_play and not main.panel.is_open()
 
@@ -144,6 +151,12 @@ func _play() -> void:
 	if main._arg_value("--language=") != "en":
 		await _click(_language_button())
 	_check(PairingStore.new(data).language == Words.language, "and the choice is kept")
+	await _click(_button_named(Words.t("Link\nPC")))
+	_check(main.panel.mode() == "link", "a new PC can be linked from its first page")
+	main.panel.set_islands([{"id": "ab".repeat(16), "players": 1, "paired": false, "full": false, "same_version": true}])
+	await _shoot("link")
+	await _press_key(KEY_ESCAPE)
+	_check(main.panel.mode() == "name", "and back")
 	await _new_player("ANNA", 0)
 	_check(main.profiles.current_name() == "Anna" and main.panel.mode() == "islands", "then for an island")
 	_check(said.last_said == Words.t("Pick an island!"), "and says so")

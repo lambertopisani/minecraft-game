@@ -38,5 +38,5 @@ jobs:
             grep -q "MENU RESULT: PASS" menu.log
           done
 
-      - name: Play together (six copies of the game)
+      - name: Play together (seven copies of the game)
         run: python3 tools/play_together_test.py ./godot

@@ -48,7 +48,7 @@ Automated (run on every push):
 
 - [ ] Unit tests and smoke test, as above.
 - [ ] Play-together test: `PLAY TOGETHER RESULT: PASS`. Covers five players
-      building at once, a sixth turned away, 20 seconds without Wi-Fi, identical
+      building at once, a sixth turned away, a new PC that is linked, 20 seconds without Wi-Fi, identical
       islands at the end, and going home when the host closes.
 
 By hand, with the 2022 laptop as host and the same `.exe` on every PC:
@@ -97,6 +97,8 @@ By hand:
 - [ ] **Seventh island.** The 5 year old makes a 7th island and chooses which one goes,
       by pictures only. A quick click on the green tick deletes nothing.
 - [ ] **Own place.** Two children take turns on one PC and island. Each goes on where they were.
+- [ ] **A new PC.** On a PC where nobody has played, Link PC on the first page shows the
+      players of the other PC once the code is typed, without adding anybody.
 - [ ] **Visiting from the menu.** Start the game on a paired PC while the host plays: its
       badge is on the islands page, and one click goes there.
 - [ ] **Leaving with visitors.** The host picks another island while somebody visits: the

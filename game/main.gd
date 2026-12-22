@@ -49,6 +49,8 @@ var panel: TogetherPanel
 var host: NetHost  # set while this island is open to visitors
 var guest: NetGuest  # set while joining or visiting another island
 var visiting := false
+var _linking := false  # a grown-up is linking this PC with another one
+var _link: NetGuest  # set while doing so
 var avatars := {}  # seat number -> Avatar
 var _new_name := ""  # typed, still choosing a picture
 var _settings_for := ""  # whose settings a grown-up is changing
@@ -514,7 +516,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if panel.is_open():
 		if panel.mode() == "islands" and not _ready_to_play:
 			return  # nothing behind the menu to go back to
-		if event.is_action_pressed("together") or event.is_action_pressed("release_mouse"):
+		if event.is_action_pressed("together") and panel.mode() == "players" and not _ready_to_play:
+			_show_link()
+		elif event.is_action_pressed("together") or event.is_action_pressed("release_mouse"):
 			_close_panel()
 		return
 	if not _ready_to_play:
@@ -715,6 +719,7 @@ func _make_together() -> void:
 	panel.code_entered.connect(_on_code)
 	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
 	panel.address_entered.connect(_on_address)
+	panel.link_pressed.connect(_show_link)
 
 
 # --- who is playing ---
@@ -894,12 +899,17 @@ func _show_together() -> void:
 
 ## Back to the game, or to the islands if none is open yet.
 func _close_panel() -> void:
+	if _linking:
+		_linking = false
+		_ask_who_plays()
+		return
 	_hide_panel()
 	if not _ready_to_play:
 		_show_islands()
 
 
 func _hide_panel() -> void:
+	_linking = false
 	panel.close()
 	finder.stop()
 	if host:
@@ -1014,7 +1024,52 @@ func _on_address(address: String) -> void:
 	if not store.extra_addresses.has(address):
 		store.extra_addresses.append(address)
 		store.save()
-	_show_together()
+	if _linking:
+		_show_link()
+	else:
+		_show_together()
+
+
+# --- linking a new PC ---
+
+## From "who is playing", before anybody plays here: with the code of another PC,
+## its players appear on this one, and nobody has to be added twice.
+func _show_link() -> void:
+	_linking = true
+	panel.show_link()
+	finder.start()
+	_show_found_islands()
+	_update_pause()
+
+
+## Without a code, for a PC that was linked before.
+func _link_with(id: String, address: String, port: int, code := "") -> void:
+	if _link:
+		return
+	_link = NetGuest.new()
+	_link.list_only = true
+	_link.profiles = profiles
+	_link.ended.connect(_on_link_ended.bind(id, code != ""))
+	add_child(_link)
+	panel.show_waiting(true)
+	_link.join(store, id, address, port, code)
+
+
+func _on_link_ended(reason: String, id: String, by_code: bool) -> void:
+	_link.queue_free()
+	_link = null
+	panel.show_waiting(false)
+	if reason == "not_paired":
+		store.forget_island(id)
+	# Once the code was right the PCs are linked, even if the Wi-Fi drops right after.
+	if reason == "done" or (by_code and store.islands.has(id)):
+		_linking = false
+		panel.toast("yes", Words.t("Linked! The players of the other PC are here now."))
+		_on_players_changed()
+		_show_players()
+	else:
+		_say_why(reason)
+		_show_link()
 
 
 # --- visiting another island ---
@@ -1024,7 +1079,9 @@ func _on_island(id: String) -> void:
 	if f.is_empty():
 		return
 	if f["version"] != NetProtocol.VERSION:
-		_on_visit_ended("version")
+		_say_why("version")
+	elif _linking and store.islands.has(id):
+		_link_with(id, f["address"], f["port"])
 	elif store.islands.has(id):
 		visit(id, f["address"], f["port"])
 	else:
@@ -1034,8 +1091,10 @@ func _on_island(id: String) -> void:
 func _on_code(id: String, code: String) -> void:
 	var f: Dictionary = finder.found.get(id, {})
 	if f.is_empty():
-		_on_visit_ended("unreachable")
+		_say_why("unreachable")
 		_close_panel()
+	elif _linking:
+		_link_with(id, f["address"], f["port"], code)
 	else:
 		visit(id, f["address"], f["port"], code)
 
@@ -1106,7 +1165,10 @@ func _on_rejoined(chunks: Array[Vector2i]) -> void:
 
 
 func _on_stop_waiting() -> void:
-	if visiting:
+	if _link:
+		_link.leave()
+		_on_link_ended("", _link.host_id, false)
+	elif visiting:
 		_go_home()
 	elif guest:
 		guest.leave()
@@ -1117,15 +1179,7 @@ func _on_visit_ended(reason: String) -> void:
 	if visiting and not _ready_to_play:
 		_go_home_reason = reason  # finish loading first
 		return
-	match reason:
-		"closed": panel.toast("home", Words.t("The other island closed. You are home again."))
-		"lost": panel.toast("wifi", Words.t("The other PC did not come back. You are home again."))
-		"unreachable": panel.toast("wifi", Words.t("Could not reach the other PC."))
-		"full": panel.toast("full", Words.t("That island is full: five players are there."))
-		"version": panel.toast("update", Words.t("The two PCs have different versions of the game. Update the older one."))
-		"wrong_code": panel.toast("lock", Words.t("That code was not right."))
-		"no_code": panel.toast("lock", Words.t("On the other PC, a grown-up needs to show a new code first."))
-		"not_paired": panel.toast("lock", Words.t("This PC needs a new code from the other PC."))
+	_say_why(reason)
 	if visiting:
 		_go_home()
 		return
@@ -1138,6 +1192,18 @@ func _on_visit_ended(reason: String) -> void:
 		_update_pause()
 		if not _ready_to_play:
 			_show_islands()
+
+
+func _say_why(reason: String) -> void:
+	match reason:
+		"closed": panel.toast("home", Words.t("The other island closed. You are home again."))
+		"lost": panel.toast("wifi", Words.t("The other PC did not come back. You are home again."))
+		"unreachable": panel.toast("wifi", Words.t("Could not reach the other PC."))
+		"full": panel.toast("full", Words.t("That island is full: five players are there."))
+		"version": panel.toast("update", Words.t("The two PCs have different versions of the game. Update the older one."))
+		"wrong_code": panel.toast("lock", Words.t("That code was not right."))
+		"no_code": panel.toast("lock", Words.t("On the other PC, a grown-up needs to show a new code first."))
+		"not_paired": panel.toast("lock", Words.t("This PC needs a new code from the other PC."))
 
 
 ## Back to the island this PC was on before the visit, or to the menu if the

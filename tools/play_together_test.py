@@ -1,6 +1,7 @@
-"""Runs six copies of the real game on this computer and lets them play together.
+"""Runs seven copies of the real game on this computer and lets them play together.
 
-One copy hosts and four visit. A sixth is turned away. Everybody builds at the
+One copy hosts and four visit. A sixth is turned away. A seventh is a
+new PC that only gets the list of players. Everybody builds at the
 same time while one visitor has poor Wi-Fi (delay and lost packets) and then
 loses it completely for 20 seconds. At the end every copy must have exactly the
 same island, and when the host closes, visitors must be back on their own.
@@ -64,13 +65,13 @@ class BadWifi(threading.Thread):
 class Copy:
     """One running copy of the game."""
 
-    def __init__(self, godot, folder, name):
+    def __init__(self, godot, folder, name, new=False):
         self.name, self.folder, self.heard = name, folder / name, []
         self.folder.mkdir()
         self.log = open(folder / f"{name}.log", "w")
         self.process = subprocess.Popen(
             [godot, "--headless", "--path", str(GAME), "-s", "res://tests/play_together_bot.gd", "--",
-             f"--name={name.capitalize()}", f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
+             *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=self._listen, daemon=True).start()
 
@@ -144,6 +145,18 @@ def main():
         sixth.order("visit", id=code["id"], code=code["code"], port=PORT)
         check(sixth.wait("ended")["reason"] == "full", "a sixth player is told the island is full")
         sixth.order("quit")
+
+        new = Copy(godot, folder, "new", new=True)  # nobody has played on this PC yet
+        copies.append(new)
+        new.wait("menu", 60)
+        code = host.ask("code")
+        wrong = "000000" if code["code"] != "000000" else "111111"
+        check(new.ask("link", id=code["id"], code=wrong) == {"what": "link", "page": "link", "players": []},
+              "a new PC learns nothing with a wrong code")
+        linked = new.ask("link", id=code["id"], code=code["code"])
+        check(linked["page"] == "players" and {"Ann", "Ben", "Cat", "Dad", "Host"} <= set(linked["players"]),
+              f"with the right code it shows everybody: {', '.join(linked['players'])}")
+        new.order("quit")
 
         for c in [host, *guests]:
             c.order("build", on=True)

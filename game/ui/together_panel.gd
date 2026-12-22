@@ -17,6 +17,7 @@ signal pin_entered(pin: String)
 signal code_entered(id: String, code: String)
 signal grown_ups_pressed
 signal new_code_pressed
+signal link_pressed
 signal address_entered(address: String)
 signal stop_waiting_pressed
 signal me_pressed
@@ -189,6 +190,13 @@ func _add_language_button(draw: Callable) -> void:
 	_page.add_child(b)
 
 
+## For grown-ups on a new PC: get the players from another PC instead of typing them again.
+func _add_link_button(at: Vector2) -> void:
+	var b := _text_button(Words.t("Link\nPC"), Vector2(116, 80), func(): link_pressed.emit())
+	b.position = at
+	_page.add_child(b)
+
+
 ## Draws the page again after the language changed, and asks its question again.
 func draw_again() -> void:
 	_mode = ""
@@ -351,6 +359,7 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 	_new_page("players")
 	_ask(Words.t("Who is playing?"))
 	_add_language_button(show_players.bind(players, current, can_add))
+	_add_link_button(Vector2(PAGE.x - 138, PAGE.y - 198))
 	var grid := _picture_grid()
 	for p in players:
 		var id: String = p["id"]
@@ -539,6 +548,8 @@ func show_name(id: String, old_name: String) -> void:
 	_new_page("name")
 	_ask(Words.t("Type your name!"))
 	_add_language_button(func(): show_name(id, _typed))
+	if id == "":
+		_add_link_button(Vector2(22, PAGE.y - 104))
 	_typing_id = id
 	_typed = old_name
 	var figure := _figure(Color("9db4c8"), 120)
@@ -651,6 +662,25 @@ func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) ->
 	_text(Words.t("Badge not showing on the other PC? Open this page there and type this PC's address: %s")
 		% (", ".join(addresses) if not addresses.is_empty() else Words.t("(not on a network)")), 20,
 		Vector2(50, 392), Vector2(940, 60), HORIZONTAL_ALIGNMENT_LEFT)
+	_add_address_row()
+
+
+## For grown-ups on a new PC: pick the other PC. Its players then come over.
+func show_link() -> void:
+	_new_page("link", Words.t("Link this PC with another one"))
+	_text(Words.t("1.  On the other PC, open an island and press P. Click the lock and type the PIN.\n2.  Click the badge of that PC here, then type the code it shows."), 22,
+		Vector2(50, 112), Vector2(940, 80), HORIZONTAL_ALIGNMENT_LEFT)
+	_islands_box = HFlowContainer.new()
+	_islands_box.position = Vector2(50, 206)
+	_islands_box.size = Vector2(940, 200)
+	_islands_box.add_theme_constant_override("h_separation", 20)
+	_page.add_child(_islands_box)
+	_text(Words.t("No badge? Type the address that the other PC shows under its code:"), 20,
+		Vector2(50, 424), Vector2(940, 30), HORIZONTAL_ALIGNMENT_LEFT)
+	_add_address_row()
+
+
+func _add_address_row() -> void:
 	var edit := LineEdit.new()
 	edit.placeholder_text = "192.168.1.20"
 	edit.position = Vector2(50, 468)

@@ -166,6 +166,10 @@ Every PC needs the same version of the game and the same home Wi-Fi.
 3. **On the other PC** press **P**. The host's badge appears, for example a red
    star, with a small lock on it. Click it and type the code.
 
+**A new PC** that nobody has played on yet can get the players first: on the first page
+click **Link PC** (*Vincular PC*) at the bottom left, then the badge, and type the code.
+All players and photos from the other PC then appear, so do not add them again.
+
 A code works for one PC and two minutes, and only while its page stays open. The
 page closes when the PC is paired. For the next PC press **P**, click the
 **lock** and type your PIN again.
@@ -226,7 +230,7 @@ There are four kinds of automated check.
 * **Menu test**: goes through every menu page with mouse clicks, up to a seventh
   island. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
   and look for `MENU RESULT: PASS`.
-* **Play-together test**: runs six copies of the game that build on one island,
+* **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.
   `python tools/play_together_test.py path\to\godot.exe` (about a minute).
 

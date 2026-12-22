@@ -55,6 +55,16 @@ const SPANISH := {
 		"Antes, un adulto tiene que mostrar un código nuevo en el otro PC.",
 	"This PC needs a new code from the other PC.":
 		"Este PC necesita un código nuevo del otro PC.",
+	"Linked! The players of the other PC are here now.":
+		"¡Vinculado! Ya están aquí los jugadores del otro PC.",
+	"Link\nPC":
+		"Vincular\nPC",
+	"Link this PC with another one":
+		"Vincular este PC con otro",
+	"1.  On the other PC, open an island and press P. Click the lock and type the PIN.\n2.  Click the badge of that PC here, then type the code it shows.":
+		"1.  En el otro PC, abre una isla y pulsa P. Haz clic en el candado y escribe el PIN.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
+	"No badge? Type the address that the other PC shows under its code:":
+		"¿No sale el dibujo? Escribe la dirección que el otro PC muestra bajo su código:",
 	"~ flying ~":
 		"~ volando ~",
 	"Undo (Ctrl+Z)":

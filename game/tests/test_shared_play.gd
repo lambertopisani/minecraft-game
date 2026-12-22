@@ -154,6 +154,17 @@ func test_players_are_shared_between_paired_pcs() -> void:
 	_until(func(): return ended.has("done"), "lists compared")
 	assert_true(_complete(b.profiles, 5) and _complete(host.profiles, 5), "photos copied both ways")
 	assert_eq(host.online_count(), 0, "nobody took a seat")
+	# A new PC can pair with the code the same way, and is paired from then on.
+	var n := _guest("new")
+	n.profiles = ProfileService.new(root + "new")
+	n.list_only = true
+	ended.clear()
+	_join(n, host.open_pairing())
+	_until(func(): return ended.has("done"), "paired without a visit")
+	assert_true(_complete(n.profiles, 5), "it has all players and photos")
+	ended.clear()
+	_join(n)
+	_until(func(): return ended.has("done"), "no code needed the next time")
 	# A PC that is not paired learns nothing.
 	var c := _guest("stranger")
 	c.profiles = ProfileService.new(root + "stranger")
