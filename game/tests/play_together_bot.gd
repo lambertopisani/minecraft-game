@@ -1,0 +1,109 @@
+extends SceneTree
+## Plays the real game without a person, so tools/play_together_test.py can run
+## several copies together. It reads one-line JSON orders from <data>/order and
+## prints answers that start with "BOT ".
+
+var main: Node
+var data := ""
+var building := false
+var _next := 0.0
+var _slowest := 0.0
+var _frames := 0
+var _slow_frames := 0
+var _placed := 0
+var _announced := ""
+var _rng := RandomNumberGenerator.new()
+
+
+func _initialize() -> void:
+	Engine.max_fps = 60
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	data = main._arg_value("--data=")
+	_rng.seed = hash(data)
+
+
+func _say(what: String, more := {}) -> void:
+	more["what"] = what
+	print("BOT ", JSON.stringify(more))
+
+
+func _process(delta: float) -> bool:
+	if main == null or not main._ready_to_play:
+		return false
+	_frames += 1
+	_slowest = maxf(_slowest, delta)
+	if delta > 1.0 / 30.0:
+		_slow_frames += 1
+	var now := "home"
+	if main.panel.waiting():
+		now = "waiting"
+	elif main.visiting:
+		now = "visiting"
+	if now != _announced:
+		_announced = now
+		_say(now, {"slot": main.guest.my_slot if main.visiting else 0})
+	if building and now != "waiting":
+		_build(delta)
+	var path := data + "/order"
+	if FileAccess.file_exists(path):
+		var order = JSON.parse_string(FileAccess.get_file_as_string(path))
+		DirAccess.remove_absolute(path)
+		return _obey(order)
+	return false
+
+
+func _obey(o: Dictionary) -> bool:
+	match o["do"]:
+		"code":
+			if main.host == null:
+				main.store.set_pin("1234")
+				main._open_door()
+			_say("code", {"code": main.host.open_pairing(), "id": main.store.device_id})
+		"visit":
+			main.visit(o["id"], "127.0.0.1", int(o["port"]), o["code"])
+			main.guest.ended.connect(func(reason): _say("ended", {"reason": reason}))
+			main.guest.rejoined.connect(func(chunks): _say("rejoined", {"chunks": chunks.size()}))
+		"build":
+			building = o["on"]
+			if building:  # measure the busy part, up to the report
+				_slowest = 0.0
+				_frames = 0
+				_slow_frames = 0
+		"report":
+			var seen := 0
+			for slot in main.avatars:
+				seen += 1 if main.avatars[slot].visible else 0
+			_say("report", {"sum": main.world.checksum(), "friends": seen, "placed": _placed,
+				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
+				"slowest_ms": int(_slowest * 1000), "position": var_to_str(main.player.position)})
+		"undo":
+			main._undo()
+		"close":
+			main._on_door()
+		"quit":
+			main.save_now()
+			quit()
+			return true
+	return false
+
+
+## Wanders about and builds or removes a block near the player, like a very
+## busy child: eight changes a second.
+func _build(delta: float) -> void:
+	_next -= delta
+	if _next > 0.0:
+		return
+	_next = 0.125
+	main.player.flying = true
+	main.player.position += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1))
+	main.player.position.y = 40
+	var near := Vector3i(main.player.position) + Vector3i(_rng.randi_range(-3, 3), _rng.randi_range(-3, 3), _rng.randi_range(-3, 3))
+	main.selected = _rng.randi_range(0, Blocks.PALETTE.size() - 1)
+	if _rng.randf() < 0.75:
+		main._on_place(near)
+	elif _rng.randf() < 0.5:
+		main._on_remove(near)
+	else:
+		main._undo()
+	_placed += 1

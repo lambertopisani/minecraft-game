@@ -68,10 +68,28 @@ func look_direction() -> Vector3:
 ## True if the player's body overlaps the given block (used so a block is
 ## never placed inside a child).
 func occupies(cell: Vector3i) -> bool:
+	return body_overlaps(position, cell)
+
+
+## The same for a body standing anywhere, such as another player's.
+static func body_overlaps(feet: Vector3, cell: Vector3i) -> bool:
 	var half := WIDTH / 2.0
-	var lo := position - Vector3(half, 0, half)
-	var hi := position + Vector3(half, HEIGHT, half)
+	var lo := feet - Vector3(half, 0, half)
+	var hi := feet + Vector3(half, HEIGHT, half)
 	return cell.x + 1 > lo.x and cell.x < hi.x and cell.y + 1 > lo.y and cell.y < hi.y and cell.z + 1 > lo.z and cell.z < hi.z
+
+
+## In shared play a block can appear where you stand, because the other PC knew
+## your position a moment late. Rise to the first free space above it.
+func unstick() -> void:
+	if not _collides():
+		return
+	for up in range(1, Chunk.SIZE_Y + 2):
+		var before := position
+		position.y = floorf(before.y) + 1.0
+		velocity.y = 0.0
+		if not _collides():
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:

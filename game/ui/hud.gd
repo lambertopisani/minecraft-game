@@ -10,10 +10,12 @@ extends CanvasLayer
 signal block_selected(index: int)
 signal undo_pressed
 signal help_pressed
+signal together_pressed
 
 const SLOT := 64
 const HELP_PICTURE := preload("res://ui/help/help_picture.png")
 const HELP_BUTTON := preload("res://ui/help/help_button.png")
+const FRIENDS := preload("res://ui/together/friends.svg")
 
 var _loading: Control
 var _loading_bar: ProgressBar
@@ -25,6 +27,8 @@ var _help: Control
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
+## Line about shared play, also shown with F3.
+var net_text := ""
 var _fly: Label
 var _normal_style: StyleBoxFlat
 var _selected_style: StyleBoxFlat
@@ -36,6 +40,7 @@ func _ready() -> void:
 	_build_undo()
 	_build_click_card()
 	_build_help_button()
+	_build_friends_button()
 	_build_help()
 	_fps = Label.new()
 	_fps.position = Vector2(12, 96)
@@ -59,7 +64,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if _fps.visible:
-		_fps.text = "%d fps\n%s" % [Engine.get_frames_per_second(), stats_text]
+		_fps.text = "%d fps\n%s\n%s" % [Engine.get_frames_per_second(), stats_text, net_text]
 
 
 # ---------- loading screen ----------
@@ -227,6 +232,22 @@ func _build_help_button() -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): help_pressed.emit())
+	add_child(b)
+
+
+## Opens the "play together" window (ui/together_panel.gd).
+func _build_friends_button() -> void:
+	var b := TextureButton.new()
+	b.texture_normal = FRIENDS
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.position = Vector2(288, 4)
+	b.size = Vector2(92, 92)
+	b.tooltip_text = "Play together (P)"
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func(): together_pressed.emit())
 	add_child(b)
 
 

@@ -30,3 +30,6 @@ jobs:
         run: |
           ./godot --headless --path game -- --smoke | tee smoke.log
           grep -q "SMOKE RESULT: PASS" smoke.log
+
+      - name: Play together (six copies of the game)
+        run: python3 tools/play_together_test.py ./godot

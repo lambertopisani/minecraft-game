@@ -54,4 +54,16 @@ func test_undo_reverses_in_order() -> void:
 func test_undo_history_is_capped() -> void:
 	for i in WorldCommands.MAX_UNDO + 20:
 		cmds.apply(WorldCommands.place(Vector3i(i % 32, 1 + i / 32, 1), Blocks.RED))
-	assert_eq(cmds.undo_stack.size(), WorldCommands.MAX_UNDO)
+	assert_eq(cmds.undo_stacks[0].size(), WorldCommands.MAX_UNDO)
+
+
+func test_everyone_has_their_own_undo() -> void:
+	var mine := Vector3i(4, 4, 4)
+	var theirs := Vector3i(6, 4, 4)
+	cmds.apply(WorldCommands.place(mine, Blocks.RED), 0)
+	cmds.apply(WorldCommands.place(theirs, Blocks.BLUE), 1)
+	assert_true(cmds.undo(0))
+	assert_eq(world.get_block(mine), Blocks.AIR)
+	assert_eq(world.get_block(theirs), Blocks.BLUE, "someone else's block stays")
+	assert_false(cmds.undo(0))
+	assert_true(cmds.undo(1))

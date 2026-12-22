@@ -1,0 +1,193 @@
+"""Runs six copies of the real game on this computer and lets them play together.
+
+One copy hosts and four visit. A sixth is turned away. Everybody builds at the
+same time while one visitor has poor Wi-Fi (delay and lost packets) and then
+loses it completely for 20 seconds. At the end every copy must have exactly the
+same island, and when the host closes, visitors must be back on their own.
+
+    python tools/play_together_test.py path/to/godot
+
+Only needs Python; takes about a minute.
+"""
+import json
+import pathlib
+import random
+import select
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+GAME = pathlib.Path(__file__).resolve().parent.parent / "game"
+PORT, FIND_PORT, BAD_WIFI_PORT = 24780, 24781, 24782
+BLACKOUT_SECONDS = 20
+
+
+class BadWifi(threading.Thread):
+    """Passes UDP packets between one visitor and the host, badly."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.front = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.front.bind(("127.0.0.1", BAD_WIFI_PORT))
+        self.links = {}  # visitor address -> socket towards the host
+        self.off = False
+
+    def run(self):
+        waiting = []
+        while True:
+            back = {s: visitor for visitor, s in self.links.items()}
+            ready, _, _ = select.select([self.front, *back], [], [], 0.003)
+            for s in ready:
+                try:
+                    data, sender = s.recvfrom(65535)
+                except OSError:
+                    continue
+                if s is self.front:
+                    if sender not in self.links:
+                        self.links[sender] = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                        self.links[sender].bind(("127.0.0.1", 0))
+                    out, to = self.links[sender], ("127.0.0.1", PORT)
+                else:
+                    out, to = self.front, back[s]
+                if not self.off and random.random() > 0.03:
+                    waiting.append((time.time() + random.uniform(0.01, 0.04), out, data, to))
+            now = time.time()
+            for item in [w for w in waiting if w[0] <= now]:
+                waiting.remove(item)
+                item[1].sendto(item[2], item[3])
+
+
+class Copy:
+    """One running copy of the game."""
+
+    def __init__(self, godot, folder, name):
+        self.name, self.folder, self.heard = name, folder / name, []
+        self.folder.mkdir()
+        self.log = open(folder / f"{name}.log", "w")
+        self.process = subprocess.Popen(
+            [godot, "--headless", "--path", str(GAME), "-s", "res://tests/play_together_bot.gd", "--",
+             f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        threading.Thread(target=self._listen, daemon=True).start()
+
+    def _listen(self):
+        for line in self.process.stdout:
+            self.log.write(line)
+            self.log.flush()
+            if line.startswith("BOT "):
+                self.heard.append(json.loads(line[4:]))
+
+    def order(self, do, **more):
+        tmp = self.folder / "order.tmp"
+        tmp.write_text(json.dumps({"do": do, **more}))
+        tmp.replace(self.folder / "order")
+
+    def wait(self, what, seconds=40):
+        """Waits for an answer and forgets everything heard before it."""
+        end = time.time() + seconds
+        while time.time() < end:
+            for i, h in enumerate(self.heard):
+                if h["what"] == what:
+                    del self.heard[: i + 1]
+                    return h
+            time.sleep(0.02)
+        raise SystemExit(f"FAIL: {self.name} never said '{what}'. Heard: {self.heard}")
+
+    def ask(self, do, **more):
+        self.order(do, **more)
+        return self.wait(do)
+
+    def errors(self):
+        self.log.flush()
+        text = pathlib.Path(self.log.name).read_text()
+        return [l for l in text.splitlines() if "ERROR" in l]
+
+
+def check(ok, what):
+    print(("  ok    " if ok else "  FAIL  ") + what, flush=True)
+    if not ok:
+        check.failed += 1
+
+
+check.failed = 0
+
+
+def main():
+    godot = sys.argv[1] if len(sys.argv) > 1 else "godot"
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="play-together-"))
+    wifi = BadWifi()
+    wifi.start()
+    copies = [Copy(godot, folder, n) for n in ["host", "ann", "ben", "cat", "dad", "sixth"]]
+    host, *guests, sixth = copies
+    try:
+        for c in copies:
+            c.wait("home", 90)
+        own_islands = {g.name: g.ask("report")["sum"] for g in guests}
+
+        slowest_join = 0.0
+        for i, g in enumerate(guests):
+            code = host.ask("code")
+            start = time.time()
+            g.order("visit", id=code["id"], code=code["code"], port=BAD_WIFI_PORT if i == 0 else PORT)
+            g.wait("visiting")
+            slowest_join = max(slowest_join, time.time() - start)
+        check(slowest_join < 15, f"every visitor joins in under 15 s (slowest {slowest_join:.1f} s)")
+
+        code = host.ask("code")
+        sixth.order("visit", id=code["id"], code=code["code"], port=PORT)
+        check(sixth.wait("ended")["reason"] == "full", "a sixth player is told the island is full")
+        sixth.order("quit")
+
+        for c in [host, *guests]:
+            c.order("build", on=True)
+        time.sleep(8)
+        print(f"        ann loses her Wi-Fi for {BLACKOUT_SECONDS} s", flush=True)
+        wifi.off = True
+        ann = guests[0]
+        ann.wait("waiting", 10)
+        time.sleep(BLACKOUT_SECONDS - 5)
+        wifi.off = False
+        back = ann.wait("rejoined", 20)
+        check(True, f"ann comes back by herself ({back['chunks']} changed chunks redrawn)")
+        time.sleep(4)
+        for c in [host, *guests]:
+            c.order("build", on=False)
+        time.sleep(2)
+
+        reports = {c.name: c.ask("report") for c in [host, *guests]}
+        for name, r in reports.items():
+            print(f"        {name}: {r['placed']} actions, sees {r['friends']} friends, delay {r['ping']} ms, "
+                  f"slowest frame {r['slowest_ms']} ms, {r['slow_frames']} of {r['frames']} frames under 30 fps")
+        check(len({r["sum"] for r in reports.values()}) == 1, "all five islands are identical")
+        check(all(r["friends"] == 4 for r in reports.values()), "everybody sees the four others")
+        r = reports["host"]
+        check(r["slow_frames"] < r["frames"] * 0.02, "the host keeps up with five busy players")
+
+        host.order("close")
+        for g in guests:
+            check(g.wait("ended")["reason"] == "closed", f"{g.name} is told that the island closed")
+            g.wait("home")
+            check(g.ask("report")["sum"] == own_islands[g.name], f"{g.name} is back on an unchanged home island")
+        for c in [host, *guests]:
+            c.order("quit")
+        for c in copies:
+            c.process.wait(20)
+            errors = c.errors()
+            check(not errors, f"{c.name} ran without errors {errors[:3] if errors else ''}")
+    finally:
+        for c in copies:
+            if c.process.poll() is None:
+                c.process.kill()
+    if check.failed:
+        print(f"PLAY TOGETHER RESULT: FAIL (logs in {folder})")
+        sys.exit(1)
+    shutil.rmtree(folder, ignore_errors=True)
+    print("PLAY TOGETHER RESULT: PASS")
+
+
+if __name__ == "__main__":
+    main()

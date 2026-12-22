@@ -58,3 +58,20 @@ func test_atlas_has_a_tile_for_every_block() -> void:
 		for t in atlas.tiles[id]:
 			assert_true(t >= 0 and t < atlas.tile_count)
 	assert_eq(atlas.icon(Blocks.RED).get_width(), 64)
+
+
+## Chunks are redrawn from a frozen copy; it must look exactly like the original,
+## also at the edges, and not change when the island does.
+func test_frozen_copy_draws_the_same() -> void:
+	var w := VoxelWorld.new(3, 3)
+	TerrainGen.generate(w, 7)
+	var table := Blocks.opaque_table()
+	var original := ChunkMesher.build_arrays(w, 1, 1, atlas, table)
+	var copy := w.snapshot_around(1, 1)
+	for y in 40:
+		w.set_block(Vector3i(20, y, 20), Blocks.AIR)
+		w.set_block(Vector3i(15, y, 20), Blocks.AIR)
+	var drawn := ChunkMesher.build_arrays(copy, 1, 1, atlas, table)
+	assert_true(drawn["opaque"][Mesh.ARRAY_VERTEX] == original["opaque"][Mesh.ARRAY_VERTEX], "same picture")
+	assert_ne(ChunkMesher.build_arrays(w, 1, 1, atlas, table)["opaque"][Mesh.ARRAY_VERTEX].size(),
+		original["opaque"][Mesh.ARRAY_VERTEX].size())

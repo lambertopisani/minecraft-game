@@ -74,6 +74,22 @@ func blocks_player(x: int, y: int, z: int) -> bool:
 	return Blocks.is_solid(get_block_xyz(x, y, z))
 
 
+## A frozen copy of one chunk and its four neighbours, for drawing it on a
+## background thread while the game goes on (80 KB, so next to no time).
+func snapshot_around(cx: int, cz: int) -> VoxelWorld:
+	var copy := VoxelWorld.new(0, 0)
+	copy.chunks_x = chunks_x
+	copy.chunks_z = chunks_z
+	copy.chunks.resize(chunks.size())
+	for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var original := get_chunk(cx + d.x, cz + d.y)
+		if original:
+			var c := Chunk.new()
+			c.data = original.data.duplicate()  # plain assignment would share it
+			copy.chunks[cx + d.x + (cz + d.y) * chunks_x] = c
+	return copy
+
+
 ## Changes one block, marks its chunk for saving and announces the change.
 ## Returns false if nothing changed.
 func set_block(p: Vector3i, id: int) -> bool:

@@ -6,9 +6,10 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 1 (playable prototype).** You can walk or fly around a
+**Status: Milestone 2 (playing together).** You can walk or fly around a
 generated island, place and remove blocks, undo mistakes, and the island is
-saved automatically. Two-PC play arrives in Milestone 2.
+saved automatically. Up to five PCs on the home network can build on the same
+island at once (see [Play together](#3-play-together)).
 
 The full plan (technology choice, architecture, security, milestones) is in the
 project's planning doc; a short version of the architecture is in
@@ -55,6 +56,8 @@ You need three free tools. Nothing here needs the command line.
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
 | Let go of the mouse | Esc |
 | Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
+| Play together: open your island or visit another | P, or the friends button |
+| Send a picture to the others (wave, heart, come here, look, thumbs up) | X C V B N, or click it |
 | Show speed (frames per second) | F3 |
 
 A see-through block shows where your next block will go. Nothing can be
@@ -68,7 +71,57 @@ address bar). Backups (the newest 10) are in `%APPDATA%\KidsBlocks\backups\`.
 The game saves every minute and when the window is closed. If a save is ever
 damaged, the game restores the newest working backup automatically.
 
-## 3. Make an .exe for the kids' laptops
+## 3. Play together
+
+![Friends on one island](docs/images/milestone2.png)
+
+**The idea:** one PC opens its island (the *host*), and up to four others visit
+it. The host keeps the only real copy, so nothing can get out of step. What
+visitors build stays on the host's island and is saved there. Each visitor's
+own island waits safely at home.
+
+### Once for each PC, by a grown-up
+
+Every PC needs the same version of the game and the same home Wi-Fi.
+
+1. **On the host** (usually the 2022 laptop) press **P**, then click the
+   **lock** ("Grown-ups"). Choose a 4-digit PIN the first time. A page with a
+   six-digit code appears.
+2. **Windows asks about the firewall** the first time. Tick **Private networks**
+   only, and click **Allow access**. (A child's account may ask for an
+   administrator password.) Only the host needs this.
+3. **On the other PC** press **P**. The host's badge appears, for example a red
+   star, with a small lock on it. Click it and type the code.
+
+A code works for one PC and two minutes. Click **New code** for the next PC.
+
+### Every time after that, by the children
+
+- **Host:** just start the game. The island opens by itself. The **door** on the
+  P page closes and opens it.
+- **Visitor:** press **P** and click the badge. Press **P** and click the
+  **house** to go home.
+- Everybody has their own colour, their own Undo, and a heart above their head
+  that shows through hills.
+- If the Wi-Fi drops, the visitor sees a Wi-Fi picture and is reconnected
+  automatically (it tries for a minute). Their character dozes until then.
+
+### If the badge does not appear
+
+1. Check that both PCs are on the same Wi-Fi, not one on a guest network.
+2. On the host, check that Windows calls the Wi-Fi a **Private** network
+   (*Settings > Network & internet > Wi-Fi > properties*), and that Block
+   Island is allowed in *Windows Security > Firewall > Allow an app*. Another
+   antivirus with its own firewall may need the same permission.
+3. Some routers block searching. On the host, the lock page shows the PC's
+   address, such as `192.168.1.20`. On the visitor, open the lock page, type
+   that address and click **Look there too**.
+
+Forgot the PIN? Close the game and delete `together.json` in
+`%APPDATA%\KidsBlocks`. Islands are not touched, but that PC must be paired
+again.
+
+## 4. Make an .exe for the kids' laptops
 
 1. In Godot: **Project > Export...**. The first time, Godot says export
    templates are missing: click **Manage Export Templates > Download and
@@ -80,12 +133,12 @@ damaged, the game restores the newest working backup automatically.
    first time: click **More info > Run anyway**. (The warning appears because
    the file is not code-signed; a proper installer comes in Milestone 6.)
 
-## 4. Tests
+## 5. Tests
 
-There are two kinds of automated check.
+There are three kinds of automated check.
 
-* **Unit tests** (32 tests: blocks, undo, terrain, meshing, aiming, saving,
-  backups, walking and collisions). In Godot's FileSystem panel (bottom left),
+* **Unit tests** (49 tests: blocks, undo, terrain, meshing, aiming, saving,
+  backups, walking, collisions and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
   test; the last line says how many failed.
@@ -93,8 +146,11 @@ There are two kinds of automated check.
   builds and removes 100 blocks, undoes, saves, reloads and checks the
   reloaded island is identical. From a terminal:
   `godot --headless --path game -- --smoke` and look for `SMOKE RESULT: PASS`.
+* **Play-together test**: runs six copies of the game that build on one island,
+  with one on bad Wi-Fi, and checks that all islands end up identical.
+  `python tools/play_together_test.py path\to\godot.exe` (about a minute).
 
-Both run automatically on GitHub for every push (see the Actions tab).
+All run automatically on GitHub for every push (see the Actions tab).
 
 The hands-on checks for each milestone are in
 [docs/acceptance-tests.md](docs/acceptance-tests.md).
@@ -106,8 +162,9 @@ game/
   core/       pure game logic, no graphics: blocks, chunks, world, commands, terrain, aiming
   render/     block textures (painted in code), chunk meshes, world view
   player/     movement, collisions, controls
+  net/        shared play: hosting, visiting, finding islands, pairing
   services/   saving, loading, backups
-  ui/         on-screen picture bar, Undo button, loading screen
+  ui/         on-screen picture bar, Undo button, loading screen, play-together window
   tests/      automated tests and the tiny test runner
   main.gd     starts everything and connects the parts
 docs/         architecture notes and acceptance tests
