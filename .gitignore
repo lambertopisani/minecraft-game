@@ -9,3 +9,5 @@ build/
 # OS clutter
 Thumbs.db
 .DS_Store
+# Tools for redrawing pictures
+node_modules/
