@@ -22,11 +22,14 @@ const HELP_BUTTONS := {
 }
 const FRIENDS := preload("res://ui/together/friends.svg")
 const ISLAND := preload("res://ui/together/island.svg")
+const HEART := preload("res://ui/together/heart.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
 const GROUP_ICONS: Array[Texture2D] = [
 	preload("res://ui/together/nature.svg"), preload("res://ui/together/colours.svg"),
 ]
 
+var _dot: ColorRect
+var _pet: TextureRect
 var _loading: Control
 var _loading_bar: ProgressBar
 var _loading_label: Label
@@ -143,6 +146,25 @@ func _build_crosshair() -> void:
 	dot.position = Vector2(-4, -4)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dot)
+	_dot = dot
+	_pet = TextureRect.new()
+	_pet.texture = HEART
+	_pet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_pet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet.set_anchors_preset(Control.PRESET_CENTER)
+	_pet.offset_left = -26
+	_pet.offset_top = -26
+	_pet.offset_right = 26
+	_pet.offset_bottom = 26
+	_pet.visible = false
+	add_child(_pet)
+
+
+## The aiming dot becomes a heart on an animal: a click pets it.
+func show_pet(on: bool) -> void:
+	_dot.visible = not on
+	_pet.visible = on
 
 
 # ---------- picture bar ----------

@@ -17,6 +17,9 @@ signal roster_changed
 ## The other PC knew players that this one did not.
 signal players_changed
 signal emote_received(slot: int, emote: int)
+## The time of day and the animals, a few times a second.
+signal nature_received(time: float, animals: PackedFloat32Array)
+signal petted(animal: int)
 
 enum { IDLE, CONNECTING, PLAYING, WAITING }
 
@@ -155,6 +158,10 @@ func request_undo() -> void:
 	_send(["undo"])
 
 
+func request_pet(animal: int) -> void:
+	_send(["pet", animal])
+
+
 func request_emote(emote: int) -> void:
 	_send(["emote", emote])
 
@@ -255,6 +262,12 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"state":
 			if m.size() == 2 and m[1] is PackedFloat32Array:
 				_on_state(m[1])
+		"nature":
+			if state == PLAYING and m.size() == 3 and m[1] is float and is_finite(m[1]) and m[2] is PackedFloat32Array:
+				nature_received.emit(fposmod(m[1], 1.0), m[2])
+		"petted":
+			if m.size() == 2 and m[1] is int:
+				petted.emit(m[1])
 		"roster":
 			if m.size() == 3 and m[1] is Dictionary and m[2] is Dictionary:
 				roster = {}

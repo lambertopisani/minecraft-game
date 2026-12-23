@@ -97,6 +97,28 @@ func test_building_is_shared_both_ways() -> void:
 	_finish()
 
 
+func test_animals_and_time_are_shared() -> void:
+	var herd := AnimalHerd.new(world, 1)
+	herd.add(Animals.COW, Vector3(10, 11, 10))
+	host.nature = func(): return [0.4, herd.state()]
+	host.pet_wanted.connect(func(slot, animal):
+		herd.pet(animal, slot)
+		host.send_petted(animal))
+	var a := _pair("a")
+	var b := _pair("b")
+	var hearts := []
+	b.petted.connect(func(animal): hearts.append(animal))
+	var heard := []
+	a.nature_received.connect(func(time, animals): heard.assign([time, animals]))
+	_until(func(): return heard == [0.4, herd.state()], "the visitor hears about the animals")
+	a.request_pet(0)
+	_until(func(): return hearts == [0], "everybody sees the heart")
+	assert_eq(herd.animals[0]["leader"], a.my_slot)
+	assert_ne(host.guest_position(a.my_slot), null)
+	assert_eq(host.guest_position(4), null)
+	_finish()
+
+
 func test_everybody_learns_the_names() -> void:
 	host.my_name = "Papa"
 	var a := _guest("a")

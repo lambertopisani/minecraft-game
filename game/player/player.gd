@@ -13,6 +13,7 @@ extends Node3D
 
 signal place_requested(pos: Vector3i)
 signal remove_requested(pos: Vector3i)
+signal pet_requested(animal: int)
 
 const WIDTH := 0.6
 const HEIGHT := 1.7
@@ -36,8 +37,13 @@ var yaw := 0.0
 var pitch := -0.2
 var spawn_point := Vector3.ZERO
 var target := {}  # what VoxelRay hit this frame
+## The animal in front of the player, or -1.
+var animal := -1
+## Finds it: (eye, direction, reach) -> number of the animal or -1.
+var find_animal: Callable
 var camera: Camera3D
 var _repeat_timer := 0.0
+var _pressed := false  # the button was already down
 ## Set when a click only grabbed the mouse, so it does not also build.
 var wait_for_release := false
 
@@ -239,6 +245,12 @@ func respawn() -> void:
 
 func _update_target() -> void:
 	target = VoxelRay.cast(world, eye_position(), look_direction(), REACH)
+	var reach := REACH
+	if not target.is_empty():  # animals behind a block are out of reach
+		var hit = AABB(Vector3(target["pos"]), Vector3.ONE).intersects_ray(eye_position(), look_direction())
+		if hit != null:
+			reach = eye_position().distance_to(hit)
+	animal = find_animal.call(eye_position(), look_direction(), reach) if find_animal.is_valid() else -1
 
 
 func _building(delta: float) -> void:
@@ -247,6 +259,7 @@ func _building(delta: float) -> void:
 	var remove := Input.is_action_pressed("remove")
 	if not place and not remove:
 		_repeat_timer = 0.0
+		_pressed = false
 		wait_for_release = false
 		return
 	if wait_for_release:
@@ -254,6 +267,13 @@ func _building(delta: float) -> void:
 	var by_key := Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_Q)
 	if not by_key and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return  # the first click only grabs the mouse
+	# A new click on an animal pets it. While the button is held down, animals that
+	# walk by do not interrupt the building.
+	if animal >= 0 and not _pressed:
+		wait_for_release = true
+		pet_requested.emit(animal)
+		return
+	_pressed = true
 	if _repeat_timer > 0.0 or target.is_empty():
 		return
 	_repeat_timer = REPEAT_DELAY

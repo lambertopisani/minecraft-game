@@ -34,6 +34,12 @@ func setup(p_world: VoxelWorld, p_atlas: TextureAtlas) -> void:
 	world.block_changed.connect(_on_block_changed)
 
 
+## Colours all blocks for the time of day.
+func set_tint(tint: Color) -> void:
+	opaque_material.albedo_color = tint
+	water_material.albedo_color = tint
+
+
 ## Meshes every chunk using worker threads. Await this from the caller.
 func build_all() -> void:
 	var total := world.chunk_count()

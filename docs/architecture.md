@@ -76,6 +76,25 @@ each visitor can send.
 Wi-Fi who records the pairing itself could work out the secret from the short
 code. Encryption (DTLS) is planned for Milestone 5.
 
+## Animals, day and night
+
+```
+ Host PC                                             Visitor PC
+ DayClock + AnimalHerd (15 steps a second)
+   |  state(): 6 numbers per animal
+   +--> AnimalField draws them     ---- nature ----> AnimalField draws them
+   |                               <---- pet -------  click on an animal
+   +--> heart                      ---- petted ----> heart, for everybody
+```
+
+| What | How | Why |
+| --- | --- | --- |
+| Who decides | Only the PC that owns the island moves animals and time | The same rule as for blocks, so all PCs see the same. |
+| Night | One colour multiplied into the materials of blocks, animals and players (`DaySky.tint`) | Blocks have no real lighting. This costs nothing on the 2016 laptop, and night is never too dark. |
+| Drawing | A body part is one small mesh, shared by all animals of a kind; one material for all | A few draw calls per animal, none beyond 90 blocks. |
+| Saving | `animals` and `time` in `world.json` | Old islands without them get animals the first time they are opened. |
+| A new kind | One entry in `core/animals.gd`, one in `LOOKS` in `render/animal_view.gd`, its Spanish name and a recording | Tests find what is missing. |
+
 ## Menus and islands
 
 ```

@@ -35,7 +35,7 @@ func _go() -> void:
 	quit()
 
 
-## A brick gate, two friends and a flat lawn.
+## A brick gate, two friends, a sheep, a chicken and a flat lawn, in the morning.
 func _make_scene() -> void:
 	var w: VoxelWorld = main.world
 	var g := w.surface_y(128, 128)
@@ -53,6 +53,13 @@ func _make_scene() -> void:
 	me.yaw = 0.0
 	me.pitch = -0.05
 	me._apply_look()
+	var herd: AnimalHerd = main.herd
+	herd.animals.clear()
+	herd.add(Animals.SHEEP, me.position + Vector3(4.6, 0, -6.5), PI - 0.5)
+	herd.add(Animals.CHICKEN, me.position + Vector3(0.7, 0, -5.2), PI - 0.4)
+	for a in herd.animals:
+		a["wait"] = 10000.0  # stand still for the picture
+	main.clock.time = DayClock.MORNING
 	main.meta["built"] = [124, g + 3, 120, 0.0]
 	main._select(0)
 	main._take_picture()

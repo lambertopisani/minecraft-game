@@ -6,9 +6,9 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 3 (menus for children).** Each child picks their own
+**Status: Milestone 4, first part (animals, day and night).** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
-blocks, undoing mistakes. Islands are saved automatically. Up to five PCs on the home network can build on the same
+blocks, undoing mistakes, and petting the animals that live there. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
 
 The full plan (technology choice, architecture, security, milestones) is in the
@@ -119,6 +119,24 @@ The game starts in Spanish. The **Español** button at the bottom right of "who 
 playing" changes everything it says and shows to English, and back. Each PC
 remembers its own choice. All texts are in `game/services/words.gd`.
 
+### Animals, day and night
+
+![Six kinds of animals](docs/images/animals.png)
+
+Sheep, cows, pigs, chickens, rabbits and ducks live on every island, also on the ones
+from before this version. One of most kinds starts near the middle.
+
+- **Point at an animal** and the aiming dot becomes a heart. **Click** to pet it. For a
+  younger child the game says its name.
+- **It then follows you** for 40 seconds; pet it again for longer. Where it stops
+  is its new home, so children can bring animals to a place they built. Animals
+  hop over one block. A fence two blocks high keeps them in.
+- **Nothing can hurt them.** They float in water, and climb out when a block is put on them.
+
+One day takes 16 minutes: 11 of day and 5 of night. At night the animals sleep, and there
+are stars, a moon and fireflies. It stays bright enough to build, and nothing scary comes
+out. The island remembers the time of day, and everybody on it sees the same.
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -129,6 +147,7 @@ remembers its own choice. All texts are in `game/services/words.gd`.
 | Fly on and off | F, then Space to go up and Shift to go down |
 | Place a block | Left click, or E |
 | Remove a block | Right click, or Q |
+| Pet an animal | Point at it and click |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
 | Switch between nature blocks and colours | Click the tree or the paint, or 0 |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |

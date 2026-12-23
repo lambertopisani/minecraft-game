@@ -2,6 +2,7 @@
 
 The game plays these files, so it needs no voice from Windows. Run this again
 when a spoken sentence changes; game/tests/test_words.gd finds missing ones.
+Recordings that exist are kept, so delete a file to record it again.
 
     pip install kokoro-onnx soundfile        (and ffmpeg)
     python tools/voices/make_voices.py kokoro-v1.0.onnx voices-v1.0.bin
@@ -25,11 +26,12 @@ SPEED = 0.9
 
 
 def spoken():
-    """The sentences given to _ask() and voice.say(), and the names of the blocks."""
+    """The sentences given to _ask() and voice.say(), and the names of the blocks and animals."""
     out = []
     for path in ["main.gd", "ui/together_panel.gd", "ui/island_pages.gd"]:
         out += re.findall(r'(?:_ask|voice\.say)\("([^"]+)"\)', (GAME / path).read_text(encoding="utf8"))
-    out += re.findall(r'\{"name": "([^"]+)"', (GAME / "core/blocks.gd").read_text(encoding="utf8"))
+    for path in ["core/blocks.gd", "core/animals.gd"]:
+        out += re.findall(r'\{"name": "([^"]+)"', (GAME / path).read_text(encoding="utf8"))
     return [t for t in out if t != "Bottom rock"]  # nobody can hold that one
 
 
@@ -41,6 +43,9 @@ def main():
         folder = GAME / "voices" / language
         folder.mkdir(parents=True, exist_ok=True)
         for text in spoken():
+            name = re.sub(r"[^a-z]+", "_", text.lower()).strip("_")
+            if (folder / f"{name}.ogg").exists():
+                continue
             say = spanish[text] if language == "es" else text
             if say[-1] not in "?!.":
                 say += "."
@@ -48,7 +53,6 @@ def main():
             loud = numpy.flatnonzero(numpy.abs(sound) > 0.01)
             sound = sound[max(0, loud[0] - rate // 20):loud[-1] + rate // 8]
             sound = sound / numpy.abs(sound).max() * 0.85
-            name = re.sub(r"[^a-z]+", "_", text.lower()).strip("_")
             soundfile.write(wav, sound, rate)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav,
                             "-c:a", "libvorbis", "-q:a", "4", str(folder / f"{name}.ogg")], check=True)
