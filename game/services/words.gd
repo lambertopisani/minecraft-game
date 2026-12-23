@@ -117,12 +117,10 @@ const SPANISH := {
 		"Voz: sí",
 	"Voice: off":
 		"Voz: no",
-	"For everybody on this PC. It is the voice built into Windows.":
-		"Para todos en este PC. Es la voz incluida en Windows.",
+	"For everybody on this PC.":
+		"Para todos en este PC.",
 	"The voice is off. To switch it on: pencil, green tick, lock.":
 		"La voz está apagada. Para encenderla: lápiz, botón verde, candado.",
-	"No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.":
-		"Este PC aún no tiene voz en español. En Windows: Configuración > Hora e idioma > Voz > Agregar voces.",
 	"Remove player":
 		"Quitar jugador",
 	"Also from the PCs you paired. Islands this player made stay.":
@@ -155,23 +153,23 @@ const SPANISH := {
 		"Este código ya no sirve. Haz clic en Código nuevo.",
 	# The blocks
 	"Bottom rock": "Roca del fondo",
-	"Grass": "Hierba",
-	"Dirt": "Tierra",
-	"Stone": "Piedra",
-	"Sand": "Arena",
-	"Water": "Agua",
-	"Tree trunk": "Tronco",
-	"Leaves": "Hojas",
-	"Planks": "Madera",
-	"Brick": "Ladrillo",
-	"Red": "Rojo",
-	"Orange": "Naranja",
-	"Yellow": "Amarillo",
-	"Green": "Verde",
-	"Blue": "Azul",
-	"Purple": "Morado",
-	"Pink": "Rosa",
-	"White": "Blanco",
+	"Grass": "La hierba",
+	"Dirt": "La tierra",
+	"Stone": "La piedra",
+	"Sand": "La arena de la playa",
+	"Water": "El agua del mar",
+	"Tree trunk": "El tronco del árbol",
+	"Leaves": "Las hojas",
+	"Planks": "La madera",
+	"Brick": "El ladrillo",
+	"Red": "El color rojo",
+	"Orange": "El color naranja",
+	"Yellow": "El color amarillo",
+	"Green": "El color verde",
+	"Blue": "El color azul",
+	"Purple": "El color morado",
+	"Pink": "El color rosa",
+	"White": "El color blanco",
 }
 
 

@@ -10,6 +10,10 @@
 
 ![¿Quién va a jugar?](players-es.png)
 
+## Cambiar o quitar un jugador
+
+![Cambiar o quitar un jugador](edit-es.png)
+
 ## Elige una isla
 
 ![Elige una isla](islands-es.png)

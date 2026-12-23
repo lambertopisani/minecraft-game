@@ -98,4 +98,4 @@ only draw pages and report clicks.
 | Own place for each player | `world.json` holds a position and block per player | Two children can share an island on one PC without losing their spot. |
 | Removed players | Their id is remembered and sent like a change | Otherwise the next paired PC would bring them back. |
 | Language | `Words.t("English text")` looks up the Spanish | One short list to edit; a test finds what is missing. |
-| Voice | The one built into Windows | No sound files, no download, works offline. |
+| Voice | Recordings in `game/voices` | The voice of Windows was silent in Spanish on a real PC. Recordings are 0.6 MB, need no setup and sound the same everywhere. |

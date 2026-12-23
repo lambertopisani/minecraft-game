@@ -82,6 +82,7 @@ func _ready() -> void:
 	store = PairingStore.new(data if data != "" else "user://")
 	profiles = ProfileService.new(data if data != "" else "user://")
 	voice.on = store.voice
+	add_child(voice)
 	Words.language = store.language
 	hud.show_language()
 	saves.empty_old_recycled()
@@ -143,7 +144,7 @@ func _open_home() -> void:
 			world = loaded["world"]
 			meta = loaded["meta"]
 	if world == null:
-		voice.say(Words.t("Building a new island!"))
+		voice.say("Building a new island!")
 		await _generate_new()
 	timings["world_ms"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
@@ -618,7 +619,7 @@ func _select(index: int) -> void:
 	selected = posmod(index, Blocks.PALETTE.size())
 	hud.select(selected)
 	if profiles.age_of(profiles.current_id) == "little":
-		voice.say(Words.t(Blocks.display_name(Blocks.PALETTE[selected])))
+		voice.say(Blocks.display_name(Blocks.PALETTE[selected]))
 
 
 func _on_place(pos: Vector3i) -> void:
@@ -684,20 +685,20 @@ func _make_together() -> void:
 	panel.islands.stop_pressed.connect(func(): _unless_friends_mind(_save_and_quit))
 	panel.settings_pressed.connect(func(id):
 		_settings_for = id
-		if panel.mode() == "remove":
-			panel.show_settings(id, voice.on, voice.available())
-		else:
-			_ask_pin("settings"))
+		_ask_pin("settings"))
+	panel.remove_pressed.connect(func(id):
+		_settings_for = id
+		_ask_pin("remove"))
 	panel.age_chosen.connect(func(id, age):
 		profiles.set_age(id, age)
 		_share_players()
-		panel.show_settings(id, voice.on, voice.available()))
+		panel.show_settings(id, voice.on))
 	panel.voice_switched.connect(func():
 		voice.stop()
 		voice.on = not voice.on
 		store.voice = voice.on
 		store.save()
-		panel.show_settings(_settings_for, voice.on, voice.available()))
+		panel.show_settings(_settings_for, voice.on))
 	panel.language_pressed.connect(_switch_language)
 	panel.player_removed.connect(_on_player_removed)
 	panel.player_chosen.connect(_on_player_chosen)
@@ -799,14 +800,11 @@ func _share_players() -> void:
 		guest.send_players()
 
 
-## Says it again, or explains to a grown-up why nothing can be heard.
+## Says it again, or explains why nothing can be heard.
 func _on_speaker(text: String) -> void:
 	voice.say(text)
 	if not voice.on:
 		panel.toast("speaker", Words.t("The voice is off. To switch it on: pencil, green tick, lock."), 10.0)
-	elif not voice.available():
-		panel.toast("speaker", Words.t(
-			"No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.").replace(". ", ".\n"), 15.0)
 
 
 ## The next language, for everybody on this PC. The page is drawn and read again.
@@ -1011,8 +1009,11 @@ func _on_pin(pin: String) -> void:
 	if _after_pin == "photo":
 		panel.show_photo(_photo_for, profiles.photo_of(_photo_for) != "")
 		return
+	if _after_pin == "remove":
+		panel.show_remove(_settings_for)
+		return
 	if _after_pin == "settings":
-		panel.show_settings(_settings_for, voice.on, voice.available())
+		panel.show_settings(_settings_for, voice.on)
 		return
 	if _after_pin == "door":
 		_on_door()

@@ -34,6 +34,7 @@ signal settings_pressed(id: String)
 signal age_chosen(id: String, age: String)
 signal voice_switched
 signal language_pressed
+signal remove_pressed(id: String)
 signal player_removed(id: String)
 ## A sentence to say aloud.
 signal prompt(text: String)
@@ -174,7 +175,7 @@ func _new_page(p_mode: String, title := "", size := PAGE, can_close := true) -> 
 		_text(title, 34, Vector2(130, 36), Vector2(PAGE.x - 260, 50))
 
 
-## Says what this page asks, once, and adds a button to hear it again.
+## Says what this page asks (given in English, see Voice), once, and adds a button to hear it again.
 func _ask(text: String) -> void:
 	if _mode != _mode_before:
 		prompt.emit(text)
@@ -359,7 +360,7 @@ func _show_digits() -> void:
 
 func show_players(players: Array[Dictionary], current: String, can_add: bool) -> void:
 	_new_page("players")
-	_ask(Words.t("Who is playing?"))
+	_ask("Who is playing?")
 	_add_language_button(show_players.bind(players, current, can_add))
 	_add_link_button(Vector2(PAGE.x - 138, PAGE.y - 198))
 	var grid := _picture_grid()
@@ -409,7 +410,7 @@ func _portrait(p: Dictionary) -> Texture2D:
 ## Faces of other players cannot be clicked.
 func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 	_new_page("pictures")
-	_ask(Words.t("Pick a face!"))
+	_ask("Pick a face!")
 	var grid := _picture_grid()
 	for name in FACES:
 		var b := _card_button(Color("fff3c4") if name == current else Color.WHITE, func(): picture_chosen.emit(id, name))
@@ -478,7 +479,7 @@ func show_photo(id: String, has_photo: bool) -> void:
 
 
 ## For grown-ups: what suits this player, and taking them off the list.
-func show_settings(id: String, voice_on: bool, has_voice: bool) -> void:
+func show_settings(id: String, voice_on: bool) -> void:
 	_new_page("settings", Words.t("Grown-ups: %s") % profiles.name_of(id))
 	var pic := _icon(_portrait(profiles.player(id)), 100)
 	pic.position = Vector2(24, 16)
@@ -490,8 +491,7 @@ func show_settings(id: String, voice_on: bool, has_voice: bool) -> void:
 		[Words.t("Older child"), age == "big", func(): age_chosen.emit(id, "big"),
 			Words.t("The game only says what each page asks.")],
 		[Words.t("Voice: on") if voice_on else Words.t("Voice: off"), false, func(): voice_switched.emit(),
-			Words.t("For everybody on this PC. It is the voice built into Windows.") if has_voice else
-			Words.t("No English voice on this PC yet. In Windows: Settings > Time & language > Speech > Add voices.")],
+			Words.t("For everybody on this PC.")],
 	]
 	for i in rows.size():
 		var b := _text_button(rows[i][0], Vector2(240, 80), rows[i][2])
@@ -512,7 +512,7 @@ func show_remove(id: String) -> void:
 	var pic := _icon(_portrait(profiles.player(id)), 200)
 	pic.position = Vector2(PAGE.x / 2 - 100, 120)
 	_page.add_child(pic)
-	var no := _text_button(Words.t("Keep"), Vector2(240, 90), func(): settings_pressed.emit(id))
+	var no := _text_button(Words.t("Keep"), Vector2(240, 90), func(): me_pressed.emit())
 	no.position = Vector2(260, 400)
 	_page.add_child(no)
 	var yes := _text_button(Words.t("Remove"), Vector2(240, 90), func(): player_removed.emit(id))
@@ -548,10 +548,15 @@ func _card_button(color: Color, action: Callable) -> Button:
 ## The letters sit where they are on the keyboard, which helps finding them.
 func show_name(id: String, old_name: String) -> void:
 	_new_page("name")
-	_ask(Words.t("Type your name!"))
+	_ask("Type your name!")
 	_add_language_button(func(): show_name(id, _typed))
 	if id == "":
 		_add_link_button(Vector2(22, PAGE.y - 104))
+	else:
+		var bin := _picture_button(ICONS["bin"], Vector2(96, 96), func(): remove_pressed.emit(id))
+		bin.position = Vector2(36, PAGE.y - 148)
+		_page.add_child(bin)
+		_text(Words.t("Remove"), 22, Vector2(14, PAGE.y - 50), Vector2(140, 30))
 	_typing_id = id
 	_typed = old_name
 	var figure := _figure(Color("9db4c8"), 120)

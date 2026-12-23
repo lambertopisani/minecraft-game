@@ -10,6 +10,10 @@
 
 ![Who is playing?](players-en.png)
 
+## Change or remove a player
+
+![Change or remove a player](edit-en.png)
+
 ## Pick an island
 
 ![Pick an island](islands-en.png)

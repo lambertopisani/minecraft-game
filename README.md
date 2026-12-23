@@ -61,6 +61,10 @@ The **lock** next to the faces is for grown-ups and asks for the PIN. There you 
 whether a player is a younger or an older child, switch the voice on or off, or
 remove a player from the list.
 
+To **remove a player**, click their pencil and then the bin at the bottom left. It asks for
+the PIN and whether you are sure. Paired PCs remove the player too, the next time they
+meet. The islands that player made stay.
+
 To use a photo instead (JPG, PNG or WebP):
 
 1. Click the pencil on the player, then the green tick.
@@ -104,12 +108,10 @@ and remove the `~` and the number from the end of its name.
 ### The voice
 
 The game says what each page asks, such as "Pick an island!". The yellow speaker says
-it again. For a younger child it also says the name of each block. It uses the
-voice that is part of Windows, so it needs no internet. Windows only comes with
-voices for its own language. If you hear nothing, add a Spanish (or English) one in
-*Settings > Time & language > Speech > Add voices*, then start the game again. The
-game works without it. Clicking the yellow speaker on a PC without that voice shows this
-advice on the screen.
+it again. For a younger child it also says the name of each block. The
+sentences are recordings inside the game, so they sound the same on every PC and
+nothing has to be installed in Windows. `tools/voices/make_voices.py` made them with a
+computer voice; run it again after changing a sentence.
 
 ### Spanish or English
 

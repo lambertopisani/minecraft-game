@@ -82,6 +82,9 @@ func _pages() -> void:
 	await _shoot("start")
 	panel.show_players(main.profiles.players, main.profiles.current_id, true)
 	await _shoot("players")
+	var leo: Dictionary = main.profiles.players[1]
+	panel.show_name(leo["id"], leo["name"])
+	await _shoot("edit")
 	var islands: Array = main._my_islands()
 	var second: Dictionary = islands[0].duplicate()
 	second["name"] = "second"
@@ -98,5 +101,5 @@ func _pages() -> void:
 	panel.show_grown_ups(FRIEND, PackedStringArray(["192.168.1.20"]), 2)
 	panel.set_code("123456", 90)
 	await _shoot("code")
-	panel.show_settings(main.profiles.players[1]["id"], true, true)
+	panel.show_settings(main.profiles.players[1]["id"], true)
 	await _shoot("settings")

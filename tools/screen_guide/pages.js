@@ -19,12 +19,22 @@ module.exports = [
     title: { en: 'Who is playing?', es: '¿Quién va a jugar?' },
     points: [
       [276, 280, { en: '<b>Click your picture</b> to play. The yellow one played last.', es: '<b>Haz clic en tu dibujo</b> para jugar. El amarillo es quien jugó la última vez.' }],
-      [594, 112, { en: '<b>Pencil.</b> Change the name or the face. After the green tick, the camera adds a photo and the lock opens the settings (both need the PIN).', es: '<b>Lápiz.</b> Cambia el nombre o la cara. Tras el botón verde, la cámara añade una foto y el candado abre los ajustes (los dos piden el PIN).' }],
+      [594, 112, { en: '<b>Pencil.</b> Change the name, the face or the photo, or remove the player (see the next page).', es: '<b>Lápiz.</b> Cambia el nombre, la cara o la foto, o quita al jugador (mira la página siguiente).' }],
       [712, 280, { en: '<b>Green plus.</b> Add a new player.', es: '<b>Más verde.</b> Añadir un jugador nuevo.' }],
       [1150, 234, { en: '<b>Speaker.</b> Says the question again.', es: '<b>Altavoz.</b> Repite la pregunta.' }],
       [1000, 482, { en: '<b>Link PC (grown-ups).</b> Link this PC with another one and bring its players here.', es: '<b>Vincular PC (adultos).</b> Vincula este PC con otro y trae aquí sus jugadores.' }],
       [1000, 576, { en: '<b>Language.</b> Spanish or English.', es: '<b>Idioma.</b> Español o inglés.' }],
       [1150, 146, { en: '<b>Red cross.</b> Closes this page.', es: '<b>Cruz roja.</b> Cierra esta página.' }],
+    ],
+  },
+  {
+    id: 'edit',
+    title: { en: 'Change or remove a player', es: 'Cambiar o quitar un jugador' },
+    points: [
+      [345, 128, { en: '<b>The name.</b> Type a new one.', es: '<b>El nombre.</b> Escribe uno nuevo.' }],
+      [912, 135, { en: '<b>Green tick.</b> Goes on to the faces. There, the camera adds a photo and the lock opens the settings (both need the PIN).', es: '<b>Botón verde.</b> Sigue a las caras. Allí, la cámara añade una foto y el candado abre los ajustes (los dos piden el PIN).' }],
+      [262, 520, { en: '<b>Bin (grown-ups).</b> Removes the player, after the PIN and one more question. Also from linked PCs, the next time they meet. Their islands stay.', es: '<b>Papelera (adultos).</b> Quita al jugador, tras el PIN y una pregunta más. También de los PC vinculados, la próxima vez que se encuentren. Sus islas se quedan.' }],
+      [1150, 146, { en: '<b>Red cross.</b> Closes this page and changes nothing.', es: '<b>Cruz roja.</b> Cierra esta página sin cambiar nada.' }],
     ],
   },
   {
