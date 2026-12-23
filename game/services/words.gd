@@ -9,6 +9,8 @@ extends RefCounted
 const NAMES := {"es": "Español", "en": "English"}
 
 static var language := "es"
+## Sentences from elsewhere: those of the challenges, English -> Spanish.
+static var extra := {}
 
 const SPANISH := {
 	"Building your island...":
@@ -73,6 +75,26 @@ const SPANISH := {
 		"Islas",
 	"Play together (P)":
 		"Jugar juntos (P)",
+	"Challenges (R)":
+		"Retos (R)",
+	"What shall we do? Pick a picture!":
+		"¿Qué hacemos? ¡Elige un dibujo!",
+	"Pictures to paint!":
+		"¡Dibujos para pintar!",
+	"Models to build!":
+		"¡Modelos para construir!",
+	"Animals, numbers and robot puzzles!":
+		"¡Animales, números y retos con el robot!",
+	"This one needs two players.":
+		"Para este hacen falta dos jugadores.",
+	"Shall we keep your picture on the island?":
+		"¿Dejamos tu dibujo en la isla?",
+	"You did it!":
+		"¡Muy bien, lo lograste!",
+	"Tell the robot what to do!":
+		"¡Dile al robot qué hacer!",
+	"Almost! Change a card and try again.":
+		"¡Casi! Cambia una tarjeta y prueba otra vez.",
 	"Pick an island!":
 		"¡Elige una isla!",
 	"Which island should go away to make room?":
@@ -113,6 +135,14 @@ const SPANISH := {
 		"Más grande",
 	"The game only says what each page asks.":
 		"El juego solo dice lo que pregunta cada página.",
+	"Free colours":
+		"Colores libres",
+	"In models and paintings, any colour is right.":
+		"En los modelos y los dibujos vale cualquier color.",
+	"Follow the leader":
+		"Seguir al líder",
+	"In models and paintings, the child copies the colours that are shown.":
+		"En los modelos y los dibujos hay que copiar los colores que se ven.",
 	"Voice: on":
 		"Voz: sí",
 	"Voice: off":
@@ -181,7 +211,7 @@ const SPANISH := {
 
 
 static func t(text: String) -> String:
-	return SPANISH.get(text, text) if language == "es" else text
+	return SPANISH.get(text, extra.get(text, text)) if language == "es" else text
 
 
 ## The language after this one, for the button that switches.

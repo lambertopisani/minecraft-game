@@ -5,6 +5,7 @@ extends RefCounted
 ## A command is a small Dictionary, for example
 ##   {"type": "place", "pos": Vector3i(10, 30, 12), "block": Blocks.RED}
 ##   {"type": "remove", "pos": Vector3i(10, 30, 12)}
+##   {"type": "paint", "pos": Vector3i(10, 30, 12), "block": Blocks.RED}, gives a block another colour
 ## In shared play the host runs guests' requests through here too, so everybody
 ## plays by the same rules. `who` is the player's seat (0 = this PC's player).
 ##
@@ -32,6 +33,10 @@ static func place(pos: Vector3i, block_id: int) -> Dictionary:
 
 static func remove(pos: Vector3i) -> Dictionary:
 	return {"type": "remove", "pos": pos}
+
+
+static func paint(pos: Vector3i, block_id: int) -> Dictionary:
+	return {"type": "paint", "pos": pos, "block": block_id}
 
 
 func is_blocked(pos: Vector3i) -> bool:
@@ -66,6 +71,12 @@ func check(cmd: Dictionary) -> String:
 			if not Blocks.is_breakable(current):
 				return "unbreakable"
 			return ""
+		"paint":
+			if not (cmd.get("block") is int) or not Challenges.is_paint(cmd["block"]):
+				return "not_a_colour"
+			if not Blocks.is_solid(current) or not Blocks.is_breakable(current):
+				return "nothing_to_paint"
+			return ""
 	return "unknown_type"
 
 
@@ -79,13 +90,42 @@ func apply(cmd: Dictionary, who := 0) -> bool:
 		return false
 	var pos: Vector3i = cmd["pos"]
 	var old := world.get_block(pos)
-	var new_id: int = cmd["block"] if cmd["type"] == "place" else Blocks.AIR
+	var new_id: int = cmd["block"] if cmd["type"] != "remove" else Blocks.AIR
 	if not world.set_block(pos, new_id):
 		return false
 	var undo_stack := _stack(who)
 	undo_stack.append({"pos": pos, "old": old, "new": new_id})
 	if undo_stack.size() > MAX_UNDO:
 		undo_stack.pop_front()
+	return true
+
+
+## A white wall to paint on, all at once and not in anybody's Undo. Returns false
+## if something is in the way.
+func put_canvas(corner: Vector3i, size: Vector2i) -> bool:
+	if not _canvas_fits(corner, size, func(id): return id == Blocks.AIR):
+		return false
+	for y in size.y:
+		for x in size.x:
+			world.set_block(corner + Vector3i(x, y, 0), Blocks.WHITE)
+	return true
+
+
+func take_canvas(corner: Vector3i, size: Vector2i) -> void:
+	if _canvas_fits(corner, size, func(id): return id == Blocks.AIR or Challenges.is_paint(id)):
+		for y in size.y:
+			for x in size.x:
+				world.set_block(corner + Vector3i(x, y, 0), Blocks.AIR)
+
+
+func _canvas_fits(corner: Vector3i, size: Vector2i, allowed: Callable) -> bool:
+	if size.x < 1 or size.y < 1 or size.x > Challenges.MAX_CANVAS or size.y > Challenges.MAX_CANVAS \
+			or not world.in_bounds(corner) or not world.in_bounds(corner + Vector3i(size.x - 1, size.y - 1, 0)):
+		return false
+	for y in size.y:
+		for x in size.x:
+			if not allowed.call(world.get_block(corner + Vector3i(x, y, 0))):
+				return false
 	return true
 
 

@@ -1,0 +1,17 @@
+{
+  "age": ["little", "big"],
+  "order": 3,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the star!",
+    "es": "¡Pinta la estrella!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "O": "orange",
+      "Y": "yellow"
+    },
+    "picture": [".....Y.....", "....YYY....", "....YYY....", "YYYYYYYYYYY", ".YYYOYOYYY.", "..YYYYYYY..", "..YYYYYYY..", ".YYYY.YYYY.", ".YY.....YY."]
+  }
+}

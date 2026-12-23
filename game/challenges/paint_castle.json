@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 14,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the castle!",
+    "es": "¡Pinta el castillo!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "P": "purple"
+    },
+    "picture": ["RR........RR", "RR........RR", "P.P......P.P", "PPP.P..P.PPP", "PPPPPPPPPPPP", "PYPPPPPPPPYP", "PPPPPOOPPPPP", "PPPPOOOOPPPP", "PPPPOOOOPPPP"]
+  }
+}

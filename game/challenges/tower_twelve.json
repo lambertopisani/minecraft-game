@@ -1,0 +1,13 @@
+{
+  "age": ["big"],
+  "order": 30,
+  "area": "maths",
+  "say": {
+    "en": "Build a tower twelve blocks high.",
+    "es": "Haz una torre de doce bloques."
+  },
+  "goal": {
+    "type": "tower",
+    "height": 12
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "age": ["big"],
+  "order": 70,
+  "area": "programming",
+  "say": {
+    "en": "Zigzag! Find the steps that repeat.",
+    "es": "¡En zigzag! Busca los pasos que se repiten."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["...F", "....", "....", "R..."],
+    "facing": "up",
+    "cards": ["forward", "turn_left", "turn_right", "loop"],
+    "slots": 2
+  },
+  "solution": ["loop"],
+  "loop": ["forward", "turn_right", "forward", "turn_left"],
+  "times": 3
+}

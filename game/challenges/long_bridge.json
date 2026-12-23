@@ -1,0 +1,13 @@
+{
+  "age": ["big"],
+  "order": 100,
+  "area": "engineering",
+  "say": {
+    "en": "Build a bridge over the water, eight blocks long.",
+    "es": "Haz un puente sobre el agua, de ocho bloques."
+  },
+  "goal": {
+    "type": "bridge",
+    "length": 8
+  }
+}

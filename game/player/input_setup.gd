@@ -14,6 +14,8 @@ extends RefCounted
 ##   Let go of the mouse: Esc
 ##   Help picture  H, or the Help button
 ##   Play together P, or the friends button
+##   Challenges .. R, or the star button
+##   See it all ... G, while building a model or painting
 ##   Emotes ...... X C V B N (shown on screen while playing together)
 ##
 ## The help picture (ui/help/help_picture.png) shows these keys. If you change
@@ -41,6 +43,8 @@ static func setup() -> void:
 	_keys("toggle_fps", [KEY_F3])
 	_keys("help", [KEY_H])
 	_keys("together", [KEY_P])
+	_keys("challenges", [KEY_R])
+	_keys("look_at_all", [KEY_G])
 	for i in EMOTE_KEYS.size():
 		_keys("emote_%d" % i, [EMOTE_KEYS[i]])
 	_mouse("place", MOUSE_BUTTON_LEFT)

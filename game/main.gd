@@ -46,6 +46,19 @@ var _ready_to_play := false  # an island is on the screen
 var _mouse_before := Input.MOUSE_MODE_VISIBLE
 var _paused := false
 
+# Challenges
+var run: ChallengeRun  # the one this player is doing, or null
+var marks: ChallengeMarks
+var shared: ChallengeRun  # one that everybody on the island does together, or null
+var shared_marks: ChallengeMarks
+var robots: RobotPanel
+var robot_views := {}  # seat number -> RobotView of somebody else's robot
+var _expected := {}  # blocks this player just asked for: position -> block
+var _look_timer := 0.0
+var _moved := false  # something happened, so draw it again and see whether it is done
+var _overview: Camera3D  # set while looking at a whole model or picture
+var _overview_turn := 0.0
+
 # Shared play
 var store: PairingStore
 var profiles: ProfileService  # who plays on this PC
@@ -116,6 +129,8 @@ func _start() -> void:
 	hud.help_pressed.connect(_toggle_help)
 	hud.together_pressed.connect(_toggle_together)
 	hud.islands_pressed.connect(_show_islands)
+	hud.challenges_pressed.connect(_show_challenges)
+	hud.look_pressed.connect(_toggle_overview)
 	hud.show_click_card(false)
 	hud.show_sky()
 	panel.show_play_buttons(false)
@@ -168,6 +183,7 @@ func _open_home() -> void:
 	# Everybody has their own place. "player" is where whoever played last was.
 	if not _go_to_my_place():
 		_go_to(meta.get("player", {}))
+		_resume_challenge()
 	_wake_nature(start)
 	profiles.set_last_island(profiles.current_id, world_name)
 	hud.stats_text = "island %.1f s, meshes %.1f s, %d CPU threads" % [
@@ -226,6 +242,7 @@ func _go_to_my_place() -> bool:
 	if not (places is Dictionary) or not places.has(profiles.current_id):
 		return false
 	_go_to(places[profiles.current_id])
+	_resume_challenge()
 	return true
 
 
@@ -235,6 +252,12 @@ func _remember_my_place() -> void:
 		if not (meta.get("players") is Dictionary):
 			meta["players"] = {}
 		meta["players"][profiles.current_id] = _here()
+		if not (meta.get("challenges") is Dictionary):
+			meta["challenges"] = {}
+		if run:
+			meta["challenges"][profiles.current_id] = run.to_dict()
+		else:
+			meta["challenges"].erase(profiles.current_id)
 
 
 # ---------- choosing an island ----------
@@ -250,7 +273,7 @@ func _my_islands() -> Array:
 
 
 func _show_islands() -> void:
-	if not _menu_ready or hud.help_open() or panel.waiting() or (not _ready_to_play and guest):
+	if not _menu_ready or hud.help_open() or panel.waiting() or robots.is_open() or _overview or (not _ready_to_play and guest):
 		return
 	if home_open and _ready_to_play and not panel.is_open():
 		_take_picture()
@@ -324,6 +347,7 @@ func _open_island(island: String) -> void:
 
 
 func _leave_island() -> void:
+	_end_challenges()
 	if home_open:
 		if _ready_to_play:
 			_take_picture()
@@ -477,6 +501,8 @@ func _make_player() -> void:
 	player.place_requested.connect(_on_place)
 	player.remove_requested.connect(_on_remove)
 	player.pet_requested.connect(_on_pet)
+	player.paint_requested.connect(_on_paint)
+	player.find_fill = _find_fill
 	player.find_animal = func(eye, direction, reach): return animals.aimed_at(eye, direction, reach)
 
 
@@ -520,6 +546,7 @@ func _process(delta: float) -> void:
 	_update_markers()
 	hud.show_flying(player.flying)
 	_update_friends()
+	_update_challenges(delta)
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
@@ -539,8 +566,12 @@ func _show_time() -> void:
 	sky.show_time(clock)
 	var at := player.position.floor()
 	sky.follow(player.eye_position(), minf(world.surface_y(int(at.x), int(at.z)) + 1.0, player.position.y) if clock.daylight() < 0.2 else 0.0)
-	if not sky.tint.is_equal_approx(_tint):
-		_colour_everything(sky.tint)
+	var tint := sky.tint
+	for r in [run, shared]:
+		if r and r.goal["type"] in ["paint", "build"]:
+			tint = sky.tint.lerp(Color.WHITE, 0.6)  # a night light, or red and orange look the same
+	if not tint.is_equal_approx(_tint):
+		_colour_everything(tint)
 
 
 func _colour_everything(tint: Color) -> void:
@@ -552,6 +583,9 @@ func _colour_everything(tint: Color) -> void:
 
 
 func _on_pet(animal: int) -> void:
+	if run:
+		run.on_pet(animals.views[animal].kind)
+		_challenge_moved()
 	if profiles.age_of(profiles.current_id) == "little":
 		voice.say(Animals.display_name(animals.views[animal].kind))
 	if visiting:
@@ -576,6 +610,13 @@ func _update_markers() -> void:
 	var t := player.target if player.animal < 0 else {}
 	_highlight.visible = not t.is_empty()
 	_ghost.visible = false
+	if player.animal < 0 and not player.fill.is_empty():
+		_highlight.visible = player.fill["paint"]
+		_highlight.position = Vector3(player.fill["pos"]) + Vector3.ONE * 0.5
+		_ghost.visible = not player.fill["paint"]
+		_ghost.position = _highlight.position
+		(_ghost.mesh as BoxMesh).material.albedo_color = Color(ChallengePicture.colour(Blocks.PALETTE[selected]), 0.75)
+		return
 	if t.is_empty():
 		return
 	_highlight.position = Vector3(t["pos"]) + Vector3.ONE * 0.5
@@ -596,12 +637,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("release_mouse"):
 				_show_players()
 			return  # there is no game to go back to
-		if event.is_action_pressed("together") and panel.mode() == "players" and not _ready_to_play:
+		if event.is_action_pressed("challenges") and panel.mode() == "challenges":
+			_close_panel()
+		elif event.is_action_pressed("together") and panel.mode() == "players" and not _ready_to_play:
 			_show_link()
 		elif event.is_action_pressed("together") or event.is_action_pressed("release_mouse"):
 			_close_panel()
 		return
 	if not _ready_to_play:
+		return
+	if robots.is_open():
+		if event.is_action_pressed("release_mouse") or event.is_action_pressed("challenges"):
+			_close_robot()
+		return
+	if _overview:
+		if event.is_action_pressed("release_mouse") or event.is_action_pressed("look_at_all") \
+				or (event is InputEventMouseButton and event.pressed):
+			_toggle_overview()
 		return
 	if event.is_action_pressed("help"):
 		_toggle_help()
@@ -627,6 +679,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.show_click_card(true)
 	elif event.is_action_pressed("together"):
 		_toggle_together()
+	elif event.is_action_pressed("challenges"):
+		_show_challenges()
+	elif event.is_action_pressed("look_at_all"):
+		_toggle_overview()
 	elif event.is_action_pressed("undo"):
 		_undo()
 	elif event.is_action_pressed("toggle_fps"):
@@ -667,7 +723,7 @@ func _save_and_quit() -> void:
 
 ## Opens or closes the help picture.
 func _toggle_help() -> void:
-	if not _ready_to_play or panel.is_open() or panel.waiting():
+	if not _ready_to_play or panel.is_open() or panel.waiting() or robots.is_open() or _overview:
 		return
 	hud.show_help(not hud.help_open())
 	panel.show_play_buttons(not hud.help_open())
@@ -677,7 +733,7 @@ func _toggle_help() -> void:
 ## The player stands still while a picture or window covers the game, and
 ## afterwards the mouse goes back to what it was doing before.
 func _update_pause() -> void:
-	var pause := hud.help_open() or panel.is_open() or panel.waiting()
+	var pause := hud.help_open() or panel.is_open() or panel.waiting() or robots.is_open() or _overview != null
 	if pause == _paused:
 		return
 	_paused = pause
@@ -700,10 +756,22 @@ func _select(index: int) -> void:
 
 
 func _on_place(pos: Vector3i) -> void:
+	_expect(pos, Blocks.PALETTE[selected])
 	if visiting:
 		guest.request_place(pos, Blocks.PALETTE[selected])
 	else:
 		commands.apply(WorldCommands.place(pos, Blocks.PALETTE[selected]))
+
+
+func _on_paint(pos: Vector3i, white: bool) -> void:
+	var color := Blocks.WHITE if white else Blocks.PALETTE[selected]
+	if not Challenges.is_paint(color):
+		return
+	_expect(pos, color)
+	if visiting:
+		guest.request_paint(pos, color)
+	else:
+		commands.apply(WorldCommands.paint(pos, color))
 
 
 func _on_remove(pos: Vector3i) -> void:
@@ -725,6 +793,12 @@ func _on_block_changed(pos: Vector3i, _old: int, new_id: int) -> void:
 		meta["built"] = [pos.x, pos.y, pos.z, player.yaw]
 	if Blocks.is_solid(new_id) and player.occupies(pos):
 		player.unstick()
+	var mine: bool = _expected.get(pos, -1) == new_id
+	_expected.erase(pos)
+	for r in [run, shared]:
+		if r:
+			r.on_block(pos, new_id, mine)
+			_moved = true
 
 
 ## Saves this PC's own island. During a visit there is nothing to save here:
@@ -773,6 +847,12 @@ func _make_together() -> void:
 		profiles.set_age(id, age)
 		_share_players()
 		panel.show_settings(id, voice.on))
+	panel.colours_chosen.connect(func(id, colours):
+		profiles.set_colours(id, colours)
+		_share_players()
+		if run and id == profiles.current_id:
+			_begin_marks()
+		panel.show_settings(id, voice.on))
 	panel.voice_switched.connect(func():
 		voice.stop()
 		voice.on = not voice.on
@@ -804,6 +884,15 @@ func _make_together() -> void:
 	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
 	panel.address_entered.connect(_on_address)
 	panel.link_pressed.connect(_show_link)
+	panel.challenges.challenge_chosen.connect(_on_challenge_chosen)
+	panel.challenges.put_away_pressed.connect(_put_challenge_away)
+	panel.challenges.robot_pressed.connect(_robot_helps)
+	panel.challenges.keep_answered.connect(_on_keep_answered)
+	robots = RobotPanel.new(panel)
+	add_child(robots)
+	robots.closed.connect(_close_robot)
+	robots.solved.connect(_on_robot_solved)
+	robots.moved.connect(_on_robot_moved)
 
 
 # --- who is playing ---
@@ -819,7 +908,7 @@ func _ask_who_plays() -> void:
 
 
 func _show_players() -> void:
-	if not _menu_ready or hud.help_open() or panel.waiting():
+	if not _menu_ready or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
 		return
 	_asked.clear()
 	panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
@@ -970,7 +1059,7 @@ func my_pose() -> Array:
 
 
 func _toggle_together() -> void:
-	if not _ready_to_play or hud.help_open() or panel.waiting():
+	if not _ready_to_play or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
 		return
 	if panel.is_open():
 		_close_panel()
@@ -1044,6 +1133,7 @@ func _open_door() -> bool:
 	h.my_name = profiles.current_name()
 	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array()]
 	h.pet_wanted.connect(_pet)
+	h.challenge_wanted.connect(_share_challenge)
 	h.profiles = profiles
 	h.players_changed.connect(_on_players_changed)
 	h.last_places = meta.get("guests", {})
@@ -1066,6 +1156,8 @@ func _close_door() -> void:
 	if host == null:
 		return
 	host.stop()
+	_end_shared()
+	_show_robots(PackedFloat32Array())
 	meta["guests"] = host.last_places
 	host.queue_free()
 	host = null
@@ -1211,6 +1303,9 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	guest.roster_changed.connect(_on_roster_changed)
 	guest.emote_received.connect(_on_emote)
 	guest.nature_received.connect(_on_nature)
+	guest.robots_received.connect(_show_robots)
+	guest.challenge_received.connect(_on_shared_challenge)
+	guest.challenge_done.connect(func(id): if shared and shared.challenge["id"] == id: _shared_done())
 	guest.petted.connect(func(animal): animals.show_heart(animal))
 	add_child(guest)
 	panel.show_waiting(true)
@@ -1222,6 +1317,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 	if home_open and _ready_to_play:
 		_take_picture()
 		save_now()
+	_end_challenges()
 	_close_door()
 	home_open = false
 	herd = null
@@ -1255,6 +1351,8 @@ func _on_nature(time: float, state: PackedFloat32Array) -> void:
 
 
 func _on_connection_lost() -> void:
+	_close_robot()
+	_end_overview()
 	panel.close()
 	hud.show_help(false)
 	panel.show_play_buttons(true)
@@ -1264,6 +1362,10 @@ func _on_connection_lost() -> void:
 
 func _on_rejoined(chunks: Array[Vector2i]) -> void:
 	view.refresh(chunks)
+	for r in [run, shared]:
+		if r:
+			r.check()
+	_challenge_moved()
 	player.unstick()
 	panel.show_waiting(false)
 	_update_pause()
@@ -1362,6 +1464,7 @@ func _on_roster_changed() -> void:
 		avatars[slot].set_away(not who[slot])
 		avatars[slot].set_player_name(called.get(slot, ""))
 	panel.set_players(who, me, called)
+	_share_parts()
 
 
 func _update_friends() -> void:
@@ -1404,6 +1507,486 @@ func _on_emote(slot: int, index: int) -> void:
 		avatars[slot].show_emote(TogetherPanel.EMOTE_ICONS[index])
 	else:
 		panel.show_my_emote(index)
+
+
+# ---------- challenges ----------
+
+func _expect(pos: Vector3i, block: int) -> void:
+	if _expected.size() > 200:
+		_expected.clear()  # requests that the host never granted
+	_expected[pos] = block
+
+
+func _show_challenges() -> void:
+	if not _ready_to_play or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
+		return
+	if panel.is_open() and panel.mode() != "keep":
+		return
+	var open := shared if shared else run
+	panel.challenges.show_all(profiles.age_of(profiles.current_id), profiles.stars_of(profiles.current_id),
+		open.challenge["id"] if open else "", _others_here())
+	_update_pause()
+
+
+func _others_here() -> bool:
+	return roster().values().count(true) > 1
+
+
+func _on_challenge_chosen(id: String) -> void:
+	var c := Challenges.get_one(id)
+	var open := shared if shared else run
+	if open and open.challenge["id"] == id:
+		_hide_panel()
+		_grab_mouse()
+		voice.say(c["say"]["en"])
+		return
+	if Challenges.is_together(c):
+		if not _others_here():
+			voice.say("This one needs two players.")
+			panel.toast("friends", Words.t("This one needs two players."))
+			return
+		var place := ChallengeRun.new(c, world)
+		place.choose_place(player.position, [])
+		_hide_panel()
+		_grab_mouse()
+		if visiting:
+			guest.request_challenge(id, place.anchor)
+		else:
+			_share_challenge(id, place.anchor)
+		return
+	_stop_challenge()
+	_hide_panel()
+	if c["goal"]["type"] == "robot":
+		_open_puzzle(c)
+		return
+	run = ChallengeRun.new(c, world)
+	run.choose_place(player.position, _animal_list())
+	if c["goal"]["type"] == "paint":
+		_canvas(true)
+	if run.box().has_volume():
+		_stand_in_front(run)
+	_begin_marks()
+	_grab_mouse()
+	voice.say(c["say"]["en"])
+
+
+## Puts the player where the whole model or picture is in view.
+func _stand_in_front(r: ChallengeRun) -> void:
+	var view_point := r.view_point()
+	player.position = view_point[0]
+	player.velocity = Vector3.ZERO
+	player.flying = false
+	player.yaw = view_point[1]
+	player.pitch = view_point[2]
+	player._apply_look()
+	player.unstick()
+	if r.goal["type"] == "paint" and not Challenges.is_paint(Blocks.PALETTE[selected]):
+		selected = Blocks.GROUPS[1]
+		hud.select(selected)
+
+
+func _canvas(up: bool) -> void:
+	var size := Challenges.canvas_size(run.goal)
+	if visiting:
+		guest.request_canvas(run.anchor, size, up)
+	elif up:
+		commands.put_canvas(run.anchor, size)
+	else:
+		commands.take_canvas(run.anchor, size)
+
+
+func _begin_marks() -> void:
+	if marks:
+		marks.queue_free()
+		marks = null
+	if run:
+		run.free = not profiles.copies_colours(profiles.current_id)
+		run.check()
+		marks = ChallengeMarks.new(run)
+		add_child(marks)
+	_challenge_moved()
+
+
+## The challenge goes away without a star. What was built stays; only a wall
+## that nobody painted on is taken away again.
+func _stop_challenge() -> void:
+	if run and run.goal["type"] == "paint" and not run.canvas_touched():
+		_canvas(false)
+	run = null
+	_begin_marks()
+
+
+func _put_challenge_away() -> void:
+	if shared:
+		if visiting:
+			guest.request_challenge("", Vector3i.ZERO)
+		else:
+			_share_challenge("", Vector3i.ZERO)
+	elif run and run.goal["type"] == "paint" and run.canvas_touched():
+		panel.challenges.show_keep()
+		return
+	else:
+		_stop_challenge()
+	_show_challenges_again()
+
+
+func _show_challenges_again() -> void:
+	panel.close()
+	_show_challenges()
+
+
+func _on_keep_answered(keep: bool) -> void:
+	if run == null:
+		_close_panel()
+		return
+	if not keep:
+		_canvas(false)
+	elif run.is_free_canvas():
+		_hide_panel()
+		_grab_mouse()
+		_won()
+		return
+	run = null
+	_begin_marks()
+	_show_challenges_again()
+
+
+## Goes on with the challenge this player had open on this island.
+func _resume_challenge() -> void:
+	run = null
+	var all = meta.get("challenges")
+	if all is Dictionary and all.has(profiles.current_id):
+		run = ChallengeRun.from_dict(all[profiles.current_id], world)
+	_begin_marks()
+
+
+func _end_challenges() -> void:
+	_close_robot()
+	_end_overview()
+	run = null
+	_begin_marks()
+	_end_shared()
+	_show_robots(PackedFloat32Array())
+	_expected.clear()
+
+
+func _animal_list() -> Array:
+	return animals.views.map(func(v): return [v.kind, v.position]) if animals else []
+
+
+## Where everybody stands.
+func _people() -> Array:
+	var out := [player.position]
+	if host:
+		for slot in host.guests:
+			if host.guests[slot]["online"]:
+				out.append(host.guests[slot]["position"])
+	elif visiting and guest:
+		for slot in guest.poses:
+			if slot != guest.my_slot and guest.roster.get(slot, false):
+				out.append(guest.poses[slot][0])
+	return out
+
+
+func _find_fill(eye: Vector3, direction: Vector3) -> Dictionary:
+	for r in [shared, run]:
+		if r:
+			var found: Dictionary = r.aim(eye, direction)
+			if not found.is_empty():
+				return found
+	return {}
+
+
+func _update_challenges(delta: float) -> void:
+	if _overview:
+		_turn_overview(delta)
+	if _moved:
+		_challenge_moved()
+	_look_timer -= delta
+	if _look_timer > 0.0:
+		return
+	_look_timer = 0.2
+	if host:
+		_show_robots(host.robots_state())
+	if run == null and shared == null:
+		return
+	var there := _animal_list()
+	var people := _people()
+	for pair in [[run, marks], [shared, shared_marks]]:
+		if pair[0]:
+			var before: int = pair[0].progress
+			pair[0].look(there, people)
+			pair[1].follow(there, people, player.position)
+			if pair[0].progress != before:
+				_moved = true
+
+
+## Something may have changed: draw it again, and see whether a challenge is done.
+func _challenge_moved() -> void:
+	_moved = false
+	for m in [marks, shared_marks]:
+		if m:
+			m.refresh()
+	hud.show_challenge(shared if shared else run, profiles.age_of(profiles.current_id) == "big")
+	if run and run.done():
+		_won()
+	if shared and shared.done() and not visiting:
+		if host:
+			host.finish_challenge()
+		_shared_done()
+
+
+## A star for this player. The marks stay a little, to look at.
+func _won() -> void:
+	_celebrate(run.challenge, marks)
+	marks = null
+	run = null
+	hud.show_challenge(shared, false)
+
+
+func _celebrate(c: Dictionary, last_marks: ChallengeMarks) -> void:
+	profiles.add_star(profiles.current_id, c["id"])
+	_share_players()
+	Hud.celebrate(robots if robots.is_open() else hud, c)
+	voice.say("You did it!")
+	if last_marks:
+		last_marks.celebrate()
+		get_tree().create_timer(8.0).timeout.connect(func():
+			if is_instance_valid(last_marks):
+				last_marks.queue_free())
+
+
+# --- together ---
+
+## On the PC that owns the island: starts it for everybody. id "" stops it.
+func _share_challenge(id: String, anchor: Vector3i) -> void:
+	if host == null or (id != "" and (not Challenges.is_together(Challenges.get_one(id)) or not world.in_bounds(anchor))):
+		return
+	host.share_challenge(id, anchor)
+	_on_shared_challenge(id, anchor)
+
+
+func _on_shared_challenge(id: String, anchor: Vector3i) -> void:
+	_end_shared()
+	var c := Challenges.get_one(id)
+	if c.is_empty() or not Challenges.is_together(c):
+		_challenge_moved()
+		return
+	shared = ChallengeRun.new(c, world)
+	shared.anchor = anchor
+	shared_marks = ChallengeMarks.new(shared)
+	_share_parts()
+	add_child(shared_marks)
+	_challenge_moved()
+	voice.say(c["say"]["en"])
+
+
+## Who builds and who paints: everybody on the island in the order of their seats.
+func _share_parts() -> void:
+	if shared == null:
+		return
+	var here := roster().keys().filter(func(slot): return roster()[slot])
+	here.sort()
+	shared.players = here.size()
+	shared.rank = maxi(0, here.find(guest.my_slot if visiting and guest else 0))
+	shared.check()
+	_moved = true
+
+
+func _shared_done() -> void:
+	_celebrate(shared.challenge, shared_marks)
+	shared = null
+	shared_marks = null
+	hud.show_challenge(run, profiles.age_of(profiles.current_id) == "big")
+
+
+func _end_shared() -> void:
+	shared = null
+	if shared_marks:
+		shared_marks.queue_free()
+		shared_marks = null
+
+
+# --- seeing all of it ---
+
+func _toggle_overview() -> void:
+	if _overview:
+		_end_overview()
+		_update_pause()
+		return
+	var r := shared if shared else run
+	if r == null or not r.box().has_volume() or not _ready_to_play or panel.is_open() or panel.waiting() or hud.help_open():
+		return
+	_overview = Camera3D.new()
+	_overview.far = 180.0
+	add_child(_overview)
+	_overview.set_meta("box", r.box())
+	_overview.set_meta("turns", r.goal["type"] == "build")
+	_overview_turn = 0.0
+	if r.goal["type"] == "build":
+		_find_clear_view(r.box())
+	_turn_overview(0.0)
+	_overview.make_current()
+	_update_pause()
+
+
+## A model slowly turns around, so a child sees the back too. A painting stays still.
+func _turn_overview(delta: float) -> void:
+	var box: AABB = _overview.get_meta("box")
+	if _overview.get_meta("turns"):
+		_overview_turn += delta * 0.35
+	var middle := box.get_center()
+	var eye := _overview_eye(box, _overview_turn, _overview.get_meta("up", 0.1))
+	if world.in_bounds_xyz(floori(eye.x), 0, floori(eye.z)):
+		var ground := world.surface_y(floori(eye.x), floori(eye.z)) + 2.0
+		eye.y = maxf(eye.y, minf(ground, middle.y + box.size.length()))
+	_overview.look_at_from_position(eye, middle)
+
+
+## `up`: how steep it looks down.
+func _overview_eye(box: AABB, turn: float, up: float) -> Vector3:
+	var away := box.size.length() * 0.75 + 4.0
+	return box.get_center() + (Vector3(0, up, 1).normalized() * away * 1.15).rotated(Vector3.UP, turn)
+
+
+## Trees and hills may stand in front of a model. Looks down only as steep as
+## needed to see it from nearly all sides, and starts on the clearest side.
+func _find_clear_view(box: AABB) -> void:
+	const SIDES := 12
+	var small := box.grow(-0.4)
+	for up in [0.55, 0.9, 1.4, 2.2]:
+		var hidden := 0
+		var best := 1000
+		for i in SIDES:
+			var turn := 0.6 + TAU * i / SIDES
+			var eye := _overview_eye(box, turn, up)
+			var here := 0
+			for corner in 8:
+				here += int(_something_between(eye, small.get_endpoint(corner), box))
+			hidden += here
+			if here < best:
+				best = here
+				_overview_turn = turn
+		_overview.set_meta("up", up)
+		if hidden <= SIDES:
+			return
+
+
+## A solid block between two points, not counting what is in the box.
+func _something_between(from: Vector3, to: Vector3, box: AABB) -> bool:
+	var steps := ceili(from.distance_to(to) * 2.0)
+	for i in steps:
+		var at := from.lerp(to, float(i) / steps)
+		if Blocks.is_solid(world.get_block(Vector3i(at.floor()))) and not box.has_point(at):
+			return true
+	return false
+
+
+func _end_overview() -> void:
+	if _overview:
+		_overview.queue_free()
+		_overview = null
+		player.camera.make_current()
+
+
+# --- the robot ---
+
+## A puzzle floats a little above the land, where no hill or tree is in the way.
+func _open_puzzle(c: Dictionary) -> void:
+	var at := Vector3i(player.position.floor())
+	var top := at.y
+	for x in range(-12, 13, 3):
+		for z in range(-12, 13, 3):
+			top = maxi(top, world.surface_y(at.x + x, at.z + z))
+	_open_robot(func(): robots.open_puzzle(c, Vector3(at.x, top + 4, at.z)))
+
+
+## The robot builds on the island, with the block the player has chosen.
+func _robot_helps() -> void:
+	_hide_panel()
+	var at := Vector3i(player.position.floor())
+	var side := posmod(-roundi(player.yaw / (PI / 2.0)), 4)
+	var ground := RobotIsland.new(world, at, _robot_places)
+	var start := at
+	for far in [3, 2, 1]:  # in front of the player, unless there is a wall
+		var p: Vector3i = at + Robot.STEPS[side] * far
+		var y := ground.floor_at(p.x, p.z, at.y + 2)
+		if y != Robot.WALL:
+			start = Vector3i(p.x, y, p.z)
+			break
+	_open_robot(func(): robots.open_free(ground, start, side, profiles.age_of(profiles.current_id), atlas.icon(_robot_block())))
+
+
+func _open_robot(open: Callable) -> void:
+	hud.visible = false
+	panel.show_play_buttons(false)
+	open.call()
+	_update_pause()
+
+
+func _close_robot() -> void:
+	if not robots.is_open():
+		return
+	robots.close()
+	if visiting and guest:
+		guest.hide_robot()
+	elif host:
+		host.robots.erase(0)
+	player.camera.make_current()
+	hud.visible = true
+	panel.show_play_buttons(_ready_to_play)
+	_update_pause()
+
+
+func _robot_block() -> int:
+	return Blocks.PALETTE[selected] if Blocks.is_solid(Blocks.PALETTE[selected]) else Blocks.PLANKS
+
+
+## The robot puts blocks down like its player would.
+func _robot_places(pos: Vector3i) -> bool:
+	var command := WorldCommands.place(pos, _robot_block())
+	if commands.check(command) != "":
+		return false
+	_expect(pos, _robot_block())
+	if visiting:
+		guest.request_place(pos, _robot_block())
+	else:
+		commands.apply(command)
+	return true
+
+
+func _on_robot_solved(id: String) -> void:
+	_celebrate(Challenges.get_one(id), null)
+	get_tree().create_timer(3.4).timeout.connect(func():
+		if robots.is_open() and robots.finished():
+			_close_robot()
+			_grab_mouse())
+
+
+func _on_robot_moved(at: Vector3, yaw: float) -> void:
+	if visiting and guest:
+		guest.send_robot(at, yaw)
+	elif host:
+		host.show_robot(0, at, yaw)
+
+
+## Draws the robots that help the others.
+func _show_robots(state: PackedFloat32Array) -> void:
+	var me: int = guest.my_slot if visiting and guest else 0
+	var here := {}
+	for i in range(0, state.size() - 4, 5):
+		var slot := int(state[i])
+		if slot == me:
+			continue
+		here[slot] = true
+		if not robot_views.has(slot):
+			robot_views[slot] = RobotView.new()
+			add_child(robot_views[slot])
+		robot_views[slot].set_pose(Vector3(state[i + 1], state[i + 2], state[i + 3]), state[i + 4])
+	for slot in robot_views.keys():
+		if not here.has(slot):
+			robot_views[slot].queue_free()
+			robot_views.erase(slot)
 
 
 # ---------- self-check (smoke test) ----------

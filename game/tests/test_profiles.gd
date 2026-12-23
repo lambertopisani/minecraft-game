@@ -76,9 +76,9 @@ func test_two_pcs_share_their_players() -> void:
 	b.change(anna, "Annie", "face4")
 	a.merge(b.to_message())
 	assert_eq(a.name_of(anna), "Annie", "the later change wins")
-	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big"], ["0123456789abcdef", "Bo", "dragon", 1, "", "big"],
-		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big"],
-		["0123456789abcdef", "Bo", "face1", 1, "", "old"]]), "nonsense is ignored")
+	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big", [], "free"], ["0123456789abcdef", "Bo", "dragon", 1, "", "big", [], "free"],
+		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big", [], "free"],
+		["0123456789abcdef", "Bo", "face1", 1, "", "old", [], "free"]]), "nonsense is ignored")
 	DirAccess.remove_absolute(root + "b/profiles.json")
 	DirAccess.remove_absolute(root + "b")
 	_finish()
@@ -153,8 +153,10 @@ func test_a_removed_player_stays_removed() -> void:
 	var b := ProfileService.new(root + "b")
 	b.merge(a.to_message())
 	b.set_age(leo, "big")
+	b.set_colours(leo, "copy")
 	a.merge(b.to_message())
 	assert_eq(a.age_of(leo), "big", "the age travels too")
+	assert_true(a.copies_colours(leo), "and copying colours or not")
 	a.remove(leo)
 	assert_eq(a.current_id, "")
 	assert_false(a.merge(b.to_message()), "a PC that did not hear of it does not bring Leo back")
@@ -163,7 +165,7 @@ func test_a_removed_player_stays_removed() -> void:
 	assert_false(b.merge(a.to_message()), "no news the second time")
 	assert_eq(ProfileService.new(root).removed.size(), 1, "remembered after a restart")
 	var message := a.to_message()
-	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big"]
+	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big", [], "free"]
 	assert_true(b.merge(message), "changed later on another PC, so that wins")
 	assert_eq(b.players.size(), 2)
 	for i in 30:

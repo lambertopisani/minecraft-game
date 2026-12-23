@@ -10,6 +10,8 @@ signal roster_changed
 signal emote_received(slot: int, emote: int)
 ## A visitor is near this animal and wants to pet it.
 signal pet_wanted(slot: int, animal: int)
+## A visitor wants to start a challenge for everybody, or to stop it (id "").
+signal challenge_wanted(id: String, anchor: Vector3i)
 ## Another PC knew players that this one did not.
 signal players_changed
 ## A new PC was paired with the code.
@@ -22,6 +24,7 @@ const SILENT_MS := 8000  # no word for this long = connection lost
 const CODE_MS := 120000  # a pairing code works for two minutes...
 const CODE_TRIES := 5  # ...or five wrong guesses
 const MESSAGES_PER_SECOND := 40.0  # building, undo and emotes, per guest
+const ROBOT_MS := 1500  # a robot nobody hears of any more has gone home
 const SPARE_CONNECTIONS := 4  # room to tell a sixth player "the island is full"
 
 var world: VoxelWorld
@@ -47,6 +50,10 @@ var last_places := {}
 var parked_ms := 120000
 ## Seat number (1 to 4) -> guest. See _seat_guest() for the fields.
 var guests := {}
+## Seat number -> [position, yaw, when] of the robots that are helping somebody.
+var robots := {}
+## The challenge everybody does together: [id, anchor], or [].
+var shared := []
 var pairing_code := ""
 var port := 0
 
@@ -58,6 +65,7 @@ var _code_misses := 0
 var _state_timer := 0.0
 var _nature_next := false  # animals are slower than players: every second time will do
 var _changes := PackedInt32Array()
+var _robots_sent := false
 
 
 func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore,
@@ -269,6 +277,8 @@ func _login(id: int, m: Array) -> void:
 	_send_roster()
 	if profiles:
 		_send(id, ["players", profiles.to_message()])
+	if not shared.is_empty():
+		_send(id, ["challenge", shared[0], shared[1]])
 
 
 ## A seat for this PC: the one it is parked in, the one it had last time, any
@@ -341,7 +351,7 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 	var proved: bool = _connections[id]["slot"] > 0 or _connections[id]["list_only"]
 	var limit := NetProtocol.MAX_PHOTO_MESSAGE if proved else NetProtocol.MAX_GUEST_MESSAGE
 	var m: Array = NetProtocol.decode(bytes) if bytes.size() <= limit else []
-	if m.is_empty() or (bytes.size() > NetProtocol.MAX_GUEST_MESSAGE and m[0] != "photo"):
+	if m.is_empty() or (bytes.size() > NetProtocol.MAX_GUEST_MESSAGE and not m[0] in ["photo", "players"]):
 		_drop(id)
 		return
 	var slot: int = _connections[id]["slot"]
@@ -384,11 +394,29 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		"remove":
 			if m.size() == 2 and m[1] is Vector3i and _in_reach(g, m[1]):
 				commands.apply(WorldCommands.remove(m[1]), slot)
+		"paint":
+			if m.size() == 3 and m[1] is Vector3i and m[2] is int \
+					and g["position"].distance_to(Vector3(m[1])) <= ChallengeRun.PAINT_REACH + 4.0:
+				commands.apply(WorldCommands.paint(m[1], m[2]), slot)
+		"canvas":
+			if m.size() == 4 and m[1] is Vector3i and m[2] is Vector2i and m[3] is bool:
+				if m[3]:
+					commands.put_canvas(m[1], m[2])
+				else:
+					commands.take_canvas(m[1], m[2])
 		"undo":
 			commands.undo(slot)
 		"pet":
 			if m.size() == 2 and m[1] is int:
 				pet_wanted.emit(slot, m[1])
+		"robot":
+			if m.size() == 3 and m[1] is Vector3 and m[2] is float and m[1].is_finite() and is_finite(m[2]):
+				show_robot(slot, m[1], m[2])
+			elif m.size() == 1:
+				robots.erase(slot)
+		"challenge":
+			if m.size() == 3 and m[1] is String and m[2] is Vector3i:
+				challenge_wanted.emit(m[1], m[2])
 		"players":
 			_on_players(m)
 			if profiles and not profiles.missing_photos().is_empty():
@@ -477,12 +505,49 @@ func _send_state() -> void:
 		_add_pose(s, slot, g["position"], g["yaw"], g["pitch"], g["flying"])
 	_send_all(["state", s], false)
 	_nature_next = not _nature_next
+	_send_robots()
 	if _nature_next and nature.is_valid():
 		_send_all(["nature"] + nature.call(), false)
 
 
 func _add_pose(s: PackedFloat32Array, slot: int, p: Vector3, yaw: float, pitch: float, flying: bool) -> void:
 	s.append_array(PackedFloat32Array([slot, p.x, p.y, p.z, yaw, pitch, 1.0 if flying else 0.0]))
+
+
+## The robot of the player in this seat is here.
+func show_robot(slot: int, at: Vector3, yaw: float) -> void:
+	robots[slot] = [at, yaw, Time.get_ticks_msec()]
+
+
+func robots_state() -> PackedFloat32Array:
+	var s := PackedFloat32Array()
+	for slot in robots.keys():
+		var r: Array = robots[slot]
+		if Time.get_ticks_msec() - r[2] > ROBOT_MS:
+			robots.erase(slot)
+			continue
+		s.append_array(PackedFloat32Array([slot, r[0].x, r[0].y, r[0].z, r[1]]))
+	return s
+
+
+func _send_robots() -> void:
+	var s := robots_state()
+	if s.is_empty() and not _robots_sent:
+		return
+	_send_all(["robots", s], s.is_empty())  # the last one, which removes them, must arrive
+	_robots_sent = not s.is_empty()
+
+
+## Starts a challenge for everybody. id "" stops it.
+func share_challenge(id: String, anchor := Vector3i.ZERO) -> void:
+	shared = [id, anchor] if id != "" else []
+	_send_all(["challenge", id, anchor])
+
+
+func finish_challenge() -> void:
+	if not shared.is_empty():
+		_send_all(["challenge_done", shared[0]])
+	shared = []
 
 
 ## Everybody sees the heart.

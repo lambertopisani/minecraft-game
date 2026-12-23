@@ -1,0 +1,18 @@
+{
+  "age": ["big"],
+  "order": 120,
+  "area": "programming",
+  "say": {
+    "en": "Build a staircase with the robot: one, two, three.",
+    "es": "Haz una escalera con el robot: uno, dos, tres."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R123"],
+    "facing": "right",
+    "cards": ["forward", "block", "loop"]
+  },
+  "solution": ["forward", "block", "forward", "block", "block", "forward", "loop"],
+  "loop": ["block"],
+  "times": 3
+}

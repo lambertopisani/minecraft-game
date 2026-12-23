@@ -6,9 +6,9 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 4, first part (animals, day and night).** Each child picks their own
+**Status: Milestone 4, second part (challenges and the robot).** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
-blocks, undoing mistakes, and petting the animals that live there. Islands are saved automatically. Up to five PCs on the home network can build on the same
+blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
 
 The full plan (technology choice, architecture, security, milestones) is in the
@@ -137,6 +137,33 @@ One day takes 16 minutes: 11 of day and 5 of night. At night the animals sleep, 
 are stars, a moon and fireflies. It stays bright enough to build, and nothing scary comes
 out. The island remembers the time of day, and everybody on it sees the same.
 
+### Challenges and the robot
+
+![Models to build](docs/images/challenges.png)
+
+The **star** button (or R) opens three pages. Challenges only come when a child asks for one.
+Nothing has a clock and nothing can go wrong. A finished one gives a star, which also goes to paired PCs.
+
+- **Pictures to paint:** 16 pictures and an empty canvas. The game puts up a white wall, and
+  the child clicks or drags to paint its squares.
+- **Models to build:** plane, submarine, control tower, runway, helicopter, rocket, boat, train,
+  truck, castle, bridge, robot and a cat house. See-through blocks show the layer to build now, like the steps of a building kit.
+- **Animals, numbers and robot puzzles:** counting, towers, bridges, pets, and picture cards that tell a robot where to go.
+  Only this page is different for a younger and an older child.
+
+**Too large for the screen?** The finished picture always stays in the corner, and the
+**eye** button (or G) moves the view back until everything fits, and turns around a model.
+
+**Colours** are free at first. The lock on "who is playing" has the choice for each player:
+*Free colours*, or *Follow the leader* to copy the colours that are shown.
+
+**Two players:** cards with two figures need a friend on the same island. One child builds
+the plane while the other paints it.
+
+**The robot** on the left also works on the island itself: it walks and puts down blocks as its cards say.
+
+To add a challenge, see [docs/challenges.md](docs/challenges.md).
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -150,6 +177,8 @@ out. The island remembers the time of day, and everybody on it sees the same.
 | Pet an animal | Point at it and click |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
 | Switch between nature blocks and colours | Click the tree or the paint, or 0 |
+| Challenges and robot | R, or the star button |
+| See all of a model or painting | G, or the eye button |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
 | Let go of the mouse | Esc |
 | Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
@@ -242,7 +271,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (66 tests: blocks, undo, terrain, meshing, aiming, saving,
+* **Unit tests** (98 tests: blocks, challenges, the robot, undo, terrain, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -252,7 +281,7 @@ There are four kinds of automated check.
   reloaded island is identical. From a terminal:
   `godot --headless --path game -- --smoke` and look for `SMOKE RESULT: PASS`.
 * **Menu test**: goes through every menu page with mouse clicks, up to a seventh
-  island. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
+  island, and does a painting, a model and a robot puzzle. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
   and look for `MENU RESULT: PASS`.
 * **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.
@@ -267,6 +296,7 @@ The hands-on checks for each milestone are in
 
 ```
 game/
+  challenges/ one small file for each challenge
   core/       pure game logic, no graphics: blocks, chunks, world, commands, terrain, aiming
   render/     block textures (painted in code), chunk meshes, world view
   player/     movement, collisions, controls

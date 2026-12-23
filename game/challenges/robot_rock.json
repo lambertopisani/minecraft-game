@@ -1,0 +1,16 @@
+{
+  "age": ["little"],
+  "order": 100,
+  "area": "programming",
+  "say": {
+    "en": "There is a rock in the way. Help the robot go around it!",
+    "es": "Hay una roca en el camino. ¡Ayuda al robot a rodearla!"
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R#F", "..."],
+    "facing": "down",
+    "cards": ["up", "down", "left", "right"]
+  },
+  "solution": ["down", "right", "right", "up"]
+}

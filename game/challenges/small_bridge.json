@@ -1,0 +1,13 @@
+{
+  "age": ["little"],
+  "order": 120,
+  "area": "engineering",
+  "say": {
+    "en": "Build a bridge over the water, four blocks long!",
+    "es": "¡Haz un puente sobre el agua, de cuatro bloques!"
+  },
+  "goal": {
+    "type": "bridge",
+    "length": 4
+  }
+}

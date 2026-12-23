@@ -166,12 +166,39 @@ def main():
         check(max(r["time"] for r in reports) - min(r["time"] for r in reports) < 0.002, "it is the same time of day everywhere")
         check(all(r["hearts"] == 1 for r in reports), "a visitor pets an animal and everybody sees the heart")
 
-        for c in [host, *guests]:
+        everybody, (ann, ben, cat, dad) = [host, *guests], guests
+        ben.order("robot", on=True)
+        cat.order("challenge", id="plane_together")
+        time.sleep(1.5)
+        reports = [c.ask("report") for c in everybody]
+        check([r["robots"] for r in reports] == [1, 1, 0, 1, 1], "the others see ben's robot")
+        check(sorted(map(str, (r["together"] for r in reports))) == [f"['plane_together', {n}, 5]" for n in range(5)],
+              "cat starts a challenge for all, and everybody gets their own part")
+        ben.order("robot", on=False)
+        time.sleep(0.5)  # a second order would replace the first before it is read
+        for c in everybody:
+            c.order("solve")
+        check(all(c.wait("solve", 30)["star"] for c in everybody), "some build, some paint, and everybody gets the star")
+        dad.order("challenge", id="two_circles")
+        time.sleep(1)
+        for c in everybody[:2]:
+            c.order("stand")
+        time.sleep(1.5)
+        reports = [c.ask("report") for c in everybody]
+        check(all("two_circles" in r["stars"] and not r["together"] for r in reports), "two players on the circles is enough")
+        ann.order("challenge", id="paint_heart")
+        time.sleep(1)
+        ann.order("solve")
+        check(ann.wait("solve", 30)["star"], "a visitor paints a picture on the wall")
+        reports = [c.ask("report") for c in everybody]
+        check(reports[0]["robots"] == 0, "ben's robot went home")
+        check(not any("paint_heart" in r["stars"] for r in reports if r is not reports[1]), "the star is only for who did it")
+
+        for c in everybody:
             c.order("build", on=True)
         time.sleep(8)
         print(f"        ann loses her Wi-Fi for {BLACKOUT_SECONDS} s", flush=True)
         wifi.off = True
-        ann = guests[0]
         ann.wait("waiting", 10)
         time.sleep(BLACKOUT_SECONDS - 5)
         wifi.off = False

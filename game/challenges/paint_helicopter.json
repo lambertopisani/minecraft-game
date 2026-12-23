@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 9,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the helicopter!",
+    "es": "¡Pinta el helicóptero!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue"
+    },
+    "picture": ["YYYYYYYYYY..", ".....O......", "...RRRRR...O", "..RBBRRRRRRR", "..RBBRRRRRRR", "..RRRRRRR..O", "...O...O....", "..OOOOOOOO.."]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "age": ["little", "big"],
+  "order": 17,
+  "area": "creativity",
+  "say": {
+    "en": "An empty canvas! Paint whatever you like.",
+    "es": "¡Un lienzo vacío! Pinta lo que quieras."
+  },
+  "goal": {
+    "type": "paint",
+    "canvas": [10, 8]
+  }
+}

@@ -24,12 +24,17 @@ const MAX_NAME := 12
 ## For a "little" player the game also says the names of blocks aloud. New
 ## players start as little; a grown-up can change it.
 const AGES: Array[String] = ["little", "big"]
+## In a model or a painting, a child picks the colours ("free"), or copies the
+## ones that are shown ("copy", follow the leader).
+const COLOURS: Array[String] = ["free", "copy"]
 const REMOVED_TO_KEEP := 20
+const MAX_STARS := 200
 
 var path: String
 ## [{"id", "name", "picture": a drawn face or PHOTO, "photo": its file name or "",
 ## "age": see AGES, "changed": seconds, "island": the island last played on this
-## PC}]. A photo stays available while a drawn face is in use.
+## PC, "stars": the challenges they have done, "colours": see COLOURS}]. A photo stays available while a
+## drawn face is in use.
 var players: Array[Dictionary] = []
 var current_id := ""
 ## Removed players: id -> when (seconds).
@@ -60,7 +65,9 @@ func _load() -> void:
 				kept["photo"] = one["photo"] if _is_photo_name(one.get("photo")) else ""
 				kept["picture"] = one["picture"] if _is_picture(one.get("picture"), kept["photo"]) else PICTURES[0]
 				kept["age"] = one["age"] if str(one.get("age")) in AGES else AGES[0]
+				kept["colours"] = one["colours"] if str(one.get("colours")) in COLOURS else COLOURS[0]
 				kept["changed"] = int(one.get("changed", 0))
+				kept["stars"] = _clean_stars(one.get("stars"))
 				players.append(kept)
 		current_id = str(data.get("current", ""))
 		if data.get("removed") is Dictionary:
@@ -132,6 +139,39 @@ func set_age(id: String, age: String) -> void:
 			save()
 
 
+func copies_colours(id: String) -> bool:
+	return player(id).get("colours", COLOURS[0]) == "copy"
+
+
+func set_colours(id: String, colours: String) -> void:
+	var p := player(id)
+	if not p.is_empty() and colours in COLOURS and p["colours"] != colours:
+		p["colours"] = colours
+		_mark_changed(p)
+		save()
+
+
+## Ids of the challenges this player has done, on any of the paired PCs.
+func stars_of(id: String) -> Array:
+	return player(id).get("stars", [])
+
+
+func add_star(id: String, challenge: String) -> void:
+	var p := player(id)
+	if not p.is_empty() and not p["stars"].has(challenge) and _clean_stars([challenge]) != []:
+		p["stars"].append(challenge)
+		save()
+
+
+static func _clean_stars(list) -> Array:
+	var out := []
+	for one in list if list is Array else []:
+		if one is String and one.length() <= 32 and one.is_valid_filename() and one != "" and not out.has(one) \
+				and out.size() < MAX_STARS:
+			out.append(one)
+	return out
+
+
 ## The island this player was last on, on this PC. Not sent to other PCs.
 func last_island(id: String) -> String:
 	for p in players:
@@ -186,7 +226,7 @@ func add(player_name: String, picture: String, photo := "") -> void:
 		return
 	var id := Crypto.new().generate_random_bytes(8).hex_encode()
 	players.append({"id": id, "name": n, "picture": picture, "photo": photo,
-		"age": AGES[0], "changed": int(Time.get_unix_time_from_system())})
+		"age": AGES[0], "colours": COLOURS[0], "stars": [], "changed": int(Time.get_unix_time_from_system())})
 	choose(id)
 
 
@@ -239,9 +279,9 @@ func taken_pictures(id: String) -> Array[String]:
 func to_message() -> Array:
 	var out := []
 	for p in players:
-		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"]])
+		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["stars"], p["colours"]])
 	for id in removed:
-		out.append([id, "", "", removed[id], "", ""])
+		out.append([id, "", "", removed[id], "", "", [], ""])
 	return out
 
 
@@ -249,31 +289,36 @@ func to_message() -> Array:
 func merge(list: Array) -> bool:
 	var news := false
 	for one in list:
-		if not (one is Array) or one.size() != 6 or not (one[0] is String) or not (one[1] is String) \
-				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String):
+		if not (one is Array) or one.size() != 8 or not (one[0] is String) or not (one[1] is String) \
+				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is Array) or not (one[7] is String):
 			continue
 		if one[0].length() != 16 or not one[0].is_valid_hex_number():
 			continue
 		if one[1] == "":
 			news = _merge_removed(one[0], one[3]) or news
 			continue
-		if clean_name(one[1]) == "" or not one[5] in AGES or one[3] <= removed.get(one[0], -1) \
+		if clean_name(one[1]) == "" or not one[5] in AGES or not one[7] in COLOURS or one[3] <= removed.get(one[0], -1) \
 				or (one[4] != "" and not _is_photo_name(one[4])) or not _is_picture(one[2], one[4]):
 			continue
 		var known := false
 		for p in players:
 			if p["id"] == one[0]:
 				known = true
+				for star in _clean_stars(one[6]):  # stars add up, whoever changed what
+					if not p["stars"].has(star) and p["stars"].size() < MAX_STARS:
+						p["stars"].append(star)
+						news = true
 				if one[3] > p["changed"]:
 					p["name"] = clean_name(one[1])
 					p["picture"] = one[2]
 					p["photo"] = one[4]
 					p["age"] = one[5]
+					p["colours"] = one[7]
 					p["changed"] = one[3]
 					news = true
 		if not known and can_add():
 			players.append({"id": one[0], "name": clean_name(one[1]), "picture": one[2],
-				"changed": one[3], "photo": one[4], "age": one[5]})
+				"changed": one[3], "photo": one[4], "age": one[5], "stars": _clean_stars(one[6]), "colours": one[7]})
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:

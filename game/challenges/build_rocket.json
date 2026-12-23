@@ -1,0 +1,30 @@
+{
+  "age": ["little", "big"],
+  "order": 6,
+  "area": "engineering",
+  "say": {
+    "en": "Build a rocket, layer by layer, all the way up to its red tip!",
+    "es": "¡Haz un cohete, capa por capa, hasta la punta roja!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "W": "white",
+      "R": "red",
+      "B": "blue",
+      "O": "orange"
+    },
+    "layers": [
+      [".....", ".....", "..O..", ".....", "....."],
+      ["..R..", ".RRR.", "RRRRR", ".RRR.", "..R.."],
+      ["..R..", ".WWW.", "RWWWR", ".WWW.", "..R.."],
+      [".....", ".WWW.", ".WWW.", ".WWW.", "....."],
+      [".....", ".WBW.", ".BWB.", ".WBW.", "....."],
+      [".....", ".WWW.", ".WWW.", ".WWW.", "....."],
+      [".....", ".WWW.", ".WWW.", ".WWW.", "....."],
+      [".....", ".RRR.", ".RRR.", ".RRR.", "....."],
+      [".....", ".....", "..R..", ".....", "....."],
+      [".....", ".....", "..R..", ".....", "....."]
+    ]
+  }
+}

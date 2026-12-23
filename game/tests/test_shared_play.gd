@@ -377,7 +377,11 @@ func test_grown_up_pin() -> void:
 	for i in PairingStore.PIN_TRIES:
 		assert_false(again.check_pin("0000"))
 	assert_false(again.check_pin("4821"), "rests after too many wrong tries")
-	assert_false(FileAccess.get_file_as_string(root + "host/together.json").contains("4821"))
+	# Value by value: the scrambled PIN is random letters and digits, which may contain 4821 by chance.
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root + "host/together.json"))
+	assert_true(saved.has("pin_hash"))
+	for key in saved:
+		assert_ne(str(saved[key]), "4821", key + " is not the PIN itself")
 	_finish()
 
 

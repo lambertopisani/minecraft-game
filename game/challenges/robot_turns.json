@@ -1,0 +1,16 @@
+{
+  "age": ["big"],
+  "order": 10,
+  "area": "programming",
+  "say": {
+    "en": "This robot moves forward and turns. Take it to the flower.",
+    "es": "Este robot avanza y gira. Llévalo a la flor."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["..F", ".#.", "R.."],
+    "facing": "up",
+    "cards": ["forward", "turn_left", "turn_right"]
+  },
+  "solution": ["forward", "forward", "turn_right", "forward", "forward"]
+}

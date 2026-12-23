@@ -6,9 +6,10 @@ func test_every_text_is_translated() -> void:
 	var before := Words.language
 	var used := {}
 	var literal := RegEx.create_from_string('Words\\.t\\("((?:[^"\\\\]|\\\\.)*)"\\)')
-	var spoken := RegEx.create_from_string('(?:_ask|voice\\.say)\\("([^"]+)"\\)')
+	var spoken := RegEx.create_from_string('(?:_ask|voice\\.say|prompt\\.emit)\\("([^"]+)"\\)')
 	var said := {}
-	for file in ["res://main.gd", "res://ui/hud.gd", "res://ui/island_pages.gd", "res://ui/together_panel.gd"]:
+	for file in ["res://main.gd", "res://ui/hud.gd", "res://ui/island_pages.gd", "res://ui/together_panel.gd",
+			"res://ui/challenge_pages.gd", "res://ui/robot_panel.gd", "res://ui/challenge_tracker.gd"]:
 		for m in literal.search_all(FileAccess.get_file_as_string(file)):
 			used[m.get_string(1).c_unescape()] = true
 		for m in spoken.search_all(FileAccess.get_file_as_string(file)):
@@ -21,6 +22,8 @@ func test_every_text_is_translated() -> void:
 	for kind in Animals.KINDS.size():
 		said[Animals.display_name(kind)] = true
 		used[Animals.display_name(kind)] = true
+	for id in Challenges.all():
+		said[Challenges.get_one(id)["say"]["en"]] = true
 	for language in Words.NAMES:
 		Words.language = language
 		for text in said:

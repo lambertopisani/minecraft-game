@@ -1,0 +1,15 @@
+{
+  "age": ["little"],
+  "order": 10,
+  "area": "maths",
+  "say": {
+    "en": "Put down three red blocks!",
+    "es": "¡Pon tres bloques rojos!"
+  },
+  "goal": {
+    "type": "place",
+    "blocks": {
+      "red": 3
+    }
+  }
+}

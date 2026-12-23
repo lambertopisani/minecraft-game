@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 9,
+  "area": "engineering",
+  "say": {
+    "en": "Build a truck, layer by layer. Start with the wheels.",
+    "es": "Haz un camión, capa por capa. Empieza por las ruedas."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "W": "white",
+      "B": "blue",
+      "Y": "yellow",
+      "O": "orange",
+      "G": "green"
+    },
+    "layers": [
+      [".S...S..S.", "..........", "..........", ".S...S..S."],
+      ["OOOSSSSSSS", "OOOSSSSSSS", "OOOSSSSSSS", "OOOSSSSSSS"],
+      ["YOO.GGGGGG", "O.O.G....G", "O.O.G....G", "YOO.GGGGGG"],
+      ["BBO.GGGGGG", "BOO.G....G", "BOO.G....G", "BBO.GGGGGG"],
+      ["....WWWWWW", "....WWWWWW", "....WWWWWW", "....WWWWWW"]
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "age": ["little"],
+  "order": 60,
+  "area": "maths",
+  "say": {
+    "en": "Two yellow blocks and two blue blocks!",
+    "es": "¡Dos bloques amarillos y dos bloques azules!"
+  },
+  "goal": {
+    "type": "place",
+    "blocks": {
+      "yellow": 2,
+      "blue": 2
+    }
+  }
+}

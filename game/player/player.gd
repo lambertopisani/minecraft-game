@@ -14,6 +14,8 @@ extends Node3D
 signal place_requested(pos: Vector3i)
 signal remove_requested(pos: Vector3i)
 signal pet_requested(animal: int)
+## Give the block at pos the chosen colour, or make it white again.
+signal paint_requested(pos: Vector3i, white: bool)
 
 const WIDTH := 0.6
 const HEIGHT := 1.7
@@ -26,6 +28,7 @@ const SWIM_SPEED := 3.0
 const REACH := 6.0
 const MOUSE_SENSITIVITY := 0.0025
 const KEY_TURN_SPEED := 2.2  # radians per second with the arrow keys
+const NOWHERE := Vector3i(-1, -1, -1)
 const REPEAT_DELAY := 0.25  # holding the mouse button keeps building
 
 var world: VoxelWorld
@@ -41,8 +44,13 @@ var target := {}  # what VoxelRay hit this frame
 var animal := -1
 ## Finds it: (eye, direction, reach) -> number of the animal or -1.
 var find_animal: Callable
+## The place to fill in or to paint that the player looks at, or {}. See ChallengeRun.aim().
+var fill := {}
+## Finds it: (eye, direction) -> such a place.
+var find_fill: Callable
 var camera: Camera3D
 var _repeat_timer := 0.0
+var _painted := NOWHERE  # painted last while the button is down
 var _pressed := false  # the button was already down
 ## Set when a click only grabbed the mouse, so it does not also build.
 var wait_for_release := false
@@ -250,6 +258,11 @@ func _update_target() -> void:
 		var hit = AABB(Vector3(target["pos"]), Vector3.ONE).intersects_ray(eye_position(), look_direction())
 		if hit != null:
 			reach = eye_position().distance_to(hit)
+	fill = find_fill.call(eye_position(), look_direction()) if find_fill.is_valid() else {}
+	if not fill.is_empty():
+		var before := VoxelRay.cast(world, eye_position(), look_direction(), fill["distance"])
+		if not before.is_empty() and before["pos"] != fill["pos"]:
+			fill = {}  # something is in front of it
 	animal = find_animal.call(eye_position(), look_direction(), reach) if find_animal.is_valid() else -1
 
 
@@ -260,6 +273,7 @@ func _building(delta: float) -> void:
 	if not place and not remove:
 		_repeat_timer = 0.0
 		_pressed = false
+		_painted = NOWHERE
 		wait_for_release = false
 		return
 	if wait_for_release:
@@ -274,6 +288,17 @@ func _building(delta: float) -> void:
 		pet_requested.emit(animal)
 		return
 	_pressed = true
+	# Painting goes on while the button is held, like with a brush.
+	if not fill.is_empty() and fill["paint"]:
+		if fill["pos"] != _painted:
+			_painted = fill["pos"]
+			paint_requested.emit(fill["pos"], remove)
+		return
+	if place and not fill.is_empty():
+		if _repeat_timer <= 0.0:
+			_repeat_timer = REPEAT_DELAY
+			place_requested.emit(fill["pos"])
+		return
 	if _repeat_timer > 0.0 or target.is_empty():
 		return
 	_repeat_timer = REPEAT_DELAY

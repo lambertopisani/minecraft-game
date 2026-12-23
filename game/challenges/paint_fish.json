@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 2,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the fish! The water is blue.",
+    "es": "¡Pinta el pez! El agua es azul."
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue",
+      "P": "purple"
+    },
+    "picture": ["BBBBBBBBBB", "BBBOOOBBOB", "BBOYOYOOOB", "BOPOOYOOBB", "BOOOYOYOOB", "BBOOOOBBOB", "BBBBBBBBBB"]
+  }
+}

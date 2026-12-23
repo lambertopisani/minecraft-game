@@ -1,0 +1,28 @@
+{
+  "age": ["little", "big"],
+  "order": 7,
+  "area": "engineering",
+  "say": {
+    "en": "Build a boat, layer by layer. The chimney goes on top.",
+    "es": "Haz un barco, capa por capa. La chimenea va arriba."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "W": "white",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow",
+      "P": "planks"
+    },
+    "layers": [
+      ["...........", ".RRRRRRRR..", ".RRRRRRRR..", ".RRRRRRRR..", "..........."],
+      [".RRRRRRRR..", "RPPPPPPPPR.", "RPPPPPPPPRW", "RPPPPPPPPR.", ".RRRRRRRR.."],
+      ["...........", "..YYY......", "..YYY......", "..YYY......", "..........."],
+      ["...........", "..YBY......", "..YYB......", "..YBY......", "..........."],
+      ["...........", "..WWW......", "..WWW......", "..WWW......", "..........."],
+      ["...........", "...........", "...R.......", "...........", "..........."],
+      ["...........", "...........", "...R.......", "...........", "..........."]
+    ]
+  }
+}

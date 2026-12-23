@@ -1,0 +1,16 @@
+{
+  "age": ["big"],
+  "order": 20,
+  "area": "maths",
+  "say": {
+    "en": "Five yellow blocks and four blue blocks. How many are there in all?",
+    "es": "Cinco bloques amarillos y cuatro azules. ¿Cuántos hay en total?"
+  },
+  "goal": {
+    "type": "place",
+    "blocks": {
+      "yellow": 5,
+      "blue": 4
+    }
+  }
+}

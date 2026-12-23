@@ -1,0 +1,13 @@
+{
+  "age": ["big"],
+  "order": 60,
+  "area": "maths",
+  "say": {
+    "en": "Put a fence around a garden four blocks wide and five blocks long.",
+    "es": "Pon una cerca a un jardín de cuatro bloques de ancho y cinco de largo."
+  },
+  "goal": {
+    "type": "fence",
+    "inside": [4, 5]
+  }
+}

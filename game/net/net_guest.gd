@@ -20,6 +20,11 @@ signal emote_received(slot: int, emote: int)
 ## The time of day and the animals, a few times a second.
 signal nature_received(time: float, animals: PackedFloat32Array)
 signal petted(animal: int)
+## Five numbers per robot: seat, x, y, z, yaw.
+signal robots_received(state: PackedFloat32Array)
+## Everybody does this challenge now. id "" means it was stopped.
+signal challenge_received(id: String, anchor: Vector3i)
+signal challenge_done(id: String)
 
 enum { IDLE, CONNECTING, PLAYING, WAITING }
 
@@ -154,12 +159,34 @@ func request_remove(pos: Vector3i) -> void:
 	_send(["remove", pos])
 
 
+func request_paint(pos: Vector3i, block: int) -> void:
+	_send(["paint", pos, block])
+
+
+## Puts up a white wall to paint on, or takes it away.
+func request_canvas(corner: Vector3i, size: Vector2i, up: bool) -> void:
+	_send(["canvas", corner, size, up])
+
+
 func request_undo() -> void:
 	_send(["undo"])
 
 
 func request_pet(animal: int) -> void:
 	_send(["pet", animal])
+
+
+## Where this player's robot is, a few times a second.
+func send_robot(at: Vector3, yaw: float) -> void:
+	_send(["robot", at, yaw])
+
+
+func hide_robot() -> void:
+	_send(["robot"])
+
+
+func request_challenge(id: String, anchor: Vector3i) -> void:
+	_send(["challenge", id, anchor])
 
 
 func request_emote(emote: int) -> void:
@@ -268,6 +295,15 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"petted":
 			if m.size() == 2 and m[1] is int:
 				petted.emit(m[1])
+		"robots":
+			if state == PLAYING and m.size() == 2 and m[1] is PackedFloat32Array:
+				robots_received.emit(m[1])
+		"challenge":
+			if state == PLAYING and m.size() == 3 and m[1] is String and m[2] is Vector3i:
+				challenge_received.emit(m[1], m[2])
+		"challenge_done":
+			if state == PLAYING and m.size() == 2 and m[1] is String:
+				challenge_done.emit(m[1])
 		"roster":
 			if m.size() == 3 and m[1] is Dictionary and m[2] is Dictionary:
 				roster = {}

@@ -1,0 +1,13 @@
+{
+  "age": ["little"],
+  "order": 30,
+  "area": "science",
+  "say": {
+    "en": "Pet three different animals!",
+    "es": "¡Acaricia a tres animales distintos!"
+  },
+  "goal": {
+    "type": "pet",
+    "kinds": 3
+  }
+}

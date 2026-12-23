@@ -124,3 +124,23 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Together.** Two PCs see the same animal in the same place. A visitor pets it and it follows the visitor.
 - [ ] **Saving.** Close the game and open the island again: a moved animal is where it was left.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30, by day and by night.
+
+## Milestone 4, second part: challenges and the robot
+
+Automated (run on every push):
+
+- [ ] Unit tests read every challenge file, finish every model and painting, and solve every robot puzzle.
+- [ ] Menu test: starts a model, sees all of it, paints, keeps a painting and solves a robot puzzle.
+- [ ] Play-together test: five players share the plane (some build, some paint), two stand on the
+      circles, a visitor paints a picture, and others see a visitor's robot.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **Painting.** The 5 year old opens the star, picks a picture and paints it without help.
+- [ ] **Model.** The 7 year old builds the plane layer by layer, and finds the eye button.
+- [ ] **Anything for anyone.** Each child opens one painting and one model.
+- [ ] **Large models.** With the castle, the eye button shows all of it.
+- [ ] **Colours.** With *Follow the leader* on, a wrong colour does not count and can be painted over.
+- [ ] **Together.** On two PCs, one builds the plane and the other paints it. Both get the star.
+- [ ] **Robot.** Each child solves one puzzle. Then the robot puts blocks on the island.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 with a painting and with the castle.

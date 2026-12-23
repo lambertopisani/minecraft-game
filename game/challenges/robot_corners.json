@@ -1,0 +1,19 @@
+{
+  "age": ["big"],
+  "order": 110,
+  "area": "programming",
+  "say": {
+    "en": "With the wall card, the robot turns when something is in the way.",
+    "es": "Con la tarjeta del muro, el robot gira cuando algo le cierra el paso."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R...", "###.", "F..."],
+    "facing": "right",
+    "cards": ["forward", "wall_turn", "loop"],
+    "slots": 2
+  },
+  "solution": ["loop"],
+  "loop": ["wall_turn", "forward"],
+  "times": 8
+}

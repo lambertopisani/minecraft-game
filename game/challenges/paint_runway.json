@@ -1,0 +1,20 @@
+{
+  "age": ["little", "big"],
+  "order": 8,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the airport! A plane is landing on the runway.",
+    "es": "¡Pinta el aeropuerto! Un avión aterriza en la pista."
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "Y": "yellow",
+      "G": "green",
+      "B": "blue",
+      "P": "purple"
+    },
+    "picture": ["BBBYYBBBBBBB", "BBBBBBBRRBBB", "BBBBRRRRRRRB", "BBBBBBBRRBBB", "GGGGGGGGGGGG", "PPPPPPPPPPPP", "YPYYPYYPYYPY", "PPPPPPPPPPPP", "GGGGGGGGGGGG"]
+  }
+}
