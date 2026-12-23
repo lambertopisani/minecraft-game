@@ -19,12 +19,15 @@ signal device_paired
 
 const STATE_SECONDS := 1.0 / 15.0
 const LOGIN_MS := 8000  # time to say who you are
+const BYE_MS := 400  # how long closing waits for visitors to go home
 const LIST_MS := 20000  # time to compare lists of players and copy photos
 const SILENT_MS := 8000  # no word for this long = connection lost
 const CODE_MS := 120000  # a pairing code works for two minutes...
 const CODE_TRIES := 5  # ...or five wrong guesses
 const MESSAGES_PER_SECOND := 40.0  # building, undo and emotes, per guest
 const ROBOT_MS := 1500  # a robot nobody hears of any more has gone home
+## What a visitor cannot do while the island is paused.
+const CHANGES: Array[String] = ["place", "remove", "paint", "canvas", "undo", "pet", "robot", "challenge"]
 const SPARE_CONNECTIONS := 4  # room to tell a sixth player "the island is full"
 
 var world: VoxelWorld
@@ -66,6 +69,7 @@ var _state_timer := 0.0
 var _nature_next := false  # animals are slower than players: every second time will do
 var _changes := PackedInt32Array()
 var _robots_sent := false
+var _stop := [-1, false]  # see tell_stop()
 
 
 func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore,
@@ -79,6 +83,8 @@ func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore
 	# ones can be reachable from outside.
 	_peer.set_bind_ip("0.0.0.0")
 	var err := _peer.create_server(port, NetProtocol.MAX_GUESTS + SPARE_CONNECTIONS)
+	if err == OK:
+		err = NetProtocol.encrypt_host(_peer, store)
 	if err != OK:
 		_peer = null
 		return err
@@ -98,8 +104,10 @@ func stop() -> void:
 	if _peer == null:
 		return
 	_flush_changes()
-	NetProtocol.say_bye(_peer, _connections.keys())
+	var peer := _peer
 	_peer = null
+	peer.peer_disconnected.disconnect(_on_disconnected)
+	NetProtocol.say_bye(peer, _connections.keys(), BYE_MS)
 	if _find:
 		_find.close()
 		_find = null
@@ -153,11 +161,29 @@ func online_count() -> int:
 
 ## Starts a two-minute pairing window and returns the six-digit code.
 func open_pairing() -> String:
-	var random := Crypto.new().generate_random_bytes(8).decode_u64(0) & 0x7FFFFFFFFFFFFFFF
-	pairing_code = "%06d" % (random % 1000000)
+	pairing_code = NetProtocol.new_code()
 	_code_until = Time.get_ticks_msec() + CODE_MS
 	_code_misses = 0
 	return pairing_code
+
+
+## This PC may not visit any more. If it is here now, it goes home.
+func turn_away(device: String) -> void:
+	for slot in guests.keys():
+		if guests[slot]["device"] == device:
+			var id: int = guests[slot]["id"]
+			if guests[slot]["online"] and _connections.has(id):
+				_connections[id]["slot"] = 0
+				_connections[id]["since"] = Time.get_ticks_msec()
+				_refuse(id, "not_paired")
+			_remove_guest(slot)
+
+
+## Tells every visitor that play stops in this many seconds, or (frozen) has
+## stopped. -1 means: go on playing.
+func tell_stop(seconds: int, frozen: bool) -> void:
+	_stop = [seconds, frozen]
+	_send_all(["stop", seconds, frozen])
 
 
 func close_pairing() -> void:
@@ -178,7 +204,7 @@ func _on_connected(id: int) -> void:
 	NetProtocol.never_hold_back(link)
 	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
 	_connections[id] = {"since": Time.get_ticks_msec(), "nonce": nonce, "slot": 0, "refused": false, "list_only": false}
-	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce])
+	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce, store.tls_certificate])
 
 
 func _on_disconnected(id: int) -> void:
@@ -234,7 +260,7 @@ func _login(id: int, m: Array) -> void:
 	if device.length() != 32 or not device.is_valid_hex_number() or m[4].size() != NetProtocol.NONCE_BYTES:
 		_drop(id)
 		return
-	var nonces: PackedByteArray = _connections[id]["nonce"] + m[4]
+	var nonces: PackedByteArray = _connections[id]["nonce"] + m[4] + NetProtocol.fingerprint(store.tls_certificate)
 	var key := PackedByteArray()
 	var by_code: bool = m[3] == "code"
 	if by_code:
@@ -277,6 +303,8 @@ func _login(id: int, m: Array) -> void:
 	_send_roster()
 	if profiles:
 		_send(id, ["players", profiles.to_message()])
+	if _stop[0] >= 0:
+		_send(id, ["stop", _stop[0], _stop[1]])
 	if not shared.is_empty():
 		_send(id, ["challenge", shared[0], shared[1]])
 
@@ -387,6 +415,8 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 	if g["budget"] < 1.0:
 		return
 	g["budget"] -= 1.0
+	if _stop[1] and m[0] in CHANGES:
+		return  # a grown-up paused the island
 	match m[0]:
 		"place":
 			if m.size() == 3 and m[1] is Vector3i and m[2] is int and _in_reach(g, m[1]):
@@ -428,6 +458,7 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		"name":
 			if m.size() == 2 and m[1] is String:
 				g["name"] = ProfileService.clean_name(m[1])
+				store.saw(g["device"], g["name"])
 				_send_roster()
 		"emote":
 			if m.size() == 2 and m[1] is int and m[1] >= 0 and m[1] < NetProtocol.EMOTES.size():
@@ -615,17 +646,5 @@ func send_emote(emote: int, slot := 0) -> void:
 # ---------- answering "is anybody hosting?" ----------
 
 func _answer_searches() -> void:
-	if _find == null:
-		return
-	for i in 20:  # never let a flood of questions slow the game down
-		if _find.get_available_packet_count() == 0:
-			return
-		var bytes := _find.get_packet()
-		var address := _find.get_packet_ip()
-		if bytes.size() > 64 or not NetProtocol.is_home_address(address):
-			continue
-		var m := NetProtocol.decode(bytes)
-		if m.size() == 3 and m[0] == NetProtocol.FIND_MAGIC and m[1] is String and m[1] == "ask":
-			_find.set_dest_address(address, _find.get_packet_port())
-			_find.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "here", NetProtocol.VERSION,
-				store.device_id, port, 1 + online_count()]))
+	if _find:
+		NetProtocol.answer_searches(_find, store.device_id, port, 1 + online_count())

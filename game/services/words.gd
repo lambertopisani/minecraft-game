@@ -75,8 +75,8 @@ const SPANISH := {
 		"Vincular\nPC",
 	"Link this PC with another one":
 		"Vincular este PC con otro",
-	"1.  On the other PC, open an island and press P. Click the lock and type the PIN.\n2.  Click the badge of that PC here, then type the code it shows.":
-		"1.  En el otro PC, abre una isla y pulsa P. Haz clic en el candado y escribe el PIN.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
+	"1.  On the other PC, open an island and press P. Click the lock, then Let another PC visit.\n2.  Click the badge of that PC here, then type the code it shows.":
+		"1.  En el otro PC, abre una isla y pulsa P. Haz clic en el candado y en Dejar que otro PC visite.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
 	"No badge? Type the address that the other PC shows under its code:":
 		"¿No sale el dibujo? Escribe la dirección que el otro PC muestra bajo su código:",
 	"~ flying ~":
@@ -193,6 +193,145 @@ const SPANISH := {
 		"Sirve para un PC, durante %d segundos más",
 	"This code has ended. Click New code.":
 		"Este código ya no sirve. Haz clic en Código nuevo.",
+	# Pages for managing PCs
+	"Let another PC visit":
+		"Dejar que otro PC visite",
+	"Shows a code for a PC that wants to play on this island.":
+		"Muestra un código para un PC que quiere jugar en esta isla.",
+	"Manage another PC":
+		"Manejar otro PC",
+	"Pause play, copy islands and more, on a child's PC.":
+		"Pausar el juego, copiar islas y más, en el PC de un niño.",
+	"Let a parent's PC manage this one":
+		"Dejar que el PC de los padres maneje este",
+	"Shows a code. Do this once, on the child's PC.":
+		"Muestra un código. Se hace una sola vez, en el PC del niño.",
+	"This PC":
+		"Este PC",
+	"Remove linked PCs and bring back deleted islands.":
+		"Quitar PC vinculados y recuperar islas borradas.",
+	"Open an island on this PC first.":
+		"Abre antes una isla en este PC.",
+	"1.  On the parent's PC, click Grown-ups, then Manage another PC, then this badge.\n2.  Type this code there:":
+		"1.  En el PC de los padres, haz clic en Adultos, luego en Manejar otro PC y luego en este dibujo.\n2.  Escribe allí este código:",
+	"That PC can then pause play, copy islands, bring back deleted ones, and link or remove PCs. Each time it asks for the PIN of this PC.":
+		"Ese PC podrá pausar el juego, copiar islas, recuperar las borradas y vincular o quitar PC. Cada vez pide el PIN de este PC.",
+	"No badge there? Type this PC's address: %s":
+		"¿No sale el dibujo allí? Escribe la dirección de este PC: %s",
+	"Linked! That PC can now manage this one.":
+		"¡Vinculado! Ese PC ya puede manejar este.",
+	"Which PC do you want to manage?":
+		"¿Qué PC quieres manejar?",
+	"New":
+		"Nuevo",
+	"Ready":
+		"Listo",
+	"Not found":
+		"No aparece",
+	"The game must be running there. The first time, open this on the child's PC: Grown-ups, then Let a parent's PC manage this one.":
+		"El juego debe estar abierto allí. La primera vez, abre esto en el PC del niño: Adultos, y luego Dejar que el PC de los padres maneje este.",
+	"Linked! You can manage that PC from here now.":
+		"¡Vinculado! Ya puedes manejar ese PC desde aquí.",
+	"The game on that PC has closed.":
+		"El juego de ese PC se cerró.",
+	"The connection to that PC was lost.":
+		"Se perdió la conexión con ese PC.",
+	"Could not reach that PC. Is the game running there?":
+		"No se pudo conectar con ese PC. ¿Está abierto el juego allí?",
+	"You are managing this PC":
+		"Estás manejando este PC",
+	"Linked PCs":
+		"PC vinculados",
+	"Deleted islands":
+		"Islas borradas",
+	"Copy an island":
+		"Copiar una isla",
+	"Stop play":
+		"Parar el juego",
+	"Your PC":
+		"Tu PC",
+	"A parent's PC":
+		"PC de los padres",
+	"%s played there last":
+		"Allí jugó %s",
+	"No other PC is linked with this one yet.":
+		"Todavía no hay ningún PC vinculado con este.",
+	"On the new PC, press P, click the badge of this page and type this code:":
+		"En el PC nuevo, pulsa P, haz clic en el dibujo de esta página y escribe este código:",
+	"Let a new PC join":
+		"Dejar entrar un PC nuevo",
+	"Shows a code here. Type it on the new PC.":
+		"Muestra aquí un código. Escríbelo en el PC nuevo.",
+	"First, somebody has to open an island there.":
+		"Antes, alguien tiene que abrir una isla allí.",
+	"The recycle bin is empty.":
+		"La papelera está vacía.",
+	"Click an island to bring it back.":
+		"Haz clic en una isla para recuperarla.",
+	"%d days left":
+		"Quedan %d días",
+	"There are already six islands. Which one goes to the recycle bin instead?":
+		"Ya hay seis islas. ¿Cuál va a la papelera en su lugar?",
+	"Open now":
+		"Abierta ahora",
+	"There are no islands on that PC yet.":
+		"Todavía no hay islas en ese PC.",
+	"Click an island to save a copy on this PC. The island stays where it is.":
+		"Haz clic en una isla para guardar una copia en este PC. La isla se queda donde está.",
+	"Saved: %s":
+		"Guardada: %s",
+	"Show the file":
+		"Ver el archivo",
+	"Pause in 2 minutes":
+		"Pausar en 2 minutos",
+	"The island is saved and sleeps until you wake it up, here or with the PIN on that PC.":
+		"La isla se guarda y duerme hasta que la despiertes, aquí o con el PIN en ese PC.",
+	"End in 2 minutes":
+		"Terminar en 2 minutos",
+	"The island is saved and the game closes. Children can start it again; to prevent that, use Pause.":
+		"La isla se guarda y el juego se cierra. Los niños pueden abrirlo otra vez; para evitarlo, usa Pausar.",
+	"Go on playing":
+		"Seguir jugando",
+	"The children can play again at once.":
+		"Los niños pueden jugar otra vez enseguida.",
+	"Close the game":
+		"Cerrar el juego",
+	"It stays paused when somebody starts it again.":
+		"Sigue en pausa cuando alguien lo abra otra vez.",
+	"Play is paused on that PC.":
+		"El juego está en pausa en ese PC.",
+	"Play pauses in %s. The children see a clock.":
+		"El juego se pausa en %s. Los niños ven un reloj.",
+	"The game closes in %s. The children see a clock.":
+		"El juego se cierra en %s. Los niños ven un reloj.",
+	"Dinner time? The children see a clock for 2 minutes and can finish.":
+		"¿Hora de cenar? Los niños ven un reloj 2 minutos y pueden terminar.",
+	"Remove the PC with this badge?":
+		"¿Quitar el PC de este dibujo?",
+	"It cannot visit or manage any more, until a grown-up links it again with a new code.":
+		"Ya no podrá visitar ni manejar, hasta que un adulto lo vincule otra vez con un código nuevo.",
+	"Type the PIN of the PC you are managing":
+		"Escribe el PIN del PC que estás manejando",
+	"Copying...":
+		"Copiando...",
+	"Somebody is playing on that island now.":
+		"Alguien está jugando ahora en esa isla.",
+	"That did not work. Nothing was changed.":
+		"No funcionó. No se cambió nada.",
+	"The island is back.":
+		"La isla ha vuelto.",
+	"That PC is removed.":
+		"Ese PC ya no está vinculado.",
+	"The children can play again.":
+		"Los niños pueden jugar otra vez.",
+	"The copy did not arrive in one piece. Try again.":
+		"La copia no llegó entera. Prueba otra vez.",
+	"The copy is saved on this PC.":
+		"La copia está guardada en este PC.",
+	"Two more minutes, then it is time to stop.":
+		"Dos minutos más y paramos.",
+	"Time to stop! Your island is saved.":
+		"¡Hora de parar! Tu isla está guardada.",
 	# The animals
 	"Sheep": "La oveja",
 	"Cow": "La vaca",

@@ -2,8 +2,8 @@ class_name TogetherPanel
 extends CanvasLayer
 ## The "play together" window, opened with the P key or the friends button, and
 ## the "who is playing" window, opened by clicking your own figure. The pages for
-## choosing an island are in island_pages.gd, and the one with the challenges in
-## challenge_pages.gd; they use the same window.
+## choosing an island are in island_pages.gd, the one with the challenges in
+## challenge_pages.gd, and those for managing PCs in parent_pages.gd; they use the same window.
 ##
 ## Children only need pictures: the door opens or closes their own island, and
 ## every other open island is a big coloured badge to click. Words appear only
@@ -85,6 +85,7 @@ const PAGE := Vector2(1040, 560)
 var profiles: ProfileService
 var islands := IslandPages.new(self)
 var challenges := ChallengePages.new(self)
+var parents := ParentPages.new(self)
 
 var _shade: ColorRect
 var _page: Panel
@@ -366,6 +367,9 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 	_ask("Who is playing?")
 	_add_language_button(show_players.bind(players, current, can_add))
 	_add_link_button(Vector2(PAGE.x - 138, PAGE.y - 198))
+	var grown_ups := _text_button(Words.t("Grown-ups"), Vector2(116, 80), func(): grown_ups_pressed.emit())
+	grown_ups.position = Vector2(PAGE.x - 138, PAGE.y - 292)
+	_page.add_child(grown_ups)
 	var grid := _picture_grid()
 	for p in players:
 		var id: String = p["id"]
@@ -687,7 +691,7 @@ func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) ->
 ## For grown-ups on a new PC: pick the other PC. Its players then come over.
 func show_link() -> void:
 	_new_page("link", Words.t("Link this PC with another one"))
-	_text(Words.t("1.  On the other PC, open an island and press P. Click the lock and type the PIN.\n2.  Click the badge of that PC here, then type the code it shows."), 22,
+	_text(Words.t("1.  On the other PC, open an island and press P. Click the lock, then Let another PC visit.\n2.  Click the badge of that PC here, then type the code it shows."), 22,
 		Vector2(50, 112), Vector2(940, 80), HORIZONTAL_ALIGNMENT_LEFT)
 	_islands_box = HFlowContainer.new()
 	_islands_box.position = Vector2(50, 206)

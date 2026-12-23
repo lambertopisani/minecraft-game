@@ -9,7 +9,8 @@ func test_every_text_is_translated() -> void:
 	var spoken := RegEx.create_from_string('(?:_ask|voice\\.say|prompt\\.emit)\\("([^"]+)"\\)')
 	var said := {}
 	for file in ["res://main.gd", "res://ui/hud.gd", "res://ui/island_pages.gd", "res://ui/together_panel.gd",
-			"res://ui/challenge_pages.gd", "res://ui/robot_panel.gd", "res://ui/challenge_tracker.gd"]:
+			"res://ui/challenge_pages.gd", "res://ui/robot_panel.gd", "res://ui/challenge_tracker.gd",
+			"res://ui/parent_pages.gd", "res://services/parent_desk.gd"]:
 		for m in literal.search_all(FileAccess.get_file_as_string(file)):
 			used[m.get_string(1).c_unescape()] = true
 		for m in spoken.search_all(FileAccess.get_file_as_string(file)):
