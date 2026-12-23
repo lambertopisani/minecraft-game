@@ -54,8 +54,10 @@ func _process(delta: float) -> bool:
 		if order["do"] == "quit":
 			if main.home_open:
 				main.save_now()
-			quit()
-			return true
+			main.voice.stop()
+			create_timer(0.2).timeout.connect(quit)  # the sound system lets go of the recording first
+			main = null
+			return false
 		_obey(order)
 	return false
 
