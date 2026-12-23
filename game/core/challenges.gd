@@ -191,9 +191,9 @@ static func _paint_problem(g: Dictionary) -> String:
 	return ""
 
 
-## The coloured blocks, which are the second group of the picture bar.
+## The coloured blocks, which are a group of the picture bar.
 static func is_paint(id: int) -> bool:
-	return Blocks.PALETTE.find(id) >= Blocks.GROUPS[1]
+	return Blocks.group_of(Blocks.PALETTE.find(id)) == Blocks.COLOURS
 
 
 static func _robot_problem(g: Dictionary) -> String:

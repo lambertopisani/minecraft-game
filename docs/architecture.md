@@ -95,6 +95,28 @@ code. Encryption (DTLS) is planned for Milestone 5.
 | Saving | `animals` and `time` in `world.json` | Old islands without them get animals the first time they are opened. |
 | A new kind | One entry in `core/animals.gd`, one in `LOOKS` in `render/animal_view.gd`, its Spanish name and a recording | Tests find what is missing. |
 
+## Landscapes and weather
+
+```
+child picks a picture --> Landscapes.DEFS[...] --> TerrainGen   the land and its plants
+                                              --> AnimalHerd   who lives there
+                                              --> Weather      what falls from the clouds
+```
+
+| What | How | Why |
+| --- | --- | --- |
+| Landscape | A name in `world.json`; without one it is a meadow | Old islands need no conversion, and their blocks are never made again. |
+| A meadow | A test compares it with the land of earlier versions | The same seed keeps giving the same island. |
+| Weather | The PC that owns the island picks the kind and sends one number with the animals. Each PC fades clouds, rain and rainbow by itself | Everybody sees the same, for four bytes. |
+| Rain and snow | One mesh of 1600 drops, moved by the graphics card (`rain.gdshader`) | Next to no work for the processor of the 2016 laptop. |
+| Roofs | A picture with the height of every column (`RainMap`), read chunk by chunk while clouds gather | It must not rain inside a child's house. |
+| Six kinds of animals everywhere, with rabbits and ducks | Checked by a test | "Pet all six kinds" and "take the rabbit home" work on every island. |
+
+**To add a landscape:** one entry in `core/landscapes.gd` (name, sentence, animals, ground, weather), its shape and
+plants in `SHAPES` in `core/terrain_gen.gd` (and its ground in `_fill_chunks`), a picture from
+`tests/landscape_shots.gd` named in `ui/island_pages.gd`, the Spanish texts and the recordings. The page makes
+room for up to six. Tests find what is missing.
+
 ## Challenges and the robot
 
 ```

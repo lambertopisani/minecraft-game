@@ -30,6 +30,7 @@ var animals: Array[Dictionary] = []
 var player_at: Callable = func(_slot): return null
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
+var _ground: Array = []  # blocks new animals are put on
 
 
 func _init(p_world: VoxelWorld, seed_value := 0) -> void:
@@ -42,9 +43,11 @@ func _init(p_world: VoxelWorld, seed_value := 0) -> void:
 
 ## Puts the first animals on an island: one of each kind near `start`, so nobody
 ## has to search for them, and the others all over the island.
-func populate(start: Vector3) -> void:
-	for kind in Animals.KINDS.size():
-		for i in Animals.KINDS[kind]["count"]:
+func populate(start: Vector3, landscape := Landscapes.MEADOW) -> void:
+	var living: Dictionary = Landscapes.DEFS[landscape]["animals"]
+	_ground = Landscapes.DEFS[landscape]["ground"]
+	for kind in living:
+		for i in living[kind]:
 			var spot = _find_spot(kind, start, 7.0, 22.0, 150) if i == 0 else null
 			if spot == null:
 				spot = _find_spot(kind, Vector3(world.size_x(), 0, world.size_z()) / 2.0, 0.0, world.size_x() / 2.0, 300)
@@ -60,10 +63,10 @@ func _find_spot(kind: int, middle: Vector3, nearest: float, farthest: float, tri
 			continue
 		var y := world.surface_y(cell.x, cell.z)
 		var at := Vector3(cell.x + 0.5, y + 1.0, cell.z + 0.5)
-		if Animals.KINDS[kind]["swims"]:
+		if Animals.KINDS[kind].get("in_water", false):
 			if world.get_block_xyz(cell.x, y + 1, cell.z) == Blocks.WATER and _shore_near(cell, y + 1):
 				return at
-		elif world.get_block_xyz(cell.x, y, cell.z) == Blocks.GRASS and world.get_block_xyz(cell.x, y + 1, cell.z) == Blocks.AIR:
+		elif world.get_block_xyz(cell.x, y, cell.z) in _ground and world.get_block_xyz(cell.x, y + 1, cell.z) == Blocks.AIR:
 			return at
 	return null
 

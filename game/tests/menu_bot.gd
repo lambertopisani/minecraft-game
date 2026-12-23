@@ -139,6 +139,11 @@ func _new_player(name: String, face: int) -> void:
 	await _click(_cards()[face])
 
 
+func _new_island(landscape: String) -> void:
+	await _click(_icon("plus"))
+	await _click(_named(landscape))
+
+
 func _named(name: String, from: Node = null) -> Control:
 	return (from if from else main.panel._page).find_child(name, true, false)
 
@@ -243,9 +248,16 @@ func _play() -> void:
 	await _shoot("no-islands")
 
 	await _click(_icon("plus"))
+	_check(main.panel.mode() == "landscapes", "the plus asks what the new island will be like")
+	_check(said.last_said == Words.t("What will your new island be like?"), "and says so")
+	await _shoot("landscapes")
+	await _click(_icon("close"))
+	_check(main.panel.mode() == "islands" and main.saves.list_islands().is_empty(), "the red cross makes nothing")
+	await _new_island(Landscapes.MEADOW)
 	await _until(_playing, "the first island")
+	_check(said.last_said == Words.t("Let's make a green island!"), "and the game says what it makes")
 	var first: String = main.world_name
-	_check(main.home_open and first.begins_with("island_"), "the plus makes an island")
+	_check(main.home_open and first.begins_with("island_"), "one click makes an island")
 	await _shoot("playing")
 	main._select(1)
 	_check(said.stream == Voice.recording("Dirt") and said.last_said == Words.t("Dirt"), "a little player hears the block's name")
@@ -259,6 +271,9 @@ func _play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _click(main.hud._group_tabs[0])
 	_check(main.selected == 0, "clicking the tree shows nature blocks")
+	await _click(main.hud._group_tabs[2])
+	_check(Blocks.PALETTE[main.selected] == Blocks.SNOW, "clicking the cactus shows snow, ice and plants")
+	await _shoot("snow-blocks")
 	await _click(main.hud._group_tabs[1])
 	await _click(main.hud._slots[Blocks.PALETTE.find(Blocks.YELLOW)])
 
@@ -300,8 +315,12 @@ func _play() -> void:
 	# Five more islands, then a seventh.
 	for i in 5:
 		await _to_islands()
-		await _click(_icon("plus"))
+		var landscape: String = Landscapes.ALL[(i + 1) % Landscapes.ALL.size()]
+		await _new_island(landscape)
 		await _until(func(): return _playing() and main.home_open, "island %d" % (i + 2))
+		_check(main.meta["landscape"] == landscape, "island %d: %s" % [i + 2, landscape])
+		if i < 3:
+			await _shoot("island-" + landscape)
 	_check(main.saves.list_islands().size() == 6, "six islands")
 	var open_now: String = main.world_name
 	await _to_islands()
@@ -328,8 +347,10 @@ func _play() -> void:
 	await create_timer(1.2).timeout
 	await _shoot("holding")
 	_check(main.saves.world_exists(first), "not yet after one second")
-	await _until(func(): return _playing() and main.world_name != open_now, "the seventh island")
+	await _until(func(): return main.panel.mode() == "landscapes", "the choice of the seventh island")
 	_mouse(Vector2.ZERO, false)
+	await _click(_named(Landscapes.SNOW))
+	await _until(func(): return _playing() and main.world_name != open_now, "the seventh island")
 	_check(not main.saves.world_exists(first) and main.saves.list_islands().size() == 6, "holding lets it go")
 	var bin: Array = main.saves.list_recycled()
 	_check(bin.size() == 1 and bin[0]["name"] == first, "it is in the recycle bin")

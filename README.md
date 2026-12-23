@@ -6,7 +6,7 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 4, second part (challenges and the robot).** Each child picks their own
+**Status: Milestone 4, third part (landscapes and weather).** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
 blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
@@ -40,7 +40,7 @@ You need three free tools. Nothing here needs the command line.
    The first import takes up to a minute.
 2. Press **F5** (or the ▶ button at the top right).
 3. Click who is playing, then an island, or the green **+** for a new one. It
-   is built in a few seconds.
+   is built in a few seconds. The game always starts in a maximized window.
 
 ### What you see on the screen
 
@@ -93,7 +93,8 @@ at the top left of the game (press Esc first to get the mouse pointer).
 
 - **Click a picture** to play on that island. The picture shows the place where
   somebody last built, and below it is who made the island. The yellow one is where you were last.
-- **Green +** makes a new island. There is room for six on each PC.
+- **Green +** makes a new island: the child picks a landscape from four pictures (see
+  [Landscapes and weather](#landscapes-and-weather)). There is room for six on each PC.
 - **On the right** are islands that are open on other PCs. Click one to visit it.
 - **Your face with the arrow** goes back to "who is playing". So does Esc at the start of the game.
 - **Red button** saves and closes the game.
@@ -123,8 +124,8 @@ remembers its own choice. All texts are in `game/services/words.gd`.
 
 ![Six kinds of animals](docs/images/animals.png)
 
-Sheep, cows, pigs, chickens, rabbits and ducks live on every island, also on the ones
-from before this version. One of most kinds starts near the middle.
+Sheep, cows, pigs, chickens, rabbits and ducks live on a meadow island, also on the ones
+from before there were animals. Other landscapes have their own animals. One of most kinds starts near the middle.
 
 - **Point at an animal** and the aiming dot becomes a heart. **Click** to pet it. For a
   younger child the game says its name.
@@ -136,6 +137,28 @@ from before this version. One of most kinds starts near the middle.
 One day takes 16 minutes: 11 of day and 5 of night. At night the animals sleep, and there
 are stars, a moon and fireflies. It stays bright enough to build, and nothing scary comes
 out. The island remembers the time of day, and everybody on it sees the same.
+
+### Landscapes and weather
+
+![Meadow, beach, snow and desert](docs/images/landscapes.png)
+
+| Landscape | What is there | Its own animals | Weather |
+| --- | --- | --- | --- |
+| Meadow | Hills, trees | Sheep, cows, pigs, chickens | Rain, then a rainbow |
+| Beach | Sand, palm trees, shallow water | Turtles, crabs | Rain, then a rainbow |
+| Snow | White hills, pines, ice | Penguins, foxes | Snow |
+| Desert | Dunes, cactuses, a pond with palm trees | Camels, lizards | Now and then rain and a rainbow |
+
+Islands from before this version are meadows. Their land stays as it was; only the weather is new.
+Rabbits and ducks live everywhere, so all challenges work on every island.
+
+![Rain, snow and rainbows](docs/images/weather.png)
+
+Clouds come every few minutes, and most of the time they bring rain or snow for a minute or two. Rain
+changes nothing on the island, stops at roofs, and there is no thunder. A rainbow is
+opposite the sun. Everybody on an island sees the same weather.
+
+The third tab of the picture bar has **snow, ice, cactus, palm leaves and pine branches**, for every island.
 
 ### Challenges and the robot
 
@@ -176,7 +199,7 @@ To add a challenge, see [docs/challenges.md](docs/challenges.md).
 | Remove a block | Right click, or Q |
 | Pet an animal | Point at it and click |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
-| Switch between nature blocks and colours | Click the tree or the paint, or 0 |
+| Switch between nature blocks, colours, and snow and plants | Click the tree, the paint or the cactus, or 0 |
 | Challenges and robot | R, or the star button |
 | See all of a model or painting | G, or the eye button |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
@@ -271,7 +294,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (98 tests: blocks, challenges, the robot, undo, terrain, meshing, aiming, saving,
+* **Unit tests** (106 tests: blocks, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every

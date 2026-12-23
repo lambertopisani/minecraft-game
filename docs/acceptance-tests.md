@@ -144,3 +144,20 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Together.** On two PCs, one builds the plane and the other paints it. Both get the star.
 - [ ] **Robot.** Each child solves one puzzle. Then the robot puts blocks on the island.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 with a painting and with the castle.
+
+## Milestone 4, third part: landscapes and weather
+
+Automated (run on every push):
+
+- [ ] Unit tests build every landscape, let its animals live on it for two minutes, and check the order of the
+      weather, saving it, and that rain stops at a roof. Meadows are still the same land as before.
+- [ ] Menu test: makes an island of every landscape. Play-together test: it snows for everybody at once.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **Window.** The game starts maximized, with the taskbar and the title bar visible.
+- [ ] **Old island.** It looks as it did, with everything that was built.
+- [ ] **Picking.** The 5 year old makes a snow island without help.
+- [ ] **Weather.** Within about ten minutes on a meadow it rains, and then there is a rainbow opposite the sun. Inside a house it stays dry.
+- [ ] **Together.** On two PCs the rain starts at the same time.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30, maximized, on each landscape, while it rains or snows.

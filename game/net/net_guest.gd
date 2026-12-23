@@ -18,7 +18,7 @@ signal roster_changed
 signal players_changed
 signal emote_received(slot: int, emote: int)
 ## The time of day and the animals, a few times a second.
-signal nature_received(time: float, animals: PackedFloat32Array)
+signal nature_received(time: float, animals: PackedFloat32Array, weather: int)
 signal petted(animal: int)
 ## Five numbers per robot: seat, x, y, z, yaw.
 signal robots_received(state: PackedFloat32Array)
@@ -290,8 +290,9 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if m.size() == 2 and m[1] is PackedFloat32Array:
 				_on_state(m[1])
 		"nature":
-			if state == PLAYING and m.size() == 3 and m[1] is float and is_finite(m[1]) and m[2] is PackedFloat32Array:
-				nature_received.emit(fposmod(m[1], 1.0), m[2])
+			if state == PLAYING and m.size() == 4 and m[1] is float and is_finite(m[1]) and m[2] is PackedFloat32Array \
+					and m[3] is int and Weather.is_kind(m[3]):
+				nature_received.emit(fposmod(m[1], 1.0), m[2], m[3])
 		"petted":
 			if m.size() == 2 and m[1] is int:
 				petted.emit(m[1])

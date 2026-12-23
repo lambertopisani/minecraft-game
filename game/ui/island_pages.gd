@@ -1,7 +1,7 @@
 class_name IslandPages
 extends RefCounted
 ## The children's pages about islands, drawn in the TogetherPanel window: pick
-## an island (one's own, or one that is open on another PC), make a new one,
+## an island (one's own, or one that is open on another PC), choose the landscape of a new one,
 ## and choose which one goes when there are already six.
 ##
 ## Nothing here needs reading. The names under the pictures only say who made
@@ -9,6 +9,7 @@ extends RefCounted
 
 signal island_chosen(name: String)
 signal new_pressed
+signal landscape_chosen(landscape: String)
 signal back_pressed
 signal island_deleted(name: String)
 signal stop_pressed
@@ -17,6 +18,12 @@ signal leave_answered(leave: bool)
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(246, 200)
 const UNKNOWN := preload("res://ui/together/island.svg")
+const LANDSCAPES := {
+	Landscapes.MEADOW: preload("res://ui/landscapes/meadow.png"),
+	Landscapes.BEACH: preload("res://ui/landscapes/beach.png"),
+	Landscapes.SNOW: preload("res://ui/landscapes/snow.png"),
+	Landscapes.DESERT: preload("res://ui/landscapes/desert.png"),
+}
 
 var panel: TogetherPanel
 
@@ -61,6 +68,29 @@ func show_picker(islands: Array, last: String, playing: bool, visiting: bool) ->
 	panel._islands_box.add_theme_constant_override("v_separation", 20)
 	page.add_child(panel._islands_box)
 	panel.set_islands([])
+
+
+## What a new island looks like: one large picture for each landscape.
+func show_landscapes() -> void:
+	panel._new_page("landscapes", "", PAGE, false)
+	panel._ask("What will your new island be like?")
+	var columns := 2 if Landscapes.ALL.size() <= 4 else 3
+	var picture_size := Vector2(432, 243) if columns == 2 else Vector2(284, 160)
+	var grid := _grid()
+	grid.columns = columns
+	grid.position = Vector2(36, 24)
+	for landscape in Landscapes.ALL:
+		var b := panel._card_button(Color.WHITE, func(): landscape_chosen.emit(landscape))
+		b.name = landscape
+		b.custom_minimum_size = picture_size + Vector2(22, 56)
+		var picture := panel._icon(LANDSCAPES[landscape], 100)
+		picture.position = Vector2(11, 11)
+		picture.size = picture_size
+		b.add_child(picture)
+		b.add_child(panel._name_label(Words.t(Landscapes.DEFS[landscape]["name"]),
+			Vector2(11, picture_size.y + 12), Vector2(picture_size.x, 40)))
+		grid.add_child(b)
+	_no_button(Vector2(1010, 480), 130)
 
 
 ## All six places are taken, so one island has to go before a new one is made.

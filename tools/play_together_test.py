@@ -158,12 +158,14 @@ def main():
               f"with the right code it shows everybody: {', '.join(linked['players'])}")
         new.order("quit")
 
+        host.order("weather", kind=3)  # snow
         cat.order("pet")
         time.sleep(1.5)
         reports = [c.ask("report") for c in [host, *guests]]
         check(len({r["animals"] for r in reports}) == 1 and reports[0]["animals"] > 15,
               f"everybody sees the same {reports[0]['animals']} animals")
         check(max(r["time"] for r in reports) - min(r["time"] for r in reports) < 0.002, "it is the same time of day everywhere")
+        check(all(r["weather"][0] == 3 for r in reports), "it snows for everybody")
         check(all(r["hearts"] == 1 for r in reports), "a visitor pets an animal and everybody sees the heart")
 
         everybody, (ann, ben, cat, dad) = [host, *guests], guests
