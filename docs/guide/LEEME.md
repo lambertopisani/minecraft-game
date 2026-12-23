@@ -46,6 +46,10 @@
 
 ![Jugar juntos (tecla P)](friends-es.png)
 
+## Adultos
+
+![Adultos](adults-es.png)
+
 ## Adultos: vincular un PC nuevo
 
 ![Adultos: vincular un PC nuevo](link-es.png)
@@ -53,6 +57,38 @@
 ## Adultos: el código para otro PC
 
 ![Adultos: el código para otro PC](code-es.png)
+
+## En el PC del niño: el código para el PC de los padres
+
+![En el PC del niño: el código para el PC de los padres](parent-code-es.png)
+
+## En el PC de los padres: ¿qué PC quieres manejar?
+
+![En el PC de los padres: ¿qué PC quieres manejar?](choose-pc-es.png)
+
+## Manejar un PC: PC vinculados
+
+![Manejar un PC: PC vinculados](manage-pcs-es.png)
+
+## Manejar un PC: recuperar una isla borrada
+
+![Manejar un PC: recuperar una isla borrada](manage-bin-es.png)
+
+## Manejar un PC: copiar una isla
+
+![Manejar un PC: copiar una isla](manage-copy-es.png)
+
+## Manejar un PC: pausar o terminar el juego
+
+![Manejar un PC: pausar o terminar el juego](manage-stop-es.png)
+
+## Lo que ven los niños: el reloj
+
+![Lo que ven los niños: el reloj](clock-es.png)
+
+## Lo que ven los niños: la isla duerme
+
+![Lo que ven los niños: la isla duerme](paused-es.png)
 
 ## Adultos: ajustes de un jugador
 

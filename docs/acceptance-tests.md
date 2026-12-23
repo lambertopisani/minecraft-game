@@ -161,3 +161,25 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Weather.** Within about ten minutes on a meadow it rains, and then there is a rainbow opposite the sun. Inside a house it stays dry.
 - [ ] **Together.** On two PCs the rain starts at the same time.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30, maximized, on each landscape, while it rains or snows.
+
+## Milestone 5: parent controls and encryption
+
+Automated (run on every push):
+
+- [ ] Unit tests cover encryption (an impostor, a removed PC and a link from before encryption), the PIN,
+      the recycle bin, copies, pausing and ending.
+- [ ] Parent test: three copies of the game do all four actions over the network.
+- [ ] Play-together test: seven copies play with encryption.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **Old links.** PCs that were linked before still visit each other without a new code.
+- [ ] **Link your PC** with a child's PC. Close and start both games: no code is needed again.
+- [ ] **Wrong PIN.** An action with a wrong PIN does nothing.
+- [ ] **Bring back.** Delete a test island on the child's PC and bring it back from yours.
+- [ ] **Copy.** Copy an island while a child plays on it. The file is there, and the child noticed nothing.
+- [ ] **Pause.** The children see and hear the clock, and the island sleeps after two minutes. Start the game again: it
+      still sleeps. Wake it up from your PC. Everything built is there.
+- [ ] **End.** The game closes on the child's PC, and everything built is there the next time.
+- [ ] **Remove a PC.** It cannot visit any more. Link it again with a new code.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 while two PCs play, now that messages are encrypted.

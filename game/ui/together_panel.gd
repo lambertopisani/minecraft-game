@@ -368,6 +368,7 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 	_add_language_button(show_players.bind(players, current, can_add))
 	_add_link_button(Vector2(PAGE.x - 138, PAGE.y - 198))
 	var grown_ups := _text_button(Words.t("Grown-ups"), Vector2(116, 80), func(): grown_ups_pressed.emit())
+	grown_ups.add_theme_font_size_override("font_size", 19)
 	grown_ups.position = Vector2(PAGE.x - 138, PAGE.y - 292)
 	_page.add_child(grown_ups)
 	var grid := _picture_grid()
