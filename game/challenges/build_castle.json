@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 10,
+  "area": "engineering",
+  "say": {
+    "en": "Build a castle with four towers and a gate. This one is big, so take your time!",
+    "es": "Haz un castillo con cuatro torres y una puerta. Es grande, ¡tómate tu tiempo!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "R": "red",
+      "Y": "yellow",
+      "P": "planks"
+    },
+    "layers": [
+      ["SSSSSSSSS", "SS.....SS", "S.......S", "S.......S", "S.......S", "S.......S", "S.......S", "SS.....SS", "SSS...SSS"],
+      ["SSSSSSSSS", "SS.....SS", "S.......S", "S.......S", "S.......S", "S.......S", "S.......S", "SS.....SS", "SSS...SSS"],
+      ["SSSSSSSSS", "SS.....SS", "S.......S", "S.......S", "S.......S", "S.......S", "S.......S", "SS.....SS", "SSSPPPSSS"],
+      ["SSS.S.SSS", "SS.....SS", "S.......S", ".........", "S.......S", ".........", "S.......S", "SS.....SS", "SSS.S.SSS"],
+      ["SS.....SS", "SS.....SS", ".........", ".........", ".........", ".........", ".........", "SS.....SS", "SS.....SS"],
+      ["RR.....RR", "RR.....RR", ".........", ".........", ".........", ".........", ".........", "RR.....RR", "RR.....RR"],
+      ["Y.......Y", ".........", ".........", ".........", ".........", ".........", ".........", ".........", "Y.......Y"]
+    ]
+  }
+}

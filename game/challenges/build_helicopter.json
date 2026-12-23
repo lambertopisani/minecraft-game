@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 5,
+  "area": "engineering",
+  "say": {
+    "en": "Build a helicopter, layer by layer. The long white blades go on top.",
+    "es": "Haz un helicóptero, capa por capa. Las hélices blancas van arriba."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "W": "white",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow"
+    },
+    "layers": [
+      ["..SSSSS.....", "............", "............", "............", "..SSSSS....."],
+      ["............", "..RRRRR.....", "..RRRRR.....", "..RRRRR.....", "............"],
+      ["............", "..BRBRR....Y", "..BRRRRRRRRR", "..BRBRR....Y", "............"],
+      ["............", "...RRRR.....", "...RRRR....Y", "...RRRR.....", "............"],
+      ["............", "............", "....S......Y", "............", "............"],
+      ["....W.......", "....W.......", "WWWWYWWWW...", "....W.......", "....W......."]
+    ]
+  }
+}

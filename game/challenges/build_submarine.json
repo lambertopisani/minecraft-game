@@ -1,0 +1,26 @@
+{
+  "age": ["little", "big"],
+  "order": 2,
+  "area": "engineering",
+  "say": {
+    "en": "Build a submarine, layer by layer. The blue blocks are its windows.",
+    "es": "Haz un submarino, capa por capa. Los bloques azules son las ventanas."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "Y": "yellow",
+      "B": "blue",
+      "R": "red",
+      "O": "orange"
+    },
+    "layers": [
+      ["..YYYYYYY..", "..YYYYYYY..", "..YYYYYYY.."],
+      [".YYBYBYBYY.", "Y........YR", ".YYBYBYBYY."],
+      ["..YYYYYYY..", "..YYYYYYYR.", "..YYYYYYY.."],
+      ["...........", "...OOO.....", "..........."],
+      ["...........", "....O......", "..........."],
+      ["...........", "...RO......", "..........."]
+    ]
+  }
+}

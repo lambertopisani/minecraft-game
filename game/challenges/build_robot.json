@@ -1,0 +1,34 @@
+{
+  "age": ["little", "big"],
+  "order": 12,
+  "area": "engineering",
+  "say": {
+    "en": "Build a robot, from its feet to the light on its head!",
+    "es": "¡Haz un robot, de los pies a la luz de la cabeza!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "W": "white",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow",
+      "O": "orange",
+      "G": "green",
+      "P": "purple"
+    },
+    "layers": [
+      ["..S.S..", "..S.S..", "..S.S.."],
+      [".......", "..B.B..", "......."],
+      [".......", "..B.B..", "......."],
+      [".BBBBB.", "OBBBBBO", ".BBBBB."],
+      [".BBBBB.", "OBBBBBO", ".BRYGB."],
+      [".BBBBB.", "OBBBBBO", ".BBBBB."],
+      ["..WWW..", "..WWW..", "..WWW.."],
+      ["..WWW..", "..WWW..", "..PWP.."],
+      [".......", "...S...", "......."],
+      [".......", "...R...", "......."]
+    ]
+  }
+}

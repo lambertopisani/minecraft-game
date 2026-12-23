@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 5,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the plane!",
+    "es": "¡Pinta el avión!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue"
+    },
+    "picture": ["RR..........", "RRR.........", ".RRRRRRRR...", "RRBYBYBYRBB.", ".RRRRRRRRRRR", "...OOOO.....", "..OOOO......", ".OOOO......."]
+  }
+}

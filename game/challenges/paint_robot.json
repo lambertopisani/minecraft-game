@@ -1,0 +1,21 @@
+{
+  "age": ["little", "big"],
+  "order": 16,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the robot!",
+    "es": "¡Pinta el robot!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "G": "green",
+      "B": "blue",
+      "P": "purple"
+    },
+    "picture": ["....R....", "....O....", "..BBBBB..", "..BYBYB..", "..BBBBB..", "....O....", ".PGGGGGP.", ".PGRYRGP.", ".PGGGGGP.", "...O.O...", "..OO.OO.."]
+  }
+}

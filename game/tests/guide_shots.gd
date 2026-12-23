@@ -110,3 +110,52 @@ func _pages() -> void:
 	await _shoot("code")
 	panel.show_settings(main.profiles.players[1]["id"], true)
 	await _shoot("settings")
+	panel.close()
+	await _challenges()
+
+
+## The page with the challenges, a painting, a model and a robot puzzle. Clears
+## up afterwards, because the next language starts with the same picture.
+func _challenges() -> void:
+	var me: Player = main.player
+	var before := [me.position, me.yaw, me.pitch]
+	_show_others(false)
+	main.panel.challenges.show_all("little", ["paint_heart", "paint_fish"], "", true)
+	await _shoot("challenges")
+	main.panel.close()
+	for id in ["paint_house", "build_plane"]:
+		main._on_challenge_chosen(id)
+		main.hud.show_click_card(false)
+		for i in 34 if id == "paint_house" else 16:
+			var p: Vector3i = main.run.todo().keys()[0]
+			main.commands.apply(WorldCommands.paint(p, main.run.todo()[p]) if id == "paint_house" else WorldCommands.place(p, main.run.todo()[p]))
+			main._challenge_moved()
+		main.hud.select(main.selected)
+		await _shoot("painting" if id == "paint_house" else "model")
+		var box: AABB = main.run.box()
+		main.run = null
+		main._begin_marks()
+		for x in box.size.x:
+			for y in box.size.y:
+				for z in box.size.z:
+					main.world.set_block(Vector3i(box.position) + Vector3i(x, y, z), Blocks.AIR)
+	main._on_challenge_chosen("robot_turns")
+	for card in ["forward", "forward", "turn_right"]:
+		main.robots.add(card)
+	await _shoot("robot")
+	main._close_robot()
+	_show_others(true)
+	me.position = before[0]
+	me.yaw = before[1]
+	me.pitch = before[2]
+	me._apply_look()
+	main._select(0)
+	main.hud.show_click_card(false)
+
+
+## The friends and animals of the first picture.
+func _show_others(on: bool) -> void:
+	main.animals.visible = on
+	for c in main.get_children():
+		if c is Avatar:
+			c.visible = on

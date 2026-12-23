@@ -95,6 +95,24 @@ code. Encryption (DTLS) is planned for Milestone 5.
 | Saving | `animals` and `time` in `world.json` | Old islands without them get animals the first time they are opened. |
 | A new kind | One entry in `core/animals.gd`, one in `LOOKS` in `render/animal_view.gd`, its Spanish name and a recording | Tests find what is missing. |
 
+## Challenges and the robot
+
+```
+challenges/*.json --> Challenges --> ChallengeRun --> marks on the island, card on the screen
+                                          ^
+                     every block that changes, wherever it came from
+```
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Content | One JSON file per challenge, checked when it is read | More figures without code. See [challenges.md](challenges.md). |
+| Blocks | Painting, filling in and the robot all go through `WorldCommands` | The same rules, Undo and network as a normal click. |
+| Whose challenge | Each player has their own, on their own PC, saved with the island. Only one that is *together* is shared, by the host | A child can paint while the other builds. |
+| Stars | In the player's profile. Paired PCs add them up, so none is lost | Children swap laptops. |
+| Fits the screen | The player is put where all of it is in view, on the side without trees; `G` uses a second camera that backs away by the size of the model | Large models are the fun ones. |
+| Robot puzzles | A small board above the land, only on that PC (`RobotMat`) | Nothing on the island changes, and no hill is in the way. |
+| Robot on the island | The same cards, on the real blocks (`RobotIsland`). Others see where it is | |
+
 ## Menus and islands
 
 ```

@@ -22,6 +22,22 @@
 
 ![The game screen](game-en.png)
 
+## Challenges (R key)
+
+![Challenges (R key)](challenges-en.png)
+
+## Paint a picture
+
+![Paint a picture](painting-en.png)
+
+## Build a model
+
+![Build a model](model-en.png)
+
+## The robot
+
+![The robot](robot-en.png)
+
 ## Play together (P key)
 
 ![Play together (P key)](friends-en.png)

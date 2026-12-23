@@ -1,0 +1,29 @@
+{
+  "age": ["little", "big"],
+  "order": 8,
+  "area": "engineering",
+  "say": {
+    "en": "Build a train: an engine and a wagon. Start with the wheels.",
+    "es": "Haz un tren: una locomotora y un vagón. Empieza por las ruedas."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow",
+      "O": "orange",
+      "G": "green",
+      "P": "planks"
+    },
+    "layers": [
+      ["S..S...S.S.", "SSSS..SSSSS", "S..S...S.S."],
+      ["RRRRR.BBBBB", "RRRRRSBBBBB", "RRRRR.BBBBB"],
+      ["GGGRR.BBBBB", "GGGR..BOPYB", "GGGRR.BBBBB"],
+      ["GGGBB......", "GGGR.......", "GGGBB......"],
+      ["...RR......", "Y.YRR......", "...RR......"],
+      ["...RR......", "Y..RR......", "...RR......"]
+    ]
+  }
+}

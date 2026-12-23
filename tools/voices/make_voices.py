@@ -10,6 +10,7 @@ Recordings that exist are kept, so delete a file to record it again.
 Both model files are on the releases page of github.com/thewh1teagle/kokoro-onnx
 (Kokoro 82M, Apache 2.0 licence). Everything runs on this PC.
 """
+import json
 import pathlib
 import re
 import subprocess
@@ -26,23 +27,30 @@ SPEED = 0.9
 
 
 def spoken():
-    """The sentences given to _ask() and voice.say(), and the names of the blocks and animals."""
+    """The sentences given to _ask(), voice.say() and prompt.emit(), and the names of the blocks and animals."""
     out = []
-    for path in ["main.gd", "ui/together_panel.gd", "ui/island_pages.gd"]:
-        out += re.findall(r'(?:_ask|voice\.say)\("([^"]+)"\)', (GAME / path).read_text(encoding="utf8"))
+    for path in ["main.gd", "ui/together_panel.gd", "ui/island_pages.gd", "ui/challenge_pages.gd", "ui/robot_panel.gd"]:
+        out += re.findall(r'(?:_ask|voice\.say|prompt\.emit)\("([^"]+)"\)', (GAME / path).read_text(encoding="utf8"))
     for path in ["core/blocks.gd", "core/animals.gd"]:
         out += re.findall(r'\{"name": "([^"]+)"', (GAME / path).read_text(encoding="utf8"))
     return [t for t in out if t != "Bottom rock"]  # nobody can hold that one
+
+
+def challenges():
+    """What the challenges ask, English -> Spanish."""
+    files = sorted((GAME / "challenges").glob("*.json"))
+    return {c["say"]["en"]: c["say"]["es"] for c in (json.loads(f.read_text(encoding="utf8")) for f in files)}
 
 
 def main():
     wav = str(pathlib.Path(tempfile.mkdtemp()) / "voice.wav")
     kokoro = Kokoro(sys.argv[1], sys.argv[2])
     spanish = dict(re.findall(r'"([^"]+)":\s*"([^"]+)"', (GAME / "services/words.gd").read_text(encoding="utf8")))
+    spanish.update(challenges())
     for language, (voice, accent) in VOICES.items():
         folder = GAME / "voices" / language
         folder.mkdir(parents=True, exist_ok=True)
-        for text in spoken():
+        for text in [*spoken(), *challenges()]:
             name = re.sub(r"[^a-z]+", "_", text.lower()).strip("_")
             if (folder / f"{name}.ogg").exists():
                 continue

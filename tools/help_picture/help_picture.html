@@ -4,7 +4,7 @@
 <style>
 @font-face{font-family:F;font-weight:600;src:url(node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2)}
 body{margin:0;font-family:F;font-weight:600}svg{display:block}text{font-family:F;font-weight:600}</style><body><script>
-const N='#1d3557',C={move:'#4d96ff',look:'#a66cf0',add:'#3cb464',rem:'#ef4b4b',jump:'#ff9a3c',pick:'#ffd93d',undo:'#7b8794'};
+const N='#1d3557',C={move:'#4d96ff',look:'#a66cf0',add:'#3cb464',rem:'#ef4b4b',jump:'#ff9a3c',pick:'#ffd93d',undo:'#7b8794',star:'#ff9ecb'};
 const g=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`;
 const T=(x,y,t,z,f=N,a='middle')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" text-anchor="${a}">${t}</text>`;
 const R=(x,y,w,h,r,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
@@ -18,7 +18,8 @@ const undoI=(f='#fff')=>`<path d="M-12 2A14 14 0 1 1 9 14" fill="none" stroke="$
 const wing=(f='#fff')=>`<path d="M-2 14C-22 12-24-6-22-16C-14-8-8-8-2-2ZM2 14C22 12 24-6 22-16C14-8 8-8 2-2Z" fill="${f}" stroke="${N}" stroke-width="2" stroke-linejoin="round"/>`;
 const jumpI=(f='#fff')=>`<path d="M-20 14Q0-34 18 6" fill="none" stroke="${f}" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M8 4L26 0L20 18Z" fill="${f}"/>`;
 const eye=(f='#fff')=>`<path d="M-22 0Q0-24 22 0Q0 24-22 0Z" fill="${f}" stroke="${N}" stroke-width="2.5"/><circle r="8" fill="${N}"/><circle cx="3" cy="-3" r="2.6" fill="#fff"/>`;
-const dark={'#4d96ff':'#2f6fce','#a66cf0':'#7f45c9','#3cb464':'#23813f','#ef4b4b':'#b72c2c','#ff9a3c':'#d0701a','#ffd93d':'#cfa414','#7b8794':'#56606b','#fff':'#b9c4d0','#e6ebf1':'#cdd5de'};
+const dark={'#4d96ff':'#2f6fce','#a66cf0':'#7f45c9','#3cb464':'#23813f','#ef4b4b':'#b72c2c','#ff9a3c':'#d0701a','#ffd93d':'#cfa414','#7b8794':'#56606b','#ff9ecb':'#d46a9c','#fff':'#b9c4d0','#e6ebf1':'#cdd5de'};
+const star=()=>`<path transform="scale(.42) translate(-64 -62)" d="M64 14L79 47L115 51L88 75L96 111L64 92L32 111L40 75L13 51L49 47Z" fill="#ffd93d" stroke="${N}" stroke-width="6" stroke-linejoin="round"/>`;
 // key cap: x,y top-left
 const key=(x,y,w,h,f)=>R(x,y+6,w,h,12,dark[f])+R(x,y,w,h,12,f)+R(x+4,y+3,w-8,h*.4,9,'#ffffff30');
 const K=(x,y,w,l,f,ic='',tc='#fff',z=22)=>key(x,y,w,w>90?66:66,f)+T(x+(l.length>1?10:9),y+22,l,l.length>1?z-4:z,tc,'start')+(ic?g(x+w/2+(w>90?14:5),y+39,.82,ic):'');
@@ -38,9 +39,9 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  for(let i=0;i<9;i++)s+=k(i+1,0,''+(i+1),C.pick,g(4,0,.85,pal[i]),66,N);
  s+=k(10,0,'0',C.pick,g(4,0,.85,['#ef4b4b','#ffd93d','#4cd08a','#4c8dff'].map((f,i)=>R(i%2?1:-19,i>1?1:-19,18,18,4,f,`stroke="${N}" stroke-width="2"`)).join('')),66,N);
  s+=e(0,1,103);const o=.5;
- s+=k(1+o,1,'Q',C.rem,remI)+k(2+o,1,'W',C.move,arrow(0))+k(3+o,1,'E',C.add,addI);for(let i=4;i<9;i++)s+=e(i+o,1);
+ s+=k(1+o,1,'Q',C.rem,remI)+k(2+o,1,'W',C.move,arrow(0))+k(3+o,1,'E',C.add,addI);s+=k(4+o,1,'R',C.star,star(),66,N);for(let i=5;i<9;i++)s+=e(i+o,1);
  s+=e(0,2,122);const a=.75;
- s+=k(1+a,2,'A',C.move,arrow(-90))+k(2+a,2,'S',C.move,arrow(180))+k(3+a,2,'D',C.move,arrow(90))+k(4+a,2,'F',C.jump,wing())+e(5+a,2);
+ s+=k(1+a,2,'A',C.move,arrow(-90))+k(2+a,2,'S',C.move,arrow(180))+k(3+a,2,'D',C.move,arrow(90))+k(4+a,2,'F',C.jump,wing())+k(5+a,2,'G',C.look,eye());
  s+=K(x0+(6+a)*u,y0+2*u,66,'H','#fff',T(0,16,'?',44,'#4d96ff'),N)+e(7+a,2)+e(8+a,2);
  s+=K(x0,y0+3*u,159,'Shift',C.jump,g(-10,0,1,arrow(180))+g(38,0,.8,wing()))+k(2.25,3,'Z',C.undo,undoI());for(let i=3;i<9;i++)s+=e(i+.25,3);
  s+=k(0,4,'Ctrl',C.undo,g(0,2,.8,undoI()),103)+e(1.5,4,66)+K(x0+2.5*u,y0+4*u,362,'Space',C.jump,jumpI())+e(7.5,4,66)+e(8.5,4,103);
@@ -49,9 +50,9 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  s+=g(mx-88,my,1,arrow(-90,C.look))+g(mx+88,my,1,arrow(90,C.look));
  const kx=mx-33,ky=386;s+=K(kx,ky,66,'',C.look,g(-5,-6,1,arrow(0)))+[-90,180,90].map((r,i)=>K(kx+(i-1)*u,ky+u,66,'',C.look,g(-5,-6,1,arrow(r)))).join('');
  // legend
- const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()]],wd=ES?[134,124,120,130,186,206,146]:[130,130,124,176,164,190,130];let x=88;
- if(ES)['Andar','Mirar','Poner','Quitar','Saltar, volar','Elegir bloque','Deshacer'].forEach((t,i)=>L[i][0]=t);
- L.forEach((l,i)=>{s+=`<circle cx="${x+24}" cy="592" r="25" fill="${l[1]}"/>`+g(x+24,592,.72,l[2])+T(x+56,600,l[0],22,N,'start');x+=wd[i]+12});
+ const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()],['Challenges and robot',C.star,star()],['See the whole model or painting',C.look,eye()]],wd=ES?[134,124,120,130,186,206,146,250,0]:[130,130,124,176,164,190,130,300,0];let x=88,y=566;
+ if(ES)['Andar','Mirar','Poner','Quitar','Saltar, volar','Elegir bloque','Deshacer','Retos y robot','Ver el modelo o dibujo entero'].forEach((t,i)=>L[i][0]=t);
+ L.forEach((l,i)=>{if(i==7){x=88;y=632}s+=`<circle cx="${x+24}" cy="${y}" r="25" fill="${l[1]}"/>`+g(x+24,y,.72,l[2])+T(x+56,y+8,l[0],22,N,'start');x+=wd[i]+12});
  return svg(1280,720,s)},
 // On-screen Help button, 164 x 78
 button(){return svg(164,78,g(2,1,1,key(0,0,72,68,'#fff')+T(36,48,'H',40)+R(66,12,92,46,14,C.move)+key(0,0,72,68,'#fff')+T(36,48,'H',40)+T(113,44,ES?'Ayuda':'Help',ES?24:26,'#fff')))}};

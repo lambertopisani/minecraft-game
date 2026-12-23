@@ -1,0 +1,21 @@
+{
+  "age": ["little", "big"],
+  "order": 13,
+  "area": "creativity",
+  "say": {
+    "en": "Build this little house for a cat. Follow the see-through blocks.",
+    "es": "Haz esta casita para un gato. Sigue los bloques transparentes."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "P": "planks",
+      "B": "brick"
+    },
+    "layers": [
+      ["PPPP", "P..P", "P.PP"],
+      ["PPPP", "P..P", "P.PP"],
+      ["BBBB", "BBBB", "BBBB"]
+    ]
+  }
+}

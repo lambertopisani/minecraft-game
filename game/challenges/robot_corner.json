@@ -1,0 +1,16 @@
+{
+  "age": ["little"],
+  "order": 70,
+  "area": "programming",
+  "say": {
+    "en": "The flower is around the corner. Help the robot!",
+    "es": "La flor está a la vuelta. ¡Ayuda al robot!"
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["..F", "...", "R.."],
+    "facing": "up",
+    "cards": ["up", "down", "left", "right"]
+  },
+  "solution": ["up", "up", "right", "right"]
+}

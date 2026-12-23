@@ -1,0 +1,20 @@
+{
+  "age": ["little", "big"],
+  "order": 4,
+  "area": "engineering",
+  "say": {
+    "en": "Build the runway, twelve blocks long. Then the airport is ready!",
+    "es": "Haz la pista, de doce bloques de largo. ¡Y el aeropuerto estará listo!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "W": "white",
+      "Y": "yellow"
+    },
+    "layers": [
+      ["YSSSSSSSSSSY", "SSSSSSSSSSSS", "WSWWSWWSWWSW", "SSSSSSSSSSSS", "YSSSSSSSSSSY"]
+    ]
+  }
+}

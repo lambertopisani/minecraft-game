@@ -1,0 +1,13 @@
+{
+  "age": ["big"],
+  "order": 80,
+  "area": "science",
+  "say": {
+    "en": "Find and pet all six kinds of animals. One of them lives in the water.",
+    "es": "Busca y acaricia a los seis tipos de animales. Uno vive en el agua."
+  },
+  "goal": {
+    "type": "pet",
+    "kinds": 6
+  }
+}

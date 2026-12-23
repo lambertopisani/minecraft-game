@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 15,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the bridge!",
+    "es": "¡Pinta el puente!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue"
+    },
+    "picture": ["..R......R..", "..R......R..", ".YRY....YRY.", "Y.R.Y..Y.R.Y", "..R..YY..R..", "OOOOOOOOOOOO", "..R......R..", "BBRBBBBBBRBB", "BBBBBBBBBBBB"]
+  }
+}

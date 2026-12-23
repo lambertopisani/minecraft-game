@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 11,
+  "area": "engineering",
+  "say": {
+    "en": "Build a big bridge with two red towers.",
+    "es": "Haz un puente grande con dos torres rojas."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "R": "red",
+      "Y": "yellow",
+      "P": "planks"
+    },
+    "layers": [
+      ["S.S.....S.S", "S.........S", "S.S.....S.S"],
+      ["S.S.....S.S", "S.........S", "S.S.....S.S"],
+      ["PPPPPPPPPPP", "PPPPPPPPPPP", "PPPPPPPPPPP"],
+      ["Y.R..Y..R.Y", "...........", "Y.R..Y..R.Y"],
+      [".YR.Y.Y.RY.", "...........", ".YR.Y.Y.RY."],
+      ["..RY...YR..", "...........", "..RY...YR.."],
+      ["..R.....R..", "..R.....R..", "..R.....R.."]
+    ]
+  }
+}

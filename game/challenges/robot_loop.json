@@ -1,0 +1,19 @@
+{
+  "age": ["big"],
+  "order": 40,
+  "area": "programming",
+  "say": {
+    "en": "It is far. Use the repeat card, so the robot does the same thing many times.",
+    "es": "Está lejos. Usa la tarjeta de repetir y el robot hará lo mismo muchas veces."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R.....F"],
+    "facing": "right",
+    "cards": ["forward", "loop"],
+    "slots": 2
+  },
+  "solution": ["loop"],
+  "loop": ["forward"],
+  "times": 6
+}

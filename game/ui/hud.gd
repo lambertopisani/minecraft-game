@@ -12,6 +12,8 @@ signal undo_pressed
 signal help_pressed
 signal together_pressed
 signal islands_pressed
+signal challenges_pressed
+signal look_pressed
 
 const SLOT := 80
 const HELP_PICTURES := {
@@ -23,6 +25,8 @@ const HELP_BUTTONS := {
 const FRIENDS := preload("res://ui/together/friends.svg")
 const ISLAND := preload("res://ui/together/island.svg")
 const HEART := preload("res://ui/together/heart.svg")
+const CHALLENGES := preload("res://ui/challenges/button.svg")
+const STAR := preload("res://ui/challenges/star.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
 const GROUP_ICONS: Array[Texture2D] = [
 	preload("res://ui/together/nature.svg"), preload("res://ui/together/colours.svg"),
@@ -43,6 +47,8 @@ var _help_button: TextureButton
 var _undo_button: Button
 var _islands_button: TextureButton
 var _friends_button: TextureButton
+var _challenges_button: TextureButton
+var _tracker: ChallengeTracker
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
@@ -61,9 +67,10 @@ func _ready() -> void:
 	_build_islands_button()
 	_build_help_button()
 	_build_friends_button()
+	_build_challenges()
 	_build_help()
 	_fps = Label.new()
-	_fps.position = Vector2(12, 108)
+	_fps.position = Vector2(250, 108)
 	_fps.visible = false
 	_fps.add_theme_font_size_override("font_size", 20)
 	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -71,7 +78,7 @@ func _ready() -> void:
 	add_child(_fps)
 	_fly = Label.new()
 	_fly.visible = false
-	_fly.position = Vector2(516, 34)
+	_fly.position = Vector2(618, 34)
 	_fly.add_theme_font_size_override("font_size", 26)
 	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
 	_fly.add_theme_constant_override("outline_size", 8)
@@ -90,6 +97,7 @@ func show_language() -> void:
 	_undo_button.tooltip_text = Words.t("Undo (Ctrl+Z)")
 	_islands_button.tooltip_text = Words.t("Islands")
 	_friends_button.tooltip_text = Words.t("Play together (P)")
+	_challenges_button.tooltip_text = Words.t("Challenges (R)")
 	_help_button.texture_normal = HELP_BUTTONS[Words.language]
 	_help_picture.texture = HELP_PICTURES[Words.language]
 
@@ -336,6 +344,76 @@ func _build_friends_button() -> void:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): together_pressed.emit())
 	add_child(b)
+
+
+## Opens the page with the challenges. Below it is the one that is open now.
+func _build_challenges() -> void:
+	var b := TextureButton.new()
+	b.texture_normal = CHALLENGES
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.position = Vector2(508, 8)
+	b.size = Vector2(90, 90)
+	_challenges_button = b
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func(): challenges_pressed.emit())
+	add_child(b)
+	_tracker = ChallengeTracker.new()
+	_tracker.pressed.connect(func(): challenges_pressed.emit())
+	_tracker.look_pressed.connect(func(): look_pressed.emit())
+	add_child(_tracker)
+
+
+## Null when no challenge is open.
+func show_challenge(run: ChallengeRun, with_words: bool) -> void:
+	_tracker.show_run(run, with_words)
+
+
+## A star with the picture of the challenge and confetti. The game goes on meanwhile.
+static func celebrate(layer: CanvasLayer, challenge: Dictionary) -> void:
+	var all := Control.new()
+	all.set_anchors_preset(Control.PRESET_FULL_RECT)
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(all)
+	var middle := layer.get_viewport().get_visible_rect().size / 2.0 - Vector2(0, 90)
+	for color in NetProtocol.COLORS:
+		var confetti := CPUParticles2D.new()
+		confetti.position = middle
+		confetti.amount = 24
+		confetti.one_shot = true
+		confetti.explosiveness = 0.9
+		confetti.lifetime = 2.8
+		confetti.spread = 180.0
+		confetti.initial_velocity_min = 180.0
+		confetti.initial_velocity_max = 520.0
+		confetti.gravity = Vector2(0, 420)
+		confetti.angular_velocity_max = 400.0
+		confetti.scale_amount_min = 9.0
+		confetti.scale_amount_max = 16.0
+		confetti.color = color
+		all.add_child(confetti)
+		confetti.emitting = true
+	var star := TextureRect.new()
+	star.texture = STAR
+	star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.size = Vector2(320, 320)
+	star.position = middle - star.size / 2.0
+	star.pivot_offset = star.size / 2.0
+	all.add_child(star)
+	var picture := ChallengePicture.new(challenge)
+	picture.size = Vector2(120, 80)
+	picture.position = Vector2(100, 130)
+	star.add_child(picture)
+	star.scale = Vector2.ZERO
+	var t := star.create_tween()
+	t.tween_property(star, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(2.0)
+	t.tween_property(star, "scale", Vector2.ZERO, 0.4)
+	t.tween_callback(all.queue_free)
 
 
 ## The picture of the keys. The dark sheet behind it catches clicks, so nothing

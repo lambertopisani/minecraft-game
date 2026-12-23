@@ -22,6 +22,22 @@
 
 ![La pantalla del juego](game-es.png)
 
+## Retos (tecla R)
+
+![Retos (tecla R)](challenges-es.png)
+
+## Pintar un dibujo
+
+![Pintar un dibujo](painting-es.png)
+
+## Construir un modelo
+
+![Construir un modelo](model-es.png)
+
+## El robot
+
+![El robot](robot-es.png)
+
 ## Jugar juntos (tecla P)
 
 ![Jugar juntos (tecla P)](friends-es.png)

@@ -1,0 +1,13 @@
+{
+  "age": ["little"],
+  "order": 40,
+  "area": "maths",
+  "say": {
+    "en": "Build a tower five blocks high!",
+    "es": "¡Haz una torre de cinco bloques!"
+  },
+  "goal": {
+    "type": "tower",
+    "height": 5
+  }
+}

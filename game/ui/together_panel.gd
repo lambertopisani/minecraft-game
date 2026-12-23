@@ -2,7 +2,8 @@ class_name TogetherPanel
 extends CanvasLayer
 ## The "play together" window, opened with the P key or the friends button, and
 ## the "who is playing" window, opened by clicking your own figure. The pages for
-## choosing an island are in island_pages.gd and use the same window.
+## choosing an island are in island_pages.gd, and the one with the challenges in
+## challenge_pages.gd; they use the same window.
 ##
 ## Children only need pictures: the door opens or closes their own island, and
 ## every other open island is a big coloured badge to click. Words appear only
@@ -32,6 +33,7 @@ signal photo_cropped(id: String, photo: Image)
 signal photo_removed(id: String)
 signal settings_pressed(id: String)
 signal age_chosen(id: String, age: String)
+signal colours_chosen(id: String, colours: String)
 signal voice_switched
 signal language_pressed
 signal remove_pressed(id: String)
@@ -82,6 +84,7 @@ const PAGE := Vector2(1040, 560)
 ## Where the photos of the players come from.
 var profiles: ProfileService
 var islands := IslandPages.new(self)
+var challenges := ChallengePages.new(self)
 
 var _shade: ColorRect
 var _page: Panel
@@ -484,22 +487,31 @@ func show_settings(id: String, voice_on: bool) -> void:
 	var pic := _icon(_portrait(profiles.player(id)), 100)
 	pic.position = Vector2(24, 16)
 	_page.add_child(pic)
-	var age := profiles.age_of(id)
+	var little := profiles.age_of(id) == "little"
+	var copies := profiles.copies_colours(id)
+	# Each row: the buttons as [text, chosen, what it does], and what the chosen one means.
 	var rows := [
-		[Words.t("Younger child"), age == "little", func(): age_chosen.emit(id, "little"),
-			Words.t("The game also says the name of each block aloud.")],
-		[Words.t("Older child"), age == "big", func(): age_chosen.emit(id, "big"),
-			Words.t("The game only says what each page asks.")],
-		[Words.t("Voice: on") if voice_on else Words.t("Voice: off"), false, func(): voice_switched.emit(),
+		[[[Words.t("Younger child"), little, func(): age_chosen.emit(id, "little")],
+			[Words.t("Older child"), not little, func(): age_chosen.emit(id, "big")]],
+			Words.t("The game also says the name of each block aloud.") if little \
+			else Words.t("The game only says what each page asks.")],
+		[[[Words.t("Free colours"), not copies, func(): colours_chosen.emit(id, "free")],
+			[Words.t("Follow the leader"), copies, func(): colours_chosen.emit(id, "copy")]],
+			Words.t("In models and paintings, the child copies the colours that are shown.") if copies \
+			else Words.t("In models and paintings, any colour is right.")],
+		[[[Words.t("Voice: on") if voice_on else Words.t("Voice: off"), false, func(): voice_switched.emit()]],
 			Words.t("For everybody on this PC.")],
 	]
 	for i in rows.size():
-		var b := _text_button(rows[i][0], Vector2(240, 80), rows[i][2])
-		if rows[i][1]:
-			b.add_theme_stylebox_override("normal", _box(Color("ffd93d"), 18, INK, 4))
-		b.position = Vector2(60, 136 + 94 * i)
-		_page.add_child(b)
-		_text(rows[i][3], 21, Vector2(330, 160 + 94 * i), Vector2(660, 34), HORIZONTAL_ALIGNMENT_LEFT)
+		var choices: Array = rows[i][0]
+		for j in choices.size():
+			var b := _text_button(choices[j][0], Vector2(240, 80), choices[j][2])
+			if choices[j][1]:
+				b.add_theme_stylebox_override("normal", _box(Color("ffd93d"), 18, INK, 4))
+			b.position = Vector2(60 + 252 * j, 136 + 94 * i)
+			_page.add_child(b)
+		var about := _text(rows[i][1], 21, Vector2(580 if choices.size() == 2 else 330, 136 + 94 * i), Vector2(420, 80), HORIZONTAL_ALIGNMENT_LEFT)
+		about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var remove := _text_button(Words.t("Remove player"), Vector2(240, 80), func(): show_remove(id))
 	remove.position = Vector2(60, 440)
 	_page.add_child(remove)

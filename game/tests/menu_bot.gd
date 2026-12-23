@@ -139,6 +139,71 @@ func _new_player(name: String, face: int) -> void:
 	await _click(_cards()[face])
 
 
+func _named(name: String, from: Node = null) -> Control:
+	return (from if from else main.panel._page).find_child(name, true, false)
+
+
+func _star_page() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(main.hud._challenges_button)
+
+
+## A painting, a model and a robot puzzle, from the star button to the star.
+func _play_challenges() -> void:
+	await _star_page()
+	_check(main.panel.mode() == "challenges", "the star button opens the challenges")
+	_check(_named("paint_heart") != null, "a younger child sees the paintings first")
+	await _shoot("challenges-paint")
+	await _click(_named("Tab_build"))
+	_check(_named("build_castle") != null, "and can open every model")
+	await _shoot("challenges-build")
+	await _click(_named("build_plane"))
+	_check(main.run != null and main.run.challenge["id"] == "build_plane" and _playing(), "one click starts a model")
+	_check(main.run.box().has_volume() and not main.run.todo().is_empty(), "with see-through blocks for the first layer")
+	await _shoot("model")
+	await _press_key(KEY_G)
+	_check(main._overview != null, "G shows all of it")
+	await _shoot("see-it-all")
+	await _press_key(KEY_G)
+	_check(main._overview == null and main.player.camera.current, "and G goes back")
+	await _star_page()
+	await _click(_named("PutAway"))
+	_check(main.run == null, "a model can be put away")
+	await _click(_named("Tab_paint"))
+	await _click(_named("paint_heart"))
+	_check(main.run != null and Challenges.is_paint(Blocks.PALETTE[main.selected]), "a painting starts with a colour in hand")
+	main._on_paint(main.run.todo().keys()[0], false)
+	await _shoot("painting")
+	await _star_page()
+	await _click(_named("PutAway"))
+	_check(main.panel.mode() == "keep", "a painting may stay on the island")
+	await _shoot("keep")
+	await _click(_named("Keep"))
+	_check(main.run == null and main.panel.mode() == "challenges", "it stays")
+	await _click(_named("Tab_more"))
+	await _shoot("challenges-more")
+	await _click(_named("robot_straight"))
+	_check(main.robots.is_open(), "a robot puzzle opens")
+	await _click(_with_picture(RobotPanel.CARDS["right"], main.robots))
+	await _shoot("robot")
+	main.robots.step_seconds = 0.1
+	await _click(_named("Go", main.robots))
+	await _until(func(): return not main.robots.running(), "the robot")
+	_check(main.robots.is_open() and not main.robots.finished(), "one step is too few, so try again")
+	for i in 2:
+		await _click(_with_picture(RobotPanel.CARDS["right"], main.robots))
+	await _click(_named("Go", main.robots))
+	await _until(func(): return main.robots.finished(), "the flower")
+	_check(main.profiles.stars_of(main.profiles.current_id).has("robot_straight"), "three steps bring a star")
+	await _shoot("robot-star")
+	await _until(func(): return not main.robots.is_open(), "the end of the puzzle")
+	await _star_page()
+	await _click(_named("Robot"))
+	_check(main.robots.is_open(), "the robot helps on the island too")
+	await _click(_named("Close", main.robots))
+	_check(not main.robots.is_open() and _playing(), "back to the game after the robot")
+
+
 func _play() -> void:
 	await _until(func(): return main._menu_ready, "the menu")
 	var said: Voice = main.voice
@@ -297,14 +362,18 @@ func _play() -> void:
 	_check(main.panel.mode() == "settings", "the PIN opens a player's settings")
 	var leo: String = main.profiles.players[1]["id"]
 	main.panel.age_chosen.emit(leo, "big")
-	await _shoot("settings")
 	_check(main.profiles.age_of(leo) == "big", "older child")
+	_check(not main.profiles.copies_colours(leo), "colours are free at first")
+	await _click(_button_named(Words.t("Follow the leader")))
+	_check(main.profiles.copies_colours(leo), "a grown-up can ask to copy the colours")
+	await _shoot("settings")
 	main.panel.show_remove(leo)
 	await _shoot("remove")
 	await _click(_button_named(Words.t("Remove")))
 	_check(main.profiles.players.size() == 1 and main.panel.mode() == "players", "Leo is off the list")
 	await _click(_icon("close"))
 	_check(_playing(), "back to the game")
+	await _play_challenges()
 	main.panel.islands.show_leave([1, 2])
 	await _shoot("leave")
 	main.panel.show_grown_ups(main.store.device_id, PackedStringArray(["192.168.1.20"]), 2)

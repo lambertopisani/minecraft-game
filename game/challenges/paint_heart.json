@@ -1,0 +1,17 @@
+{
+  "age": ["little", "big"],
+  "order": 1,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the heart! Pick a colour and click on the squares.",
+    "es": "¡Pinta el corazón! Elige un color y haz clic en los cuadros."
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "K": "pink"
+    },
+    "picture": [".RR...RR.", "RKKR.RRRR", "RKRRRRRRR", "RRRRRRRRR", ".RRRRRRR.", "..RRRRR..", "...RRR...", "....R...."]
+  }
+}

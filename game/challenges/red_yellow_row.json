@@ -1,0 +1,14 @@
+{
+  "age": ["little"],
+  "order": 90,
+  "area": "maths",
+  "say": {
+    "en": "Make a row: red, yellow, red, yellow, red, yellow!",
+    "es": "¡Haz una fila: rojo, amarillo, rojo, amarillo, rojo, amarillo!"
+  },
+  "goal": {
+    "type": "pattern",
+    "row": ["red", "yellow"],
+    "times": 3
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "age": ["little", "big"],
+  "order": 3,
+  "area": "engineering",
+  "say": {
+    "en": "Build the control tower of the airport. The people up there tell the planes when to land.",
+    "es": "Haz la torre de control del aeropuerto. Desde arriba avisan a los aviones cuándo aterrizar."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "S": "stone",
+      "W": "white",
+      "P": "planks",
+      "B": "blue",
+      "R": "red",
+      "Y": "yellow"
+    },
+    "layers": [
+      [".....", "..S..", ".SSS.", "..S..", "....."],
+      [".....", "..W..", ".WWW.", "..W..", "....."],
+      [".....", "..S..", ".SSS.", "..S..", "....."],
+      [".....", "..W..", ".WWW.", "..W..", "....."],
+      [".PPP.", "PPPPP", "PPPPP", "PPPPP", ".PPP."],
+      [".BBB.", "B...B", "B...B", "B...B", ".BBB."],
+      [".....", ".RRR.", ".RRR.", ".RRR.", "....."],
+      [".....", ".....", "..Y..", ".....", "....."]
+    ]
+  }
+}

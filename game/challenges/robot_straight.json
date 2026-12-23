@@ -1,0 +1,16 @@
+{
+  "age": ["little"],
+  "order": 20,
+  "area": "programming",
+  "say": {
+    "en": "Help the robot get to the flower!",
+    "es": "¡Ayuda al robot a llegar a la flor!"
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R..F"],
+    "facing": "right",
+    "cards": ["up", "down", "left", "right"]
+  },
+  "solution": ["right", "right", "right"]
+}

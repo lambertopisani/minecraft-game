@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 6,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the submarine!",
+    "es": "¡Pinta el submarino!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue"
+    },
+    "picture": ["......RR....", "......R.....", ".....OOO....", "....OOOOO...", ".YYYYYYYYYY.", "RYBBYBBYBBYY", "RYBBYBBYBBYY", ".YYYYYYYYYY."]
+  }
+}

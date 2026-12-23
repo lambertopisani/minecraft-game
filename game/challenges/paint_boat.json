@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 11,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the boat!",
+    "es": "¡Pinta el barco!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "B": "blue"
+    },
+    "picture": [".....R......", ".....RR.....", ".....RRR....", ".....O......", "...YYYYY....", "...YBYBY....", "RRRRRRRRRRRR", ".RRRRRRRRRR.", "BBBBBBBBBBBB", "BBBBBBBBBBBB"]
+  }
+}

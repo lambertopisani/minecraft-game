@@ -1,0 +1,19 @@
+{
+  "age": ["big"],
+  "order": 90,
+  "area": "programming",
+  "say": {
+    "en": "The robot can put down blocks. Build a wall with it.",
+    "es": "El robot sabe poner bloques. Haz un muro con él."
+  },
+  "goal": {
+    "type": "robot",
+    "map": ["R1111"],
+    "facing": "right",
+    "cards": ["forward", "block", "loop"],
+    "slots": 4
+  },
+  "solution": ["loop"],
+  "loop": ["forward", "block"],
+  "times": 4
+}

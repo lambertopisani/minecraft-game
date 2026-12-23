@@ -1,0 +1,21 @@
+{
+  "age": ["little", "big"],
+  "order": 7,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the control tower of the airport!",
+    "es": "¡Pinta la torre de control del aeropuerto!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "O": "orange",
+      "Y": "yellow",
+      "G": "green",
+      "B": "blue",
+      "P": "purple"
+    },
+    "picture": ["....R....", "...RRR...", ".RRRRRRR.", ".BBYBYBB.", ".BBYBYBB.", "..OOOOO..", "...PPP...", "...PPP...", "...PPP...", "..GGGGG.."]
+  }
+}
