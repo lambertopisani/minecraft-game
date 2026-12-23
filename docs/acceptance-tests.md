@@ -53,8 +53,8 @@ Automated (run on every push):
 
 By hand, with the 2022 laptop as host and the same `.exe` on every PC:
 
-- [ ] **Pairing.** Follow "Play together" in the README. A PC that is not paired
-      sees a lock on the badge and cannot get in without the code.
+- [ ] **Linking.** Follow "Play together" in the README. A PC that is not linked
+      sees a lock on the island and cannot get in without a code.
 - [ ] **Joining.** From pressing P to standing on the island takes under 15
       seconds, without typing an address.
 - [ ] **Building together.** Three PCs build at the same time for 10 minutes. Then
@@ -64,9 +64,9 @@ By hand, with the 2022 laptop as host and the same `.exe` on every PC:
 - [ ] **Pictures.** Press X, C, V, B and N: the others see each one above your head.
 - [ ] **Names.** Each child types their own name and picks a face on one PC.
       Everybody sees the name above their character. Start the game on another
-      paired PC while the host's island is open: their picture is already there.
+      linked PC while the game is open here: their picture is already there.
 - [ ] **Photos.** Add a photo to one player (pencil, tick, camera, PIN). It appears
-      on the other paired PCs without adding it again.
+      on the other linked PCs without adding it again.
 - [ ] **Undo.** Two players build; one presses Undo. Only their own block goes.
 - [ ] **Lost Wi-Fi.** Turn a visitor's Wi-Fi off for 20 seconds and on again. The
       Wi-Fi picture appears, then the game continues in the same place.
@@ -99,11 +99,11 @@ By hand:
 - [ ] **Own place.** Two children take turns on one PC and island. Each goes on where they were.
 - [ ] **A new PC.** On a PC where nobody has played, Link PC on the first page shows the
       players of the other PC once the code is typed, without adding anybody.
-- [ ] **Visiting from the menu.** Start the game on a paired PC while the host plays: its
-      badge is on the islands page, and one click goes there.
+- [ ] **Visiting from the menu.** Start the game on a linked PC while the host plays: its
+      picture is on the islands page, and one click goes there.
 - [ ] **Leaving with visitors.** The host picks another island while somebody visits: the
       game asks first.
-- [ ] **Removing a player.** Remove a test player on one PC. It disappears from a paired PC
+- [ ] **Removing a player.** Remove a test player on one PC. It disappears from a linked PC
       the next time they meet.
 - [ ] **Speed.** On the 2016 laptop the islands page opens within a second, and F3 stays above 30.
 
@@ -250,3 +250,24 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Back to zero.** From your PC, put one child back to zero. The other child keeps everything, and the old points do not come back
       after the next visit.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30.
+
+## Linking once and sharing with one button
+
+Automated (the first on every push; the second needs Linux and root, see `tools/sharing_test.py`):
+
+- [ ] Unit tests cover the family: one code links with every PC, a forged introduction gets nothing, a removed PC is removed
+      everywhere, old links still work, colours are never the same twice.
+- [ ] Sharing test: `SHARING RESULT: PASS`. Four PCs with their own network card find each other, two islands are shared at
+      once, and a PC behind a firewall says that nobody can see it.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **No new codes.** PCs that were linked before see each other's islands without a code.
+- [ ] **One code.** Link a third PC with one of them. It sees the islands of both.
+- [ ] **Share.** A child presses P and clicks Share island. No PIN. The others hear it and see the picture within a few seconds.
+- [ ] **Two islands.** Two PCs share at the same time, and both pictures are there on a third.
+- [ ] **Stop.** The same child clicks again. The picture disappears on the others.
+- [ ] **Colours.** Each child picks one. A taken one cannot be clicked. On an island everybody looks different.
+- [ ] **Public Wi-Fi.** Set the Wi-Fi of a test PC to Public and share there. After some seconds it says that the others cannot see the
+      island. Set it back to Private.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 while two other PCs share.

@@ -43,3 +43,6 @@ jobs:
 
       - name: Parent controls (three copies of the game)
         run: python3 tools/parent_test.py ./godot
+
+      - name: Sharing (four PCs on a pretend home network)
+        run: sudo python3 tools/sharing_test.py ./godot

@@ -28,6 +28,8 @@ func _go() -> void:
 	await _make_scene()
 	main.profiles.add("Leo", "face2")
 	main.profiles.choose(main.profiles.players[0]["id"])
+	main.profiles.set_color(main.profiles.players[1]["id"], 2)
+	main.profiles.set_color(main.profiles.players[0]["id"], 1)
 	for language in Words.NAMES:
 		Words.language = language
 		main.hud.show_language()
@@ -148,8 +150,9 @@ func _pages() -> void:
 	var panel: TogetherPanel = main.panel
 	var picture: Texture2D = main.saves.picture(main.world_name)
 	var friend := {"id": FRIEND, "players": 2, "paired": true, "full": false, "same_version": true,
-		"names": ["Leo", "Zoe"], "colors": PackedInt32Array([2, 4]), "picture": picture}
-	var other := friend.merged({"id": "cd" + FRIEND.substr(2), "players": 1, "names": ["Papa"], "colors": PackedInt32Array([1])}, true)
+		"names": ["Leo", "Zoe"], "colors": PackedInt32Array([2, 4]), "picture": IslandPages.LANDSCAPES[Landscapes.BEACH]}
+	var other := friend.merged({"id": "cd" + FRIEND.substr(2), "players": 1, "names": ["Papa"], "colors": PackedInt32Array([0]),
+		"picture": IslandPages.LANDSCAPES[Landscapes.RACE_TRACK]}, true)
 	main.sharing.set_process(false)
 	main.sharing.finder.stop()
 	panel.close()

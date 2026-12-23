@@ -14,6 +14,10 @@
 
 ![Change or remove a player](edit-en.png)
 
+## Pick your colour
+
+![Pick your colour](colors-en.png)
+
 ## Pick an island
 
 ![Pick an island](islands-en.png)
@@ -70,17 +74,21 @@
 
 ![Play together (P key)](friends-en.png)
 
+## When PCs do not see each other
+
+![When PCs do not see each other](trouble-en.png)
+
 ## Grown-ups
 
 ![Grown-ups](adults-en.png)
 
-## Grown-ups: link a new PC
+## Grown-ups: link this PC with another one
 
-![Grown-ups: link a new PC](link-en.png)
+![Grown-ups: link this PC with another one](link-en.png)
 
-## Grown-ups: the code for another PC
+## Grown-ups: the code for a new PC
 
-![Grown-ups: the code for another PC](code-en.png)
+![Grown-ups: the code for a new PC](code-en.png)
 
 ## On the child's PC: the code for a parent's PC
 

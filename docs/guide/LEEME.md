@@ -14,6 +14,10 @@
 
 ![Cambiar o quitar un jugador](edit-es.png)
 
+## Elige tu color
+
+![Elige tu color](colors-es.png)
+
 ## Elige una isla
 
 ![Elige una isla](islands-es.png)
@@ -70,17 +74,21 @@
 
 ![Jugar juntos (tecla P)](friends-es.png)
 
+## Cuando los PCs no se ven
+
+![Cuando los PCs no se ven](trouble-es.png)
+
 ## Adultos
 
 ![Adultos](adults-es.png)
 
-## Adultos: vincular un PC nuevo
+## Adultos: vincular este PC con otro
 
-![Adultos: vincular un PC nuevo](link-es.png)
+![Adultos: vincular este PC con otro](link-es.png)
 
-## Adultos: el código para otro PC
+## Adultos: el código para un PC nuevo
 
-![Adultos: el código para otro PC](code-es.png)
+![Adultos: el código para un PC nuevo](code-es.png)
 
 ## En el PC del niño: el código para el PC de los padres
 

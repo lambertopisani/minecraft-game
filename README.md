@@ -53,7 +53,7 @@ Every page of the game has a labelled picture: [in English](docs/guide/README.md
 
 When the game starts, each child clicks their own picture. Somebody new clicks
 the green **+**, types a name (on the keyboard, or by clicking letters) and
-chooses a drawn face. The pencil changes a name or picture later. To switch player
+chooses a drawn face and a colour. The pencil changes them later. To switch player
 during the game, press Esc and click your own figure at the top right. Every
 player goes on where they last were on that island, with the block they had.
 
@@ -62,7 +62,7 @@ whether a player is a younger or an older child, switch the voice on or off, or
 remove a player from the list.
 
 To **remove a player**, click their pencil and then the bin at the bottom left. It asks for
-the PIN and whether you are sure. Paired PCs remove the player too, the next time they
+the PIN and whether you are sure. Linked PCs remove the player too, the next time they
 meet. The islands that player made stay.
 
 To use a photo instead (JPG, PNG or WebP):
@@ -73,15 +73,14 @@ To use a photo instead (JPG, PNG or WebP):
    **Turn** helps if the photo lies on its side.
 4. Click the green tick. The child can now choose between the photo and a face.
 
-Do this on one PC only. Paired PCs copy the list and the photos to each other
+Do this on one PC only. Linked PCs copy the list and the photos to each other
 whenever they meet, so a child finds their picture on every PC. **Remove photo**
 deletes it on all of them, the next time they meet. The game keeps a small copy
 in `%APPDATA%\KidsBlocks\photos` and does not touch your original.
 
-For the copying, the other PC's island must be open. On a PC
-that has never been paired, or while the host is off, only the players made on
-that PC appear. Names and photos are only sent to PCs
-you paired, inside your home network, and they are encrypted on the way.
+For the copying, the game must be open on both PCs; no island has to be shared. On a PC
+that was never linked, only the players made on that PC appear. Names and photos are only sent to PCs
+you linked, inside your home network, and they are encrypted on the way.
 
 ### Islands
 
@@ -94,7 +93,7 @@ at the top left of the game (press Esc first to get the mouse pointer).
   somebody last built, and below it is who made the island. The yellow one is where you were last.
 - **Green +** makes a new island: the child picks a landscape from six pictures (see
   [Landscapes and weather](#landscapes-and-weather)). There is room for six on each PC.
-- **On the right** are islands that are open on other PCs. Click one to visit it.
+- **On the right** are the islands that friends share on other PCs, with a picture and who is there. Click one to visit it.
 - **Your face with the arrow** goes back to "who is playing". So does Esc at the start of the game.
 - **Red button** saves and closes the game.
 
@@ -216,7 +215,7 @@ other PCs. In challenges there are always all blocks.
 ![Models to build](docs/images/challenges.png)
 
 The **star** button (or R) opens three pages. Challenges only come when a child asks for one.
-Nothing has a clock and nothing can go wrong. A finished one gives a star, which also goes to paired PCs.
+Nothing has a clock and nothing can go wrong. A finished one gives a star, which also goes to linked PCs.
 
 - **Pictures to paint:** 20 pictures and an empty canvas. The game puts up a white wall, and
   the child clicks or drags to paint its squares.
@@ -306,53 +305,56 @@ it. The host keeps the only real copy, so nothing can get out of step. What
 visitors build stays on the host's island and is saved there. Each visitor's
 own island waits safely at home.
 
-### Once for each PC, by a grown-up
+### Link each new PC once, by a grown-up
 
-Every PC needs the same version of the game and the same home Wi-Fi.
+Every PC needs the same version of the game and the same home Wi-Fi. No island has to be open.
 
-1. **On the host** (usually the 2022 laptop) press **P**, then click the
-   **lock** ("Grown-ups"). Choose a 4-digit PIN the first time. Then click
-   **Let another PC visit**. A page with a six-digit code appears.
-2. **Windows asks about the firewall** the first time. Tick **Private networks**
-   only, and click **Allow access**. (A child's account may ask for an
-   administrator password.) Only the host needs this.
-3. **On the other PC** press **P**. The host's badge appears, for example a red
-   star, with a small lock on it. Click it and type the code.
+1. **On a PC where you already play,** press **P**, click **Grown-ups: link another PC** and type the PIN (choose a
+   4-digit one the first time). A page with a six-digit code appears.
+2. **On the new PC,** click **Link PC** on the very first page and type the code. The players and photos
+   appear, so do not add them again.
 
-**A new PC** that nobody has played on yet can get the players first: on the first page
-click **Link PC** (*Vincular PC*) at the bottom left, then the badge, and type the code.
-All players and photos from the other PC then appear, so do not add them again.
+That is all. The new PC is now linked **both ways** and with **every PC you linked before**, also with those that are switched
+off now: they hear about it the next time they meet. Example: the kids' PC and yours are linked. You link dad's PC with
+yours, and dad's PC and the kids' PC can visit each other too.
 
-A code works for one PC and two minutes, and only while its page stays open. The
-page closes when the PC is paired. For the next PC press **P**, click the
-**lock**, type your PIN again and click **Let another PC visit**.
+After each PC a new code appears by itself, for the next one. PCs that were linked in an older version need no new code.
 
-### Every time after that, by the children
+**Windows asks about the firewall** the first time. Tick **Private networks** only, and click **Allow
+access**. (A child's account may ask for an administrator password.) Do this on every PC that will share an island.
 
-- **Host:** just start the game and pick an island. It opens to the others by itself.
-  The **door** on the P page closes and opens it. Changing to another island sends
-  visitors home, so the game asks first.
-- **Visitor:** click the badge on the page with the islands, or press **P** and click it there. Press **P** and click the
-  **house** to go home.
-- Everybody has their own colour, their own Undo, and a heart above their head
-  that shows through hills. The little figures at the top right show who is
-  playing; the one on a white card is you.
+### Every day, by the children
+
+![The page for playing together](docs/guide/friends-en.png)
+
+- **To share:** press **P** and click **Share island**. No PIN. The others hear it and see it right away. The same button
+  stops sharing. The game remembers the choice for the next time.
+- **To visit:** click the picture of the island, on the right of the page with the islands or on the P page. Press **P** and
+  click the **house** to go home.
+- **Several islands at the same time:** each PC can share one, so two pairs can play on two islands. Changing to
+  another island sends visitors home, so the game asks first.
+- **Colours:** each child picks their own, once, and wears it everywhere. Colours that somebody else has cannot be picked. The little
+  figures at the top right show who is playing. The one on a white card is you, the one with a house owns the island.
+- Everybody has their own Undo, and a heart above their head that shows through hills.
 - If the Wi-Fi drops, the visitor sees a Wi-Fi picture and is reconnected
   automatically (it tries for a minute). Their character dozes until then.
 
-### If the badge does not appear
+### If the others do not see an island
 
-1. Check that both PCs are on the same Wi-Fi, not one on a guest network.
-2. On the host, check that Windows calls the Wi-Fi a **Private** network
-   (*Settings > Network & internet > Wi-Fi > properties*), and that Block
-   Island is allowed in *Windows Security > Firewall > Allow an app*. Another
-   antivirus with its own firewall may need the same permission.
-3. Some routers block searching. On the host, the lock page shows the PC's
-   address, such as `192.168.1.20`. On the visitor, open the **Link PC** page, type
-   that address and click **Look there too**.
+The game notices it. Under **Share island** it says whether the others can see the island, and **What can I do?** shows
+these steps:
+
+1. Open the game on both PCs, on the same Wi-Fi, not one on a guest network.
+2. Tell Windows that the Wi-Fi is your home: *Settings > Network & internet > Wi-Fi > properties > **Private network***. Do it on
+   each PC. With "Public", a PC sees the others but nobody sees it.
+3. Let the game through: *Windows Security > Firewall > Allow an app*, and tick Private for BlockIsland. Another
+   antivirus with its own firewall may need the same.
+4. All PCs need the newest version of the game.
+5. Some routers block searching. The same page shows the address of the PC, such as `192.168.1.20`, and has a
+   place to type the address of the other one.
 
 Forgot the PIN? Close the game and delete `together.json` in
-`%APPDATA%\KidsBlocks`. Islands are not touched, but that PC must be paired
+`%APPDATA%\KidsBlocks`. Islands are not touched, but that PC must be linked
 again, also with your own PC. If it was paused, it is not any more.
 
 ## 4. Manage the kids' islands from your own PC

@@ -256,7 +256,7 @@ func show_main(open: bool, visiting: String, picture: Texture2D) -> void:
 	icon.position = Vector2(12, 10)
 	share.add_child(icon)
 	var label := _name_label(Words.t("Stop sharing") if open else Words.t("Share island"), Vector2(114, 34), Vector2(244, 50))
-	label.add_theme_font_size_override("font_size", 30)
+	label.add_theme_font_size_override("font_size", 26)
 	share.add_child(label)
 	_seen_label = _text("", 21, Vector2(50, 512), Vector2(390, 56))
 	_seen_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
