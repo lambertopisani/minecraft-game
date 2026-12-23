@@ -110,12 +110,19 @@ child picks a picture --> Landscapes.DEFS[...] --> TerrainGen   the land and its
 | Weather | The PC that owns the island picks the kind and sends one number with the animals. Each PC fades clouds, rain and rainbow by itself | Everybody sees the same, for four bytes. |
 | Rain and snow | One mesh of 1600 drops, moved by the graphics card (`rain.gdshader`) | Next to no work for the processor of the 2016 laptop. |
 | Roofs | A picture with the height of every column (`RainMap`), read chunk by chunk while clouds gather | It must not rain inside a child's house. |
-| Six kinds of animals everywhere, with rabbits and ducks | Checked by a test | "Pet all six kinds" and "take the rabbit home" work on every island. |
+| Six kinds of animals, with rabbits and ducks, on every island that is not calm | Checked by a test | "Pet all six kinds" and "take the rabbit home" work there. On a calm island they are not shown. |
+
+**Race track.** `core/race_track.gd` lays the road, the pit lane, the garages, the grandstand and the lights with normal
+blocks when the island is made. `RaceTrack.line()` is the middle of the road in driving order; a test drives along it and
+checks that it is closed, level, nine blocks wide and free. Animals stay off the road on a stroll.
+
+**Calm.** `"calm": true` in `core/landscapes.gd` stops the clock at noon and keeps clouds away. Visitors need nothing extra,
+because the PC that owns the island tells them the time and the weather anyway.
 
 **To add a landscape:** one entry in `core/landscapes.gd` (name, sentence, animals, ground, weather), its shape and
 plants in `SHAPES` in `core/terrain_gen.gd` (and its ground in `_fill_chunks`), a picture from
-`tests/landscape_shots.gd` named in `ui/island_pages.gd`, the Spanish texts and the recordings. The page makes
-room for up to six. Tests find what is missing.
+`tests/landscape_shots.gd` named in `ui/island_pages.gd`, the Spanish texts and the recordings. The page is
+full with six, so a seventh needs smaller pictures. Tests find what is missing.
 
 ## Challenges and the robot
 

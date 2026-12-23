@@ -18,18 +18,28 @@ const SHAPES := {
 	Landscapes.BEACH: {"low": -2.0, "hills": 10.0, "plants": {Blocks.SAND: 0.006, Blocks.GRASS: 0.012}},
 	Landscapes.SNOW: {"low": 1.0, "hills": 27.0, "plants": {Blocks.SNOW: 0.008}},
 	Landscapes.DESERT: {"low": 3.0, "hills": 13.0, "plants": {Blocks.SAND: 0.004, Blocks.GRASS: 0.02}},
+	Landscapes.RACE_TRACK: {"low": 3.0, "hills": 9.0, "plants": {Blocks.GRASS: 0.012}},
+	Landscapes.PLAIN: {"low": 3.0, "hills": 4.0, "plants": {Blocks.GRASS: 0.0015}},
 }
-## The pond in the desert: its size, how far the grass reaches, and where the dunes begin.
+## The pond in the desert and inside the race track: its size, how far the grass reaches, and where the dunes begin.
 const POND := 6.0
 const POND_GRASS := 10.5
 const POND_EDGE := 19.0
 
 
 static func generate(world: VoxelWorld, seed_value: int, landscape := Landscapes.MEADOW) -> void:
-	var oasis := _oasis(world, seed_value) if landscape == Landscapes.DESERT else Vector2.INF
-	var heights := _heights(world, seed_value, landscape, oasis)
+	var oasis := Vector2.INF
+	var road := PackedFloat32Array()  # how far every column is from the race track
+	if landscape == Landscapes.DESERT:
+		oasis = _oasis(world, seed_value)
+	elif landscape == Landscapes.RACE_TRACK:
+		oasis = Vector2(RaceTrack.middle(world)) + RaceTrack.POND
+		road = RaceTrack.distances(world)
+	var heights := _heights(world, seed_value, landscape, oasis, road)
 	_fill_chunks(world, heights, seed_value, landscape, oasis)
-	_plant(world, heights, seed_value, SHAPES[landscape]["plants"])
+	_plant(world, heights, seed_value, SHAPES[landscape]["plants"], road)
+	if landscape == Landscapes.RACE_TRACK:
+		RaceTrack.build(world, seed_value)
 
 
 ## The desert's pond lies near the middle, where children start.
@@ -39,7 +49,7 @@ static func _oasis(world: VoxelWorld, seed_value: int) -> Vector2:
 
 
 ## Surface height for every column, indexed x + z * size_x.
-static func _heights(world: VoxelWorld, seed_value: int, landscape: String, oasis: Vector2) -> PackedInt32Array:
+static func _heights(world: VoxelWorld, seed_value: int, landscape: String, oasis: Vector2, road: PackedFloat32Array) -> PackedInt32Array:
 	var hills := FastNoiseLite.new()
 	hills.seed = seed_value
 	hills.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -72,10 +82,12 @@ static func _heights(world: VoxelWorld, seed_value: int, landscape: String, oasi
 			if dunes:  # long ridges with round valleys
 				rise = pow(1.0 - absf(rise * 2.0 - 1.0), 2.0)
 			var h := base + rise * high * land
-			if dunes:
+			if oasis != Vector2.INF:
 				var away := Vector2(x, z).distance_to(oasis) + shape.get_noise_2d(x * 4.0, z * 4.0) * 2.0
 				var shore := lerpf(SEA_LEVEL - 3.0, SEA_LEVEL + 1.5, smoothstep(POND * 0.4, POND + 1.0, away))
 				h = lerpf(shore, h, smoothstep(POND_GRASS - 1.0, POND_EDGE, away))
+			if not road.is_empty():
+				h = lerpf(h, RaceTrack.HEIGHT + 0.5, RaceTrack.level(x, z, Vector2i(centre), road[x + z * sx]))
 			heights[x + z * sx] = clampi(int(h), 2, MAX_HEIGHT)
 	return heights
 
@@ -98,7 +110,7 @@ static func _fill_chunks(world: VoxelWorld, heights: PackedInt32Array, seed_valu
 					var under := Blocks.SAND
 					var surface := Blocks.WATER
 					match landscape:
-						Landscapes.MEADOW:
+						Landscapes.MEADOW, Landscapes.RACE_TRACK, Landscapes.PLAIN:
 							if h > SEA_LEVEL + 17:
 								top = Blocks.STONE
 								under = Blocks.STONE
@@ -138,7 +150,7 @@ static func _fill_chunks(world: VoxelWorld, heights: PackedInt32Array, seed_valu
 			chunk.data = data
 
 
-static func _plant(world: VoxelWorld, heights: PackedInt32Array, seed_value: int, chances: Dictionary) -> void:
+static func _plant(world: VoxelWorld, heights: PackedInt32Array, seed_value: int, chances: Dictionary, road: PackedFloat32Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var most: float = chances.values().max()
@@ -154,6 +166,8 @@ static func _plant(world: VoxelWorld, heights: PackedInt32Array, seed_value: int
 			var ground := world.get_block_xyz(x, h, z)
 			if roll >= chances.get(ground, 0.0) or h <= SEA_LEVEL or h > MAX_HEIGHT - 8:
 				continue
+			if not road.is_empty() and RaceTrack.level(x, z, RaceTrack.middle(world), road[x + z * sx]) > 0.7:
+				continue  # nothing in the way of the cars
 			var cell := Vector2i(x / TREE_SPACING, z / TREE_SPACING)
 			if taken.has(cell):
 				continue

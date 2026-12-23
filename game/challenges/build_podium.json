@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 16,
+  "area": "engineering",
+  "say": {
+    "en": "Build the podium for first, second and third place!",
+    "es": "¡Haz el podio para el primero, el segundo y el tercero!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "K": "black",
+      "W": "white",
+      "Y": "yellow",
+      "S": "stone",
+      "O": "orange"
+    },
+    "layers": [
+      ["KWKWKWKWK", "SSSYYYOOO", "SSSYYYOOO"],
+      ["WKWKWKWKW", "SSSYYY...", "SSSYYY..."],
+      ["KWKWKWKWK", "...YYY...", "...YYY..."],
+      ["WKWKWKWKW", ".........", "........."],
+      ["KWKWKWKWK", ".........", "........."],
+      ["WKWKWKWKW", ".........", "........."]
+    ]
+  }
+}

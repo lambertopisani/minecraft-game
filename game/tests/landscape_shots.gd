@@ -59,12 +59,20 @@ func _go() -> void:
 					best = score
 					eye = from
 					target = from + way * 12.0 + Vector3.DOWN * 4.2
+		if landscape == Landscapes.RACE_TRACK:  # over the garages to the start line
+			eye = Vector3(104, 39, 131)
+			target = Vector3(131, 26, 101)
+		elif landscape == Landscapes.PLAIN:  # a wide view
+			eye = Vector3(150, 32, 146)
+			target = Vector3(138, 27, 130)
 		var way := (target - eye) * Vector3(1, 0, 1)
 		var herd := AnimalHerd.new(world, 3)
 		var side := way.normalized().rotated(Vector3.UP, -PI / 2.0)
 		var kinds: Array = Landscapes.DEFS[landscape]["animals"].keys().slice(0, 2)
+		if landscape == Landscapes.RACE_TRACK:
+			kinds = []  # too small to see from up there
 		var taken: Array[Vector3] = []
-		for i in 6:
+		for i in 6 if not kinds.is_empty() else 0:
 			for step in 60:  # the nearest free spots on the ground, left and right in turns
 				var far := 8.5 + i * 1.4 + step * 0.15
 				var at: Vector3 = eye + way.normalized() * far + side * [0.17, -0.18, 0.32, -0.35, 0.0][(i * 2 + step) % 5] * far

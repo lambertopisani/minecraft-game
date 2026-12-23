@@ -23,6 +23,8 @@ const LANDSCAPES := {
 	Landscapes.BEACH: preload("res://ui/landscapes/beach.png"),
 	Landscapes.SNOW: preload("res://ui/landscapes/snow.png"),
 	Landscapes.DESERT: preload("res://ui/landscapes/desert.png"),
+	Landscapes.RACE_TRACK: preload("res://ui/landscapes/race_track.png"),
+	Landscapes.PLAIN: preload("res://ui/landscapes/plain.png"),
 }
 
 var panel: TogetherPanel

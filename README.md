@@ -6,7 +6,7 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 4, third part (landscapes and weather).** Each child picks their own
+**Status: Milestone 4, fourth part (race track, and an island just for building).** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
 blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
@@ -93,7 +93,7 @@ at the top left of the game (press Esc first to get the mouse pointer).
 
 - **Click a picture** to play on that island. The picture shows the place where
   somebody last built, and below it is who made the island. The yellow one is where you were last.
-- **Green +** makes a new island: the child picks a landscape from four pictures (see
+- **Green +** makes a new island: the child picks a landscape from six pictures (see
   [Landscapes and weather](#landscapes-and-weather)). There is room for six on each PC.
 - **On the right** are islands that are open on other PCs. Click one to visit it.
 - **Your face with the arrow** goes back to "who is playing". So does Esc at the start of the game.
@@ -140,7 +140,7 @@ out. The island remembers the time of day, and everybody on it sees the same.
 
 ### Landscapes and weather
 
-![Meadow, beach, snow and desert](docs/images/landscapes.png)
+![Meadow, beach, snow, desert, race track and just building](docs/images/landscapes.png)
 
 | Landscape | What is there | Its own animals | Weather |
 | --- | --- | --- | --- |
@@ -148,9 +148,16 @@ out. The island remembers the time of day, and everybody on it sees the same.
 | Beach | Sand, palm trees, shallow water | Turtles, crabs | Rain, then a rainbow |
 | Snow | White hills, pines, ice | Penguins, foxes | Snow |
 | Desert | Dunes, cactuses, a pond with palm trees | Camels, lizards | Now and then rain and a rainbow |
+| Race track | A ready-made track, pit lane, garages, grandstand, start lights | The usual ones, few | Rain, then a rainbow |
+| Just building | Nearly flat grass, a few trees | None | Always a clear day, no night |
 
 Islands from before this version are meadows. Their land stays as it was; only the weather is new.
-Rabbits and ducks live everywhere, so all challenges work on every island.
+Rabbits and ducks live everywhere except on the island just for building, where the challenges with animals are not shown.
+
+![A race car on the race track](docs/images/race-track.png)
+
+The race track is made of normal blocks, so children can change it, and Undo works. The road is level and nine blocks
+wide everywhere, ready for the cars that come later. The teams and colours are made up.
 
 ![Rain, snow and rainbows](docs/images/weather.png)
 
@@ -158,7 +165,7 @@ Clouds come every few minutes, and most of the time they bring rain or snow for 
 changes nothing on the island, stops at roofs, and there is no thunder. A rainbow is
 opposite the sun. Everybody on an island sees the same weather.
 
-The third tab of the picture bar has **snow, ice, cactus, palm leaves and pine branches**, for every island.
+The third tab of the picture bar has **snow, ice, cactus, palm leaves, pine branches, road and chequered blocks**, for every island.
 
 ### Challenges and the robot
 
@@ -167,10 +174,10 @@ The third tab of the picture bar has **snow, ice, cactus, palm leaves and pine b
 The **star** button (or R) opens three pages. Challenges only come when a child asks for one.
 Nothing has a clock and nothing can go wrong. A finished one gives a star, which also goes to paired PCs.
 
-- **Pictures to paint:** 16 pictures and an empty canvas. The game puts up a white wall, and
+- **Pictures to paint:** 20 pictures and an empty canvas. The game puts up a white wall, and
   the child clicks or drags to paint its squares.
 - **Models to build:** plane, submarine, control tower, runway, helicopter, rocket, boat, train,
-  truck, castle, bridge, robot and a cat house. See-through blocks show the layer to build now, like the steps of a building kit.
+  truck, castle, bridge, robot, a cat house, race car, garage, podium and trophy. See-through blocks show the layer to build now, like the steps of a building kit.
 - **Animals, numbers and robot puzzles:** counting, towers, bridges, pets, and picture cards that tell a robot where to go.
   Only this page is different for a younger and an older child.
 
@@ -181,7 +188,7 @@ Nothing has a clock and nothing can go wrong. A finished one gives a star, which
 *Free colours*, or *Follow the leader* to copy the colours that are shown.
 
 **Two players:** cards with two figures need a friend on the same island. One child builds
-the plane while the other paints it.
+the plane or the race car while the other paints it.
 
 **The robot** on the left also works on the island itself: it walks and puts down blocks as its cards say.
 
@@ -294,7 +301,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (106 tests: blocks, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
+* **Unit tests** (109 tests: blocks, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every

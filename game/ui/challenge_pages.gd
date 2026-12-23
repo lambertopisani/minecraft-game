@@ -13,7 +13,7 @@ const ART := {
 	"star": preload("res://ui/challenges/star.svg"), "star_none": preload("res://ui/challenges/star_none.svg"),
 	"two": preload("res://ui/challenges/two.svg"), "robot": preload("res://ui/challenges/robot.svg"),
 }
-const CARD := Vector2(144, 158)
+const CARD := Vector2(144, 146)  # part of the next row shows, so a child sees there is more
 ## The three pages, and the challenge whose picture is on the tab.
 const PAGES := {
 	"paint": "paint_heart",
@@ -30,7 +30,7 @@ func _init(p_panel: TogetherPanel) -> void:
 
 ## tab: a page of PAGES, or "" for the one that suits this child best.
 ## stars: ids this player has done. active: the one that is open now, or "".
-func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "") -> void:
+func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "", animals_here := true) -> void:
 	panel._new_page("challenges", "", IslandPages.PAGE)
 	match tab:
 		"paint": panel._ask("Pictures to paint!")
@@ -47,7 +47,7 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 	for i in PAGES.size():
 		var name: String = PAGES.keys()[i]
 		var b := panel._card_button(Color("ffd93d") if name == tab else Color.WHITE,
-			func(): show_all(age, stars, active, friends_here, name))
+			func(): show_all(age, stars, active, friends_here, name, animals_here))
 		b.name = "Tab_" + name
 		b.custom_minimum_size = Vector2(170, 92)
 		b.position = Vector2(440 + 182 * i, 14)
@@ -93,9 +93,9 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(grid)
-	for c in Challenges.on_page(tab, age):
+	for c in Challenges.on_page(tab, age, animals_here):
 		var id: String = c["id"]
 		var together := Challenges.is_together(c)
 		var b := panel._card_button(Color("ffd93d") if id == active else Color.WHITE, func(): challenge_chosen.emit(id))
@@ -104,14 +104,14 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 		b.mouse_filter = Control.MOUSE_FILTER_PASS  # so the wheel still scrolls
 		var picture := ChallengePicture.new(c)
 		picture.position = Vector2(12, 12)
-		picture.size = Vector2(120, 92)
+		picture.size = Vector2(120, 84)
 		b.add_child(picture)
 		var done := panel._icon(ART["star" if stars.has(id) else "star_none"], 42)
-		done.position = Vector2(94, 108)
+		done.position = Vector2(94, 98)
 		b.add_child(done)
 		if together:
 			var two := panel._icon(ART["two"], 46)
-			two.position = Vector2(10, 106)
+			two.position = Vector2(10, 95)
 			b.add_child(two)
 			if not friends_here:
 				picture.modulate.a = 0.35
