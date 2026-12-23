@@ -97,6 +97,14 @@ const SPANISH := {
 		"Retos (R)",
 	"What shall we do? Pick a picture!":
 		"¿Qué hacemos? ¡Elige un dibujo!",
+	"Collect things to build with (T)":
+		"Juntar cosas para construir (T)",
+	"Fill your basket! Pick flowers, chop trees and dig for stone.":
+		"¡Llena tu canasta! Recoge flores, corta árboles y busca piedras.",
+	"Now you have all the blocks!":
+		"¡Ahora tienes todos los bloques!",
+	"Those are used up. Go and find more!":
+		"Esos ya se acabaron. ¡Ve a buscar más!",
 	"Pictures to paint!":
 		"¡Dibujos para pintar!",
 	"Models to build!":

@@ -6,7 +6,7 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 4, fourth part (race track, and an island just for building).** Each child picks their own
+**Status: Milestone 4: race track, an island just for building, and the basket (collecting things to build with).** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
 blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
@@ -167,6 +167,31 @@ opposite the sun. Everybody on an island sees the same weather.
 
 The third tab of the picture bar has **snow, ice, cactus, palm leaves, pine branches, road and chequered blocks**, for every island.
 
+### The basket: collecting things to build with
+
+![Collecting flowers, wood and bricks](docs/images/basket.png)
+
+The **basket** button (or T) switches between two ways to build, at any time and on any island:
+
+- **All blocks** (white button): as many of each as you like. This is how everybody starts.
+- **Collecting** (yellow button): only what is in the basket. The number on a block is how many are left.
+
+| Do this | Get this |
+| --- | --- |
+| Take a block away (right click) | That block |
+| Take away a piece of a tree trunk | 4 planks |
+| Click a flower | 4 blocks of its colour |
+| Click firewood or a pile of bricks | 4 planks or 4 bricks |
+
+When a block is used up, a picture shows where to find more: the flower, the tree, or the kind of
+island. Snow, ice, pine, cactus, palm leaves, road and chequered blocks only come from their own islands. There is nothing to
+combine and nothing can be lost: *Undo* also puts things back in the basket.
+
+Flowers, firewood and bricks only show while collecting, and are not part of the island. Picked ones grow again
+after four minutes. Every child has their own basket and their own choice, also when two play on one island.
+The basket goes along to other islands and on visits. It is kept on this PC, in `baskets.json`, and does not go to
+other PCs. In challenges there are always all blocks.
+
 ### Challenges and the robot
 
 ![Models to build](docs/images/challenges.png)
@@ -207,6 +232,8 @@ To add a challenge, see [docs/challenges.md](docs/challenges.md).
 | Pet an animal | Point at it and click |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
 | Switch between nature blocks, colours, and snow and plants | Click the tree, the paint or the cactus, or 0 |
+| Collect things, or go back to all blocks | T, or the basket button |
+| Pick a flower, firewood or bricks (while collecting) | Point at it and click |
 | Challenges and robot | R, or the star button |
 | See all of a model or painting | G, or the eye button |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
@@ -301,7 +328,7 @@ again.
 
 There are four kinds of automated check.
 
-* **Unit tests** (109 tests: blocks, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
+* **Unit tests** (121 tests: blocks, the basket, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -311,7 +338,7 @@ There are four kinds of automated check.
   reloaded island is identical. From a terminal:
   `godot --headless --path game -- --smoke` and look for `SMOKE RESULT: PASS`.
 * **Menu test**: goes through every menu page with mouse clicks, up to a seventh
-  island, and does a painting, a model and a robot puzzle. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
+  island, does a painting, a model and a robot puzzle, and collects with the basket. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
   and look for `MENU RESULT: PASS`.
 * **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.

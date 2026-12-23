@@ -142,6 +142,26 @@ challenges/*.json --> Challenges --> ChallengeRun --> marks on the island, card 
 | Robot puzzles | A small board above the land, only on that PC (`RobotMat`) | Nothing on the island changes, and no hill is in the way. |
 | Robot on the island | The same cards, on the real blocks (`RobotIsland`). Others see where it is | |
 
+## The basket
+
+```
+click on a flower ----------------------------+
+"take away" / "place" --> owner of the island |
+                             | block_changed  v
+                             +----------> Basket (this PC, this child) --> numbers in the bar
+```
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Who counts | Only the PC of the child (`player/collecting.gd`). No message changed, so the network version did not either | Siblings on one island can play differently, and the basket works on visits. |
+| When | A block leaves the basket when it is asked for and returns if it never appears. Things go in once they are gone from the island | A visitor waits for the host's answer, and the Wi-Fi may drop. |
+| Flowers | Not blocks. Their places follow from the owner's PC id and the land (`core/finds.gd`) | Existing islands do not change, nothing is saved, and everybody sees the same ones. |
+| Picking | A picked flower disappears only for who picked it | No quarrels about flowers. |
+| Known limit | If two children take away the same block at the same moment, both may get it | Only the owner could decide that, and it harms nobody. |
+
+A new block can be collected by taking it away. If it is not found in nature, add it to `Finds.KINDS`; for the
+picture of where it comes from, see `FROM` in `ui/basket_view.gd`.
+
 ## Menus and islands
 
 ```

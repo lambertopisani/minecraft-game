@@ -7,7 +7,7 @@ const KEYS_IN_PICTURE := {
 	"turn_left": KEY_LEFT, "turn_right": KEY_RIGHT, "look_up": KEY_UP, "look_down": KEY_DOWN,
 	"jump": KEY_SPACE, "descend": KEY_SHIFT, "toggle_fly": KEY_F,
 	"place": KEY_E, "remove": KEY_Q, "undo": KEY_Z,
-	"release_mouse": KEY_ESCAPE, "help": KEY_H, "challenges": KEY_R, "look_at_all": KEY_G,
+	"release_mouse": KEY_ESCAPE, "help": KEY_H, "challenges": KEY_R, "look_at_all": KEY_G, "basket": KEY_T,
 }
 const MOUSE_IN_PICTURE := {"place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT}
 ## The blocks drawn on keys 1 to 9.

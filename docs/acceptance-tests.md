@@ -177,3 +177,20 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Together.** On two PCs, one builds the race car and the other paints it. Both get the star.
 - [ ] **Just building.** After 12 minutes it is still day, with no rain and no animals. A visitor sees the same.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 at the start line of the race track, maximized.
+
+## The basket: collecting things to build with
+
+Automated (run on every push):
+
+- [ ] Unit tests: what goes in and out of the basket, Undo, lost answers, saving, and flowers on every landscape.
+- [ ] Menu test: picks a flower, builds until it is used up, opens a model, and goes back to all blocks.
+- [ ] Play-together test: five players collect at once and see the same flowers.
+
+By hand:
+
+- [ ] **Old island.** With the basket white, everything is as before.
+- [ ] **Collecting.** The 5 year old turns the basket on, picks a flower and builds with it without help.
+- [ ] **Used up.** The child understands the picture that shows where to find more.
+- [ ] **Two ways.** On one island, one child collects while the other has all blocks.
+- [ ] **Going along.** Take away snow on a snow island, and place it on a meadow.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 while collecting.

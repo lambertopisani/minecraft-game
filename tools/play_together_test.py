@@ -197,6 +197,13 @@ def main():
         check(not any("paint_heart" in r["stars"] for r in reports if r is not reports[1]), "the star is only for who did it")
 
         for c in everybody:
+            c.order("collect")
+        baskets = [c.wait("collect", 20) for c in everybody]
+        check(all(b["counts"] == [0, 1, 0, 1] for b in baskets),
+              f"each collects a block, builds with it and takes that back {[b['counts'] for b in baskets]}")
+        check(len({b["spots"] for b in baskets}) == 1, "the same flowers grow for everybody")
+
+        for c in everybody:
             c.order("build", on=True)
         time.sleep(8)
         print(f"        ann loses her Wi-Fi for {BLACKOUT_SECONDS} s", flush=True)

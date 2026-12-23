@@ -73,6 +73,7 @@ module.exports = [
       [300, 106, { en: '<b>Help.</b> Shows a picture of all the keys. Also H.', es: '<b>Ayuda.</b> Muestra un dibujo con todas las teclas. También H.' }],
       [446, 106, { en: '<b>Friends button.</b> Opens the window to visit another island or open yours. Also P. This picture never changes.', es: '<b>Botón de amigos.</b> Abre la ventana para visitar otra isla o abrir la tuya. También P. Este dibujo no cambia nunca.' }],
       [552, 106, { en: '<b>Challenges and robot.</b> Opens the page with pictures to paint, models to build and robot puzzles. Also R.', es: '<b>Retos y robot.</b> Abre la página con dibujos para pintar, modelos para construir y retos con el robot. También R.' }],
+      [659, 114, { en: '<b>Basket.</b> Collect things and build with them, or go back to all blocks (see the page about the basket). Also T.', es: '<b>Canasta.</b> Junta cosas y construye con ellas, o vuelve a todos los bloques (mira la página de la canasta). También T.' }],
       [512, 155, { en: '<b>Speed.</b> Hidden until you press F3. The fps number should stay at 30 or more.', es: '<b>Velocidad.</b> Oculta hasta que pulsas F3. El número de fps debe ser 30 o más.' }],
       [985, 54, { en: '<b>Who is playing.</b> One figure and name per player. <b>The white card is you;</b> click it to change player or name. Red is always the host. Faded means the connection is lost.', es: '<b>Quién juega.</b> Una figura y un nombre por jugador. <b>La tarjeta blanca eres tú;</b> haz clic en ella para cambiar de jugador o de nombre. El rojo es siempre el anfitrión. Si se ve tenue, se perdió la conexión.' }],
       [1130, 385, { en: '<b>Send a picture:</b> hello, love, come here, look, well done. It pops up above your head for the others. Only shown while playing together.', es: '<b>Enviar un dibujo:</b> hola, cariño, ven, mira, muy bien. Los demás lo ven sobre tu cabeza. Solo aparece al jugar juntos.' }],
@@ -86,6 +87,19 @@ module.exports = [
       [null, null, { en: '<b>Weather.</b> Now and then clouds come, with rain and then a rainbow, or with snow. It changes nothing on the island, and there is no thunder.', es: '<b>El tiempo.</b> De vez en cuando llegan nubes, con lluvia y luego un arcoíris, o con nieve. No cambia nada en la isla y no hay truenos.' }],
     ],
     extra: { en: 'F3: speed shows here', es: 'F3: aquí sale la velocidad' },
+  },
+  {
+    id: 'basket',
+    title: { en: 'The basket: collect things to build with (T key)', es: 'La canasta: juntar cosas para construir (tecla T)' },
+    points: [
+      [659, 114, { en: '<b>Basket button.</b> Yellow: you build with what you collected. Click it again and you have all blocks, as many as you like. Nothing in the basket is lost.', es: '<b>Botón de la canasta.</b> En amarillo: construyes con lo que juntaste. Haz clic otra vez y tienes todos los bloques, sin límite. Lo de la canasta no se pierde.' }],
+      [640, 300, { en: '<b>Flowers.</b> Point at one: the dot becomes a basket. Click to pick it. It gives 4 blocks of its colour. New ones grow after a few minutes.', es: '<b>Flores.</b> Apunta a una: el punto se vuelve una canasta. Haz clic para recogerla. Da 4 bloques de su color. A los pocos minutos crecen otras.' }],
+      [486, 345, { en: '<b>Firewood and piles of bricks</b> lie on the ground too. They give 4 planks or 4 bricks.', es: '<b>Leña y montones de ladrillos</b> también están en el suelo. Dan 4 maderas o 4 ladrillos.' }],
+      [952, 612, { en: '<b>The number</b> is how many you have. Pale blocks are the ones to look for.', es: '<b>El número</b> es cuántos tienes. Los bloques pálidos son los que hay que buscar.' }],
+      [500, 500, { en: '<b>Where to find it.</b> Shown when the block in your hand is used up: what gives it, or the kind of island it comes from.', es: '<b>Dónde buscarlo.</b> Sale cuando se acaba el bloque que tienes en la mano: qué lo da, o de qué isla viene.' }],
+      [null, null, { en: '<b>Take a block away</b> with the right button (or Q) and it goes into the basket. Each piece of a tree trunk gives 4 planks.', es: '<b>Quita un bloque</b> con el botón derecho (o Q) y va a la canasta. Cada trozo de tronco da 4 maderas.' }],
+      [null, null, { en: 'Each child has their own basket on this PC. It goes along to every island, also on a visit. Paintings and models always have all blocks.', es: 'Cada niño tiene su propia canasta en este PC. Va con él a todas las islas, también de visita. Los dibujos y modelos siempre tienen todos los bloques.' }],
+    ],
   },
   {
     id: 'challenges',

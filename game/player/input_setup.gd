@@ -15,6 +15,7 @@ extends RefCounted
 ##   Help picture  H, or the Help button
 ##   Play together P, or the friends button
 ##   Challenges .. R, or the star button
+##   Basket ...... T, or the basket button
 ##   See it all ... G, while building a model or painting
 ##   Emotes ...... X C V B N (shown on screen while playing together)
 ##
@@ -45,6 +46,7 @@ static func setup() -> void:
 	_keys("together", [KEY_P])
 	_keys("challenges", [KEY_R])
 	_keys("look_at_all", [KEY_G])
+	_keys("basket", [KEY_T])
 	for i in EMOTE_KEYS.size():
 		_keys("emote_%d" % i, [EMOTE_KEYS[i]])
 	_mouse("place", MOUSE_BUTTON_LEFT)

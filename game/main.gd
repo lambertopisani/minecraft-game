@@ -30,6 +30,7 @@ var weather_view: WeatherView
 var herd: AnimalHerd  # only for this PC's own island
 var animals: AnimalField  # what is drawn of them, also during a visit
 var player: Player
+var collecting: Collecting  # building with only what is in the basket
 var hud: Hud
 var saves: SaveService
 var meta := {}
@@ -109,8 +110,14 @@ func _ready() -> void:
 	profiles = ProfileService.new(data if data != "" else "user://")
 	voice.on = store.voice
 	add_child(voice)
+	collecting = Collecting.new(BasketService.new(data if data != "" else "user://"), hud,
+		func(): return profiles.players.map(func(p): return p["id"]))
+	add_child(collecting)
+	collecting.prompt.connect(voice.say)
+	collecting.choose.connect(func(index, quietly): _select(index, 0, quietly))
 	Words.language = store.language
 	hud.show_language()
+	collecting.view.show_language()
 	saves.empty_old_recycled()
 	if _arg_value("--name=") != "" and profiles.players.is_empty():
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
@@ -176,7 +183,7 @@ func _open_home(landscape: String) -> void:
 		await _generate_new(landscape)
 	timings["world_ms"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
-	await _show_island(world)
+	await _show_island(world, store.device_id)
 	timings["mesh_ms"] = Time.get_ticks_msec() - t
 	var start := _spawn_point()
 	player.setup(world, start)
@@ -434,8 +441,8 @@ func _take_picture() -> void:
 		saves.save_picture(world_name, image)
 
 
-## Replaces whatever island is on screen with this one.
-func _show_island(island: VoxelWorld) -> void:
+## Replaces whatever island is on screen with this one. owner: the PC it belongs to.
+func _show_island(island: VoxelWorld, owner_id: String) -> void:
 	world = island
 	if view:
 		view.queue_free()
@@ -447,6 +454,7 @@ func _show_island(island: VoxelWorld) -> void:
 	animals = AnimalField.new()
 	add_child(animals)
 	weather_view.show_island(world)
+	collecting.show_island(world, owner_id)
 	_colour_everything(sky.tint)
 	view.progress.connect(func(done, total): hud.set_loading(Words.t("Building your island..."), 0.4 + 0.6 * done / max(total, 1)))
 	await view.build_all()
@@ -516,6 +524,8 @@ func _make_player() -> void:
 	player.place_requested.connect(_on_place)
 	player.remove_requested.connect(_on_remove)
 	player.pet_requested.connect(_on_pet)
+	player.pick_requested.connect(func(thing): collecting.pick(thing, selected))
+	player.find_thing = collecting.field.aimed_at
 	player.paint_requested.connect(_on_paint)
 	player.find_fill = _find_fill
 	player.find_animal = func(eye, direction, reach): return animals.aimed_at(eye, direction, reach)
@@ -562,6 +572,7 @@ func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
 	_live(delta)
+	collecting.tick(delta, profiles.current_id, run != null or shared != null, selected, player.position)
 	_update_markers()
 	hud.show_flying(player.flying)
 	_update_friends()
@@ -602,6 +613,7 @@ func _colour_everything(tint: Color) -> void:
 	_tint = tint
 	view.set_tint(tint)
 	animals.material.albedo_color = tint
+	collecting.field.material.albedo_color = tint
 	for slot in avatars:
 		avatars[slot].set_tint(tint)
 
@@ -631,7 +643,8 @@ func _pet(slot: int, animal: int) -> void:
 
 func _update_markers() -> void:
 	hud.show_pet(player.animal >= 0)
-	var t := player.target if player.animal < 0 else {}
+	collecting.view.show_aim(player.thing >= 0)
+	var t := player.target if player.animal < 0 and player.thing < 0 else {}
 	_highlight.visible = not t.is_empty()
 	_ghost.visible = false
 	if player.animal < 0 and not player.fill.is_empty():
@@ -646,7 +659,7 @@ func _update_markers() -> void:
 	_highlight.position = Vector3(t["pos"]) + Vector3.ONE * 0.5
 	var place_at: Vector3i = t["pos"] + t["normal"]
 	var block := Blocks.PALETTE[selected]
-	if commands.check(WorldCommands.place(place_at, block)) == "":
+	if collecting.can_place(block) and commands.check(WorldCommands.place(place_at, block)) == "":
 		_ghost.visible = true
 		_ghost.position = Vector3(place_at) + Vector3.ONE * 0.5
 		var c: Color = Blocks.DEFS[block]["top"][1]
@@ -695,9 +708,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_select(selected - 1)
+			_select(selected - 1, -1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_select(selected + 1)
+			_select(selected + 1, 1)
 	elif event.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		hud.show_click_card(true)
@@ -707,6 +720,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_challenges()
 	elif event.is_action_pressed("look_at_all"):
 		_toggle_overview()
+	elif event.is_action_pressed("basket"):
+		collecting.toggle()
 	elif event.is_action_pressed("undo"):
 		_undo()
 	elif event.is_action_pressed("toggle_fps"):
@@ -739,6 +754,7 @@ func _save_and_quit() -> void:
 		return
 	_quitting = true
 	voice.stop()
+	collecting.save()
 	if home_open and _ready_to_play and not smoke:
 		_take_picture()
 		save_now()
@@ -772,14 +788,21 @@ func _update_pause() -> void:
 			player.wait_for_release = true
 
 
-func _select(index: int) -> void:
-	selected = posmod(index, Blocks.PALETTE.size())
+## step: which way to go on when a block is never in a basket (0 = do not choose it).
+func _select(index: int, step := 0, quietly := false) -> void:
+	index = collecting.allowed(index, step)
+	if index < 0:
+		return
+	selected = index
 	hud.select(selected)
-	if profiles.age_of(profiles.current_id) == "little":
+	if not quietly and profiles.age_of(profiles.current_id) == "little":
 		voice.say(Blocks.display_name(Blocks.PALETTE[selected]))
 
 
 func _on_place(pos: Vector3i) -> void:
+	var fits := commands.check(WorldCommands.place(pos, Blocks.PALETTE[selected])) == ""
+	if not collecting.place(pos, Blocks.PALETTE[selected], fits):
+		return
 	_expect(pos, Blocks.PALETTE[selected])
 	if visiting:
 		guest.request_place(pos, Blocks.PALETTE[selected])
@@ -799,6 +822,7 @@ func _on_paint(pos: Vector3i, white: bool) -> void:
 
 
 func _on_remove(pos: Vector3i) -> void:
+	collecting.remove(pos)
 	if visiting:
 		guest.request_remove(pos)
 	else:
@@ -806,13 +830,15 @@ func _on_remove(pos: Vector3i) -> void:
 
 
 func _undo() -> void:
+	collecting.undo()
 	if visiting:
 		guest.request_undo()
 	else:
 		commands.undo()
 
 
-func _on_block_changed(pos: Vector3i, _old: int, new_id: int) -> void:
+func _on_block_changed(pos: Vector3i, old: int, new_id: int) -> void:
+	collecting.on_block(pos, old, new_id, selected)
 	if home_open and new_id != Blocks.AIR:
 		meta["built"] = [pos.x, pos.y, pos.z, player.yaw]
 	if Blocks.is_solid(new_id) and player.occupies(pos):
@@ -828,6 +854,7 @@ func _on_block_changed(pos: Vector3i, _old: int, new_id: int) -> void:
 ## Saves this PC's own island. During a visit there is nothing to save here:
 ## the island belongs to the other PC.
 func save_now() -> Error:
+	collecting.save()
 	if not home_open:
 		return OK
 	_remember_my_place()
@@ -1008,6 +1035,7 @@ func _switch_language() -> void:
 	store.language = Words.language
 	store.save()
 	hud.show_language()
+	collecting.view.show_language()
 	panel.draw_again()
 
 
@@ -1354,7 +1382,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 	panel.show_waiting(false)
 	_update_pause()
 	hud.set_loading(Words.t("Visiting your friend's island..."), 0.4)
-	await _show_island(guest.world)
+	await _show_island(guest.world, guest.host_id)
 	commands.blockers.append(_friend_in_the_way)
 	player.setup(world, start)
 	player.velocity = Vector3.ZERO
