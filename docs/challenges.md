@@ -51,7 +51,7 @@ letter is a block. A dot is empty. The picture on the card is drawn from this to
 
 | `type` | Other fields | Example |
 | --- | --- | --- |
-| `paint` | `colours` and `picture` (rows of letters, at most 12 by 12), or `canvas` for an empty one | `paint_heart` |
+| `paint` | `colours` and `picture` (rows of letters, at most 12 by 12), or `canvas` for an empty one; `own_colours: true` if any colour is right for everybody | `paint_heart` |
 | `build` | `colours`, `layers`; `paint: true` if one builds and another paints | `build_plane`, `plane_together` |
 | `place` | `blocks`: how many of each | `three_red` |
 | `pattern` | `row`, `times` | `red_yellow_row` |

@@ -29,10 +29,16 @@ const SPANISH := {
 		"¡Vamos a hacer una isla con nieve!",
 	"Let's make a desert island!":
 		"¡Vamos a hacer una isla con desierto!",
+	"Let's make a race track island!":
+		"¡Vamos a hacer una isla con pista de carreras!",
+	"Let's make an island just for building!":
+		"¡Vamos a hacer una isla solo para construir!",
 	# The landscapes ("Snow" is also a block)
 	"Meadow": "El prado",
 	"Beach": "La playa",
 	"Desert": "El desierto",
+	"Race track": "La pista de carreras",
+	"Just building": "Solo construir",
 	"The island could not be moved to the recycle bin. Nothing was deleted.":
 		"No se pudo mover la isla a la papelera. No se borró nada.",
 	"Choose a photo":
@@ -76,7 +82,7 @@ const SPANISH := {
 	"Link this PC with another one":
 		"Vincular este PC con otro",
 	"1.  On the other PC, open an island and press P. Click the lock, then Let another PC visit.\n2.  Click the badge of that PC here, then type the code it shows.":
-		"1.  En el otro PC, abre una isla y pulsa P. Haz clic en el candado y en Dejar que otro PC visite.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
+		"1.  En el otro PC: abre una isla, pulsa P, el candado y Dejar que otro PC visite.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
 	"No badge? Type the address that the other PC shows under its code:":
 		"¿No sale el dibujo? Escribe la dirección que el otro PC muestra bajo su código:",
 	"~ flying ~":
@@ -91,6 +97,14 @@ const SPANISH := {
 		"Retos (R)",
 	"What shall we do? Pick a picture!":
 		"¿Qué hacemos? ¡Elige un dibujo!",
+	"Collect things to build with (T)":
+		"Juntar cosas para construir (T)",
+	"Fill your basket! Pick flowers, chop trees and dig for stone.":
+		"¡Llena tu canasta! Recoge flores, corta árboles y busca piedras.",
+	"Now you have all the blocks!":
+		"¡Ahora tienes todos los bloques!",
+	"Those are used up. Go and find more!":
+		"Esos ya se acabaron. ¡Ve a buscar más!",
 	"Pictures to paint!":
 		"¡Dibujos para pintar!",
 	"Models to build!":
@@ -364,11 +378,14 @@ const SPANISH := {
 	"Purple": "El color morado",
 	"Pink": "El color rosa",
 	"White": "El color blanco",
+	"Black": "El color negro",
 	"Snow": "La nieve",
 	"Ice": "El hielo",
 	"Cactus": "El cactus",
 	"Palm leaves": "Las hojas de la palmera",
 	"Pine branches": "Las ramas del pino",
+	"Road": "La carretera",
+	"Chequered": "Los cuadros de la meta",
 }
 
 

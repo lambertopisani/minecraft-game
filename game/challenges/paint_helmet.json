@@ -1,0 +1,19 @@
+{
+  "age": ["little", "big"],
+  "order": 18,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the helmet!",
+    "es": "¡Pinta el casco!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "R": "red",
+      "Y": "yellow",
+      "K": "black",
+      "B": "blue"
+    },
+    "picture": ["...RRRRR...", ".RRRYYYRRR.", ".RRRYYYRRR.", "RRRRYYYRRRR", "RRRRKKKKKKK", "RRRKKBBKKKK", "RRRKKKKKKKK", "RRRRKKKKKKK", "RRRRRRRRRR.", ".YYYYYYYYY."]
+  }
+}

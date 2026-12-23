@@ -1,0 +1,24 @@
+{
+  "age": ["little", "big"],
+  "order": 15,
+  "area": "engineering",
+  "say": {
+    "en": "Build a garage. The race car sleeps here!",
+    "es": "Haz un garaje. ¡Aquí duerme el coche de carreras!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "B": "blue",
+      "W": "white",
+      "Y": "yellow"
+    },
+    "layers": [
+      ["BBBBBBBBB", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B"],
+      ["BBBBBBBBB", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B"],
+      ["BBBBBBBBB", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B"],
+      ["BBBBBBBBB", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B", "B.......B"],
+      ["WWWWWWWWW", "WWWWWWWWW", "WWWWWWWWW", "WWWWWWWWW", "WWWWWWWWW", "WWWWWWWWW", "YYYYYYYYY"]
+    ]
+  }
+}

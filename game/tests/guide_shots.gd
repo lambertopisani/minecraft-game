@@ -61,6 +61,10 @@ func _make_scene() -> void:
 		a["wait"] = 10000.0  # stand still for the picture
 	main.clock.time = DayClock.MORNING
 	main.weather.left = 10000.0  # no rain on the pictures
+	main.collecting.field._spots = []
+	for spot in [[Vector2i(127, 124), 0], [Vector2i(130, 123), 6], [Vector2i(124, 125), 2], [Vector2i(129, 125), 9],
+			[Vector2i(125, 122), 8], [Vector2i(133, 121), 4], [Vector2i(121, 122), 5]]:
+		main.collecting.field._spots.append(spot)
 	main.meta["built"] = [124, g + 3, 120, 0.0]
 	main._select(0)
 	main._take_picture()
@@ -190,6 +194,7 @@ func _challenges() -> void:
 		main.robots.add(card)
 	await _shoot("robot")
 	main._close_robot()
+	await _basket()
 	_show_others(true)
 	me.position = before[0]
 	me.yaw = before[1]
@@ -197,6 +202,24 @@ func _challenges() -> void:
 	me._apply_look()
 	main._select(0)
 	main.hud.show_click_card(false)
+
+
+## A child who has collected a few things looks at a flower.
+func _basket() -> void:
+	var c: Collecting = main.collecting
+	var me: Player = main.player
+	me.position = Vector3(128.5, main.world.surface_y(128, 128) + 1, 128.5)
+	me.yaw = 0.24
+	me.pitch = -0.215
+	me._apply_look()
+	c.on = true
+	for one in [[Blocks.GRASS, 6], [Blocks.STONE, 12], [Blocks.PLANKS, 16], [Blocks.LEAVES, 3]]:
+		c.basket.blocks[one[0]] = one[1]
+	main._select(Blocks.PALETTE.find(Blocks.BRICK))
+	me._update_target()
+	await _shoot("basket")
+	c.on = false
+	main._select(0)
 
 
 ## The friends and animals of the first picture.

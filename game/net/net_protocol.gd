@@ -14,8 +14,10 @@ extends RefCounted
 ## say "update the other PC" instead of misunderstanding each other.
 
 ## 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day,
-## 5: robots, shared challenges and stars, 6: weather, new blocks and animals, 7: encryption, "time to stop"
-const VERSION := 7
+## 5: robots, shared challenges and stars, 6: weather, new blocks and animals,
+## 7: black, road and chequered blocks, a second shared model,
+## 8: encryption, "time to stop"
+const VERSION := 8
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)

@@ -240,7 +240,7 @@ func _move(a: Dictionary, go: Vector3, speed: float, kind: Dictionary, brave: bo
 		var feet := floori(pos.y + 0.01)
 		var tall := ceili(kind["height"])
 		if _free_ahead(pos, go, kind["half"] + speed * STEP, feet, tall):
-			if brave or not a["floor"] or _good_ground(pos + go * (kind["half"] + 0.3), feet, kind, _in_water(pos)):
+			if brave or not a["floor"] or _good_ground(pos + go * (kind["half"] + 0.3), feet, kind, _in_water(pos), _on_road(pos)):
 				pos += go * speed * STEP
 			else:
 				a["walking"] = false  # water or a cliff: think of something else
@@ -303,16 +303,20 @@ func _free_ahead(pos: Vector3, go: Vector3, reach: float, feet: int, tall: int) 
 	return true
 
 
-## On a stroll, animals stay out of the water and do not jump off cliffs.
-func _good_ground(p: Vector3, feet: int, kind: Dictionary, swimming: bool) -> bool:
+## On a stroll, animals stay out of the water and off the road, and do not jump off cliffs.
+func _good_ground(p: Vector3, feet: int, kind: Dictionary, swimming: bool, on_road: bool) -> bool:
 	if kind["swims"] or swimming:
 		return true
 	for y in range(feet, feet - SAFE_DROP - 2, -1):
 		if world.get_block_xyz(floori(p.x), y, floori(p.z)) == Blocks.WATER:
 			return false
 		if _solid(p.x, y, p.z):
-			return true
+			return on_road or world.get_block_xyz(floori(p.x), y, floori(p.z)) != Blocks.ROAD
 	return false
+
+
+func _on_road(pos: Vector3) -> bool:
+	return world.get_block_xyz(floori(pos.x), floori(pos.y - 0.5), floori(pos.z)) == Blocks.ROAD
 
 
 ## A block was put where the animal stands: it climbs on top.
