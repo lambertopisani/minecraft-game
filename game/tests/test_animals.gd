@@ -26,7 +26,7 @@ func _run(h: AnimalHerd, seconds: float, daylight := DAY) -> void:
 
 
 func test_every_new_island_gets_its_animals_and_they_stay_safe() -> void:
-	for landscape in Landscapes.ALL:
+	for landscape in Landscapes.ALL.filter(func(l): return not Landscapes.is_calm(l)):
 		_live_on(landscape)
 
 
@@ -60,6 +60,9 @@ func _live_on(landscape: String) -> void:
 ## The challenges with animals work on every island.
 func test_every_landscape_has_six_kinds_with_a_rabbit_and_a_duck() -> void:
 	for landscape in Landscapes.ALL:
+		if Landscapes.is_calm(landscape):
+			assert_eq(Landscapes.DEFS[landscape]["animals"], {}, "nobody lives on a calm island")
+			continue
 		var living: Dictionary = Landscapes.DEFS[landscape]["animals"]
 		assert_eq(living.size(), 6, landscape)
 		assert_true(living.has(Animals.RABBIT) and living.has(Animals.DUCK), landscape)
@@ -150,3 +153,17 @@ func test_every_animal_can_be_drawn_and_aimed_at() -> void:
 	field.show_state(h.state())
 	assert_eq(field.views.map(func(v): return v.kind), [Animals.SHEEP, Animals.PIG])
 	field.free()
+
+
+func test_on_a_stroll_they_stay_off_the_road() -> void:
+	for x in range(34, 64):
+		for z in 64:
+			world.set_block_raw(x, 10, z, Blocks.ROAD)
+	var h := _herd()
+	for i in 60:
+		_run(h, 2.0)
+		assert_true(h.animals[0]["pos"].x < 34.5, "on the grass: %s" % h.animals[0]["pos"])
+	h.animals[0]["pos"] = Vector3(40.5, 11, 32.5)  # it followed somebody
+	h.animals[0]["walking"] = false
+	_run(h, 60.0)
+	assert_true(h.animals[0]["pos"].x < 38.0, "and it can walk home")

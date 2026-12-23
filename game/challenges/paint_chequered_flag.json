@@ -1,0 +1,16 @@
+{
+  "age": ["little", "big"],
+  "order": 19,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the chequered flag!",
+    "es": "¡Pinta la bandera de cuadros!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "K": "black"
+    },
+    "picture": ["KKK..KK..KK", "KKK..KK..KK", "K..KK..KK..", "K..KK..KK..", "KKK..KK..KK", "KKK..KK..KK", "K..........", "K..........", "K..........", "K.........."]
+  }
+}

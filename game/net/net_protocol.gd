@@ -14,8 +14,9 @@ extends RefCounted
 ## say "update the other PC" instead of misunderstanding each other.
 
 ## 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day,
-## 5: robots, shared challenges and stars, 6: weather, new blocks and animals
-const VERSION := 6
+## 5: robots, shared challenges and stars, 6: weather, new blocks and animals,
+## 7: black, road and chequered blocks, a second shared model
+const VERSION := 7
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host
