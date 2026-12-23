@@ -2,7 +2,7 @@ extends SceneTree
 ## Takes the pictures for the labelled guides, in every language, with made-up
 ## players. tools/screen_guide/render.js then adds the numbers and explanations.
 ##
-##   godot --path game -s res://tests/guide_shots.gd -- --data=<empty folder> --name=Anna --shots=<folder>
+##   godot --path game --windowed --resolution 1280x720 -s res://tests/guide_shots.gd -- --data=<empty folder> --name=Anna --shots=<folder>
 
 const FRIEND := "ab12cd34ab12cd34ab12cd34ab12cd34"
 
@@ -60,6 +60,7 @@ func _make_scene() -> void:
 	for a in herd.animals:
 		a["wait"] = 10000.0  # stand still for the picture
 	main.clock.time = DayClock.MORNING
+	main.weather.left = 10000.0  # no rain on the pictures
 	main.meta["built"] = [124, g + 3, 120, 0.0]
 	main._select(0)
 	main._take_picture()
@@ -99,6 +100,8 @@ func _pages() -> void:
 	panel.islands.show_picker(islands + [second], main.world_name, true, false)
 	panel.set_islands([friend])
 	await _shoot("islands")
+	panel.islands.show_landscapes()
+	await _shoot("landscapes")
 	panel.show_main(mine, true, "")
 	panel.set_islands([friend, stranger.merged({"id": "cd" + FRIEND.substr(2)}, true)])
 	await _shoot("friends")

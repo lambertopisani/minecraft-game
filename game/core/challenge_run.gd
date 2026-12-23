@@ -158,7 +158,7 @@ static func _ground(island: VoxelWorld, at: Vector2i, known: Dictionary) -> int:
 	if not known.has(at):
 		var y := island.surface_y(at.x, at.y) if island.in_bounds_xyz(at.x, 0, at.y) else -1
 		if y < 0 or y > Chunk.SIZE_Y - 12 or island.get_block_xyz(at.x, y + 1, at.y) == Blocks.WATER \
-				or not island.get_block_xyz(at.x, y, at.y) in [Blocks.GRASS, Blocks.DIRT, Blocks.SAND]:
+				or not island.get_block_xyz(at.x, y, at.y) in [Blocks.GRASS, Blocks.DIRT, Blocks.SAND, Blocks.SNOW]:
 			y = -1
 		known[at] = y
 	return known[at]

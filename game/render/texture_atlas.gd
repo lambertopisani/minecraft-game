@@ -100,6 +100,23 @@ func _paint(tile: int, pattern: String, base: Color) -> void:
 					c = base.darkened(0.15) if ring else base
 				"leaves":
 					c = base.darkened(0.25) if rng.randf() < 0.25 else base.lightened(jitter)
+				"snow":
+					c = base.lightened(0.5) if jitter > 0.045 else base.darkened(maxf(0.0, jitter))
+				"ice":
+					c = base.lightened(0.45) if (x - y + 32) % 11 in [0, 1] and (x + y) % 16 > 4 else base.lightened(jitter * 0.5)
+				"cactus":
+					c = base.darkened(0.2) if x % 5 == 0 else base.lightened(jitter * 0.5)
+					if x % 5 == 3 and y % 4 == 1:
+						c = Color("f4f0c4")
+				"cactus_top":
+					var far := Vector2(x - 7.5, y - 7.5).length()
+					c = Color("ffd93d") if far < 2.0 else Color("ff8fc8") if far < 5.0 else base
+				"palm":
+					c = base.darkened(0.22) if (x + absi(y - 8)) % 4 == 0 else base.lightened(jitter)
+				"pine":
+					c = base.darkened(0.25) if rng.randf() < 0.3 else base.lightened(jitter)
+					if y < 3 + (x * 7 % 5) / 2:
+						c = Color("f4f9ff")
 				"planks":
 					c = base.darkened(0.2) if y % 4 == 3 else base.lightened(jitter * 0.5)
 					if y % 4 != 3 and x == (4 if (y / 4) % 2 == 0 else 11):

@@ -17,6 +17,8 @@ const NIGHT_FOG := Color("2c3f7a")
 const GLOW_SKY := Color("ffa765")
 const NIGHT_TINT := Color(0.5, 0.58, 0.86)
 const GLOW_TINT := Color(1.0, 0.86, 0.76)
+const GREY_SKY := Color("a9bccb")
+const GREY_TINT := Color(0.86, 0.89, 0.94)
 
 ## What to multiply the colours of blocks, animals and players with.
 var tint := Color.WHITE
@@ -44,18 +46,22 @@ func setup(layer: int) -> void:
 	show_time(DayClock.new())
 
 
-func show_time(clock: DayClock) -> void:
+## `grey`: how much of the sky is hidden behind rain clouds, 0 to 1.
+func show_time(clock: DayClock, grey := 0.0) -> void:
 	var day := clock.daylight()
-	var glow := clock.glow()
-	_environment.background_color = _sky(NIGHT_SKY.lerp(DAY_SKY, day), day, glow)
-	_environment.fog_light_color = _sky(NIGHT_FOG.lerp(DAY_FOG, day), day, glow)
-	tint = NIGHT_TINT.lerp(Color.WHITE, day) * Color.WHITE.lerp(GLOW_TINT, glow)
+	var glow := clock.glow() * (1.0 - grey)
+	var dull := GREY_SKY * Color.WHITE.lerp(NIGHT_TINT.darkened(0.45), 1.0 - day)
+	_environment.background_color = _sky(NIGHT_SKY.lerp(DAY_SKY, day), day, glow).lerp(dull, grey)
+	_environment.fog_light_color = _sky(NIGHT_FOG.lerp(DAY_FOG, day), day, glow).lerp(dull, grey)
+	tint = NIGHT_TINT.lerp(Color.WHITE, day) * Color.WHITE.lerp(GLOW_TINT, glow) * Color.WHITE.lerp(GREY_TINT, grey * day)
 	_sun.position = clock.sun_direction() * FAR
 	_moon.position = clock.moon_direction() * FAR
 	_sun.visible = _sun.position.y > -30.0
 	_moon.visible = _moon.position.y > -30.0
+	for one in [_sun, _moon]:
+		(one.material_override as StandardMaterial3D).albedo_color.a = 1.0 - grey
 	_stars.visible = day < 0.5  # not while the sky is still orange
-	(_stars.material_override as StandardMaterial3D).albedo_color.a = maxf(0.0, 1.0 - day * 2.0)
+	(_stars.material_override as StandardMaterial3D).albedo_color.a = maxf(0.0, 1.0 - day * 2.0) * (1.0 - grey)
 	_stars.rotation.y = clock.time * TAU * 0.3
 	_fireflies.emitting = day < 0.2
 

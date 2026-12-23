@@ -22,6 +22,10 @@ func test_every_text_is_translated() -> void:
 	for kind in Animals.KINDS.size():
 		said[Animals.display_name(kind)] = true
 		used[Animals.display_name(kind)] = true
+	for landscape in Landscapes.ALL:
+		said[Landscapes.DEFS[landscape]["say"]] = true
+		used[Landscapes.DEFS[landscape]["say"]] = true
+		used[Landscapes.DEFS[landscape]["name"]] = true
 	for id in Challenges.all():
 		said[Challenges.get_one(id)["say"]["en"]] = true
 	for language in Words.NAMES:

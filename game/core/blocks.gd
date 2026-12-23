@@ -25,19 +25,26 @@ const BLUE := 15
 const PURPLE := 16
 const PINK := 17
 const WHITE := 18
+const SNOW := 19
+const ICE := 20
+const CACTUS := 21
+const PALM := 22
+const PINE := 23
 
-const COUNT := 19
+const COUNT := 24
 
 ## Order of blocks in the picture bar at the bottom of the screen.
 const PALETTE: Array[int] = [
 	GRASS, DIRT, STONE, SAND, PLANKS, LOG, LEAVES, BRICK, WATER,
 	RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, WHITE,
+	SNOW, ICE, CACTUS, PALM, PINE,
 ]
 
 ## The bar shows one group at a time, so the pictures can be big. Each entry is
 ## the place in PALETTE where a group starts: things from nature and for
-## building, then colours. Keys 1 to 9 reach every block of a group.
-const GROUPS: Array[int] = [0, 9]
+## building, then colours, then things from the snow, the beach and the desert. Keys 1 to 9 reach every block of a group.
+const GROUPS: Array[int] = [0, 9, 17]
+const COLOURS := 1  # the group to paint with
 
 ## Each face is [pattern, colour]. Patterns are drawn by TextureAtlas.
 ## solid: you bump into it. opaque: it hides the faces of blocks behind it.
@@ -78,6 +85,16 @@ static var DEFS: Dictionary = {
 		"top": ["soft", Color("ff8fc8")], "side": ["soft", Color("ff8fc8")], "bottom": ["soft", Color("ff8fc8")]},
 	WHITE: {"name": "White", "solid": true, "opaque": true, "breakable": true,
 		"top": ["soft", Color("f5f5f0")], "side": ["soft", Color("f5f5f0")], "bottom": ["soft", Color("f5f5f0")]},
+	SNOW: {"name": "Snow", "solid": true, "opaque": true, "breakable": true,
+		"top": ["snow", Color("f4f9ff")], "side": ["snow", Color("f4f9ff")], "bottom": ["snow", Color("f4f9ff")]},
+	ICE: {"name": "Ice", "solid": true, "opaque": true, "breakable": true,
+		"top": ["ice", Color("a5dcf5")], "side": ["ice", Color("a5dcf5")], "bottom": ["ice", Color("a5dcf5")]},
+	CACTUS: {"name": "Cactus", "solid": true, "opaque": true, "breakable": true,
+		"top": ["cactus_top", Color("58a653")], "side": ["cactus", Color("58a653")], "bottom": ["cactus", Color("58a653")]},
+	PALM: {"name": "Palm leaves", "solid": true, "opaque": true, "breakable": true,
+		"top": ["palm", Color("7cc04b")], "side": ["palm", Color("7cc04b")], "bottom": ["palm", Color("7cc04b")]},
+	PINE: {"name": "Pine branches", "solid": true, "opaque": true, "breakable": true,
+		"top": ["snow", Color("f4f9ff")], "side": ["pine", Color("2f7358")], "bottom": ["leaves", Color("2f7358")]},
 }
 
 # Fast lookup tables, built once from DEFS (index = block id).

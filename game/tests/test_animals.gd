@@ -25,32 +25,44 @@ func _run(h: AnimalHerd, seconds: float, daylight := DAY) -> void:
 		h.tick(AnimalHerd.STEP + 0.00001, daylight)
 
 
-func test_a_new_island_gets_every_kind_and_they_stay_safe() -> void:
+func test_every_new_island_gets_its_animals_and_they_stay_safe() -> void:
+	for landscape in Landscapes.ALL:
+		_live_on(landscape)
+
+
+func _live_on(landscape: String) -> void:
 	var island := VoxelWorld.new(16, 16)
-	TerrainGen.generate(island, 12345)
+	TerrainGen.generate(island, 12345, landscape)
 	var start := Vector3(128.5, island.surface_y(128, 128) + 1.0, 128.5)
 	var h := AnimalHerd.new(island, 3)
-	h.populate(start)
-	var wanted := 0
-	for kind in Animals.KINDS.size():
-		wanted += Animals.KINDS[kind]["count"]
-		assert_true(h.animals.any(func(a): return a["kind"] == kind), "has a " + Animals.display_name(kind))
-	assert_eq(h.animals.size(), wanted)
-	assert_true(h.animals[0]["pos"].distance_to(start) < 30.0, "a sheep near the start")
+	h.populate(start, landscape)
+	var living: Dictionary = Landscapes.DEFS[landscape]["animals"]
+	for kind in living:
+		assert_true(h.animals.any(func(a): return a["kind"] == kind), "%s has a %s" % [landscape, Animals.display_name(kind)])
+	assert_eq(h.animals.size(), living.values().reduce(func(a, b): return a + b), landscape)
+	assert_true(h.animals[0]["pos"].distance_to(start) < 30.0, "one near the start: " + landscape)
 	var first := h.to_list()
 	var t := Time.get_ticks_usec()
-	_run(h, 240.0)
-	var per_step := (Time.get_ticks_usec() - t) / (240.0 / AnimalHerd.STEP)
+	_run(h, 120.0)
+	var per_step := (Time.get_ticks_usec() - t) / (120.0 / AnimalHerd.STEP)
 	assert_true(per_step < 5000.0, "quick enough for the old laptop: %d us" % per_step)
 	assert_ne(h.to_list(), first, "they move")
 	for a in h.animals:
 		var p: Vector3 = a["pos"]
-		var name := Animals.display_name(a["kind"])
+		var name := landscape + ": " + Animals.display_name(a["kind"])
 		assert_true(island.in_bounds(Vector3i(p.floor())), name + " is on the island")
 		assert_false(island.blocks_player(floori(p.x), floori(p.y + 0.1), floori(p.z)), name + " is not inside a block")
-		if a["kind"] != Animals.DUCK:
+		if not Animals.KINDS[a["kind"]]["swims"]:
 			assert_false(h._in_water(p), name + " stays dry")
 		assert_true(AnimalHerd._flat(p - a["home"]).length() < 25.0, name + " stays near home")
+
+
+## The challenges with animals work on every island.
+func test_every_landscape_has_six_kinds_with_a_rabbit_and_a_duck() -> void:
+	for landscape in Landscapes.ALL:
+		var living: Dictionary = Landscapes.DEFS[landscape]["animals"]
+		assert_eq(living.size(), 6, landscape)
+		assert_true(living.has(Animals.RABBIT) and living.has(Animals.DUCK), landscape)
 
 
 func test_they_sleep_at_night_and_wake_up() -> void:
@@ -125,14 +137,14 @@ func test_saved_with_the_island() -> void:
 func test_every_animal_can_be_drawn_and_aimed_at() -> void:
 	var h := AnimalHerd.new(world, 1)
 	for kind in Animals.KINDS.size():
-		h.add(kind, Vector3(5 + kind * 5, 11, 20))
+		h.add(kind, Vector3(3 + kind * 5, 11, 20))
 	var field := AnimalField.new()
 	field.show_state(h.state())
 	assert_eq(AnimalView.LOOKS.size(), Animals.KINDS.size())
 	assert_eq(field.views.size(), Animals.KINDS.size())
-	assert_eq(field.aimed_at(Vector3(15, 11.4, 25), Vector3.FORWARD, 6.0), 2)
-	assert_eq(field.aimed_at(Vector3(15, 11.4, 25), Vector3.FORWARD, 2.0), -1, "too far")
-	assert_eq(field.aimed_at(Vector3(15, 11.4, 25), Vector3.UP, 6.0), -1)
+	assert_eq(field.aimed_at(Vector3(13, 11.4, 25), Vector3.FORWARD, 6.0), 2)
+	assert_eq(field.aimed_at(Vector3(13, 11.4, 25), Vector3.FORWARD, 2.0), -1, "too far")
+	assert_eq(field.aimed_at(Vector3(13, 11.4, 25), Vector3.UP, 6.0), -1)
 	h.animals.resize(2)
 	h.animals[1]["kind"] = Animals.PIG  # a visit to another island
 	field.show_state(h.state())

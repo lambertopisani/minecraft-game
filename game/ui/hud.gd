@@ -30,6 +30,7 @@ const STAR := preload("res://ui/challenges/star.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
 const GROUP_ICONS: Array[Texture2D] = [
 	preload("res://ui/together/nature.svg"), preload("res://ui/together/colours.svg"),
+	preload("res://ui/together/places.svg"),
 ]
 
 var _dot: ColorRect

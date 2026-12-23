@@ -18,6 +18,10 @@
 
 ![Pick an island](islands-en.png)
 
+## What will the new island be like?
+
+![What will the new island be like?](landscapes-en.png)
+
 ## The game screen
 
 ![The game screen](game-en.png)

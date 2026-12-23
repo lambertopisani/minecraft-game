@@ -100,7 +100,7 @@ func test_building_is_shared_both_ways() -> void:
 func test_animals_and_time_are_shared() -> void:
 	var herd := AnimalHerd.new(world, 1)
 	herd.add(Animals.COW, Vector3(10, 11, 10))
-	host.nature = func(): return [0.4, herd.state()]
+	host.nature = func(): return [0.4, herd.state(), Weather.RAIN]
 	host.pet_wanted.connect(func(slot, animal):
 		herd.pet(animal, slot)
 		host.send_petted(animal))
@@ -109,8 +109,8 @@ func test_animals_and_time_are_shared() -> void:
 	var hearts := []
 	b.petted.connect(func(animal): hearts.append(animal))
 	var heard := []
-	a.nature_received.connect(func(time, animals): heard.assign([time, animals]))
-	_until(func(): return heard == [0.4, herd.state()], "the visitor hears about the animals")
+	a.nature_received.connect(func(time, animals, weather): heard.assign([time, animals, weather]))
+	_until(func(): return heard == [0.4, herd.state(), Weather.RAIN], "the visitor hears about the animals and the weather")
 	a.request_pet(0)
 	_until(func(): return hearts == [0], "everybody sees the heart")
 	assert_eq(herd.animals[0]["leader"], a.my_slot)

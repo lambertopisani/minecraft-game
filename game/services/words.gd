@@ -19,8 +19,20 @@ const SPANISH := {
 		"Abriendo tu isla...",
 	"Visiting your friend's island...":
 		"De visita en la otra isla...",
-	"Building a new island!":
-		"¡Vamos a hacer una isla nueva!",
+	"What will your new island be like?":
+		"¿Cómo va a ser tu nueva isla?",
+	"Let's make a green island!":
+		"¡Vamos a hacer una isla verde!",
+	"Let's make a beach island!":
+		"¡Vamos a hacer una isla con playas!",
+	"Let's make a snow island!":
+		"¡Vamos a hacer una isla con nieve!",
+	"Let's make a desert island!":
+		"¡Vamos a hacer una isla con desierto!",
+	# The landscapes ("Snow" is also a block)
+	"Meadow": "El prado",
+	"Beach": "La playa",
+	"Desert": "El desierto",
 	"The island could not be moved to the recycle bin. Nothing was deleted.":
 		"No se pudo mover la isla a la papelera. No se borró nada.",
 	"Choose a photo":
@@ -188,6 +200,12 @@ const SPANISH := {
 	"Chicken": "La gallina",
 	"Rabbit": "El conejo",
 	"Duck": "El pato",
+	"Turtle": "La tortuga",
+	"Crab": "El cangrejo",
+	"Penguin": "El pingüino",
+	"Fox": "El zorro",
+	"Camel": "El camello",
+	"Lizard": "La lagartija",
 	# The blocks
 	"Bottom rock": "Roca del fondo",
 	"Grass": "La hierba",
@@ -207,6 +225,11 @@ const SPANISH := {
 	"Purple": "El color morado",
 	"Pink": "El color rosa",
 	"White": "El color blanco",
+	"Snow": "La nieve",
+	"Ice": "El hielo",
+	"Cactus": "El cactus",
+	"Palm leaves": "Las hojas de la palmera",
+	"Pine branches": "Las ramas del pino",
 }
 
 

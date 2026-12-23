@@ -25,6 +25,8 @@ var atlas: TextureAtlas
 var view: WorldView
 var clock := DayClock.new()
 var sky: DaySky
+var weather := Weather.new()
+var weather_view: WeatherView
 var herd: AnimalHerd  # only for this PC's own island
 var animals: AnimalField  # what is drawn of them, also during a visit
 var player: Player
@@ -93,6 +95,9 @@ func _ready() -> void:
 	sky = DaySky.new()
 	add_child(sky)
 	sky.setup(MARKER_LAYER)
+	weather_view = WeatherView.new()
+	add_child(weather_view)
+	weather_view.setup(MARKER_LAYER)
 	hud = Hud.new()
 	add_child(hud)
 	# "--data=folder", "--port=" and "--find-port=" let tests run several copies
@@ -149,7 +154,7 @@ func _start() -> void:
 
 
 ## Loads one of this PC's islands (or builds it) and puts the player on it.
-func _open_home() -> void:
+func _open_home(landscape: String) -> void:
 	hud.set_loading(Words.t("Building your island..."), 0.0)
 	await get_tree().process_frame
 	var t := Time.get_ticks_msec()
@@ -166,8 +171,8 @@ func _open_home() -> void:
 			world = loaded["world"]
 			meta = loaded["meta"]
 	if world == null:
-		voice.say("Building a new island!")
-		await _generate_new()
+		voice.say(Landscapes.DEFS[landscape]["say"])
+		await _generate_new(landscape)
 	timings["world_ms"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	await _show_island(world)
@@ -193,17 +198,18 @@ func _open_home() -> void:
 	hud.hide_loading()
 
 
-## The animals of this island and its time of day. An island from before there were
+## The animals of this island, its time of day and its weather. An island from before there were
 ## animals gets them now.
 func _wake_nature(start: Vector3) -> void:
 	var time = meta.get("time")
 	clock.time = fposmod(time, 1.0) if time is float and is_finite(time) else DayClock.MORNING
+	weather = Weather.new(Landscapes.of(meta), meta.get("weather"))
 	herd = AnimalHerd.new(world, 12345 if smoke else 0)
 	herd.player_at = _player_at
 	if meta.get("animals") is Array:
 		herd.from_list(meta["animals"])
 	else:
-		herd.populate(start)
+		herd.populate(start, Landscapes.of(meta))
 	animals.show_state(herd.state())
 	_show_time()
 
@@ -296,12 +302,15 @@ func _on_island_chosen(island: String) -> void:
 
 ## A 7th island needs room, so one has to go first.
 func _on_new_island() -> void:
-	_unless_friends_mind(func():
-		var mine := _my_islands()
-		if mine.size() >= SaveService.MAX_ISLANDS:
-			panel.islands.show_which_goes(mine)
-		else:
-			_open_island(SaveService.new_name()))
+	var mine := _my_islands()
+	if mine.size() >= SaveService.MAX_ISLANDS:
+		panel.islands.show_which_goes(mine)
+	else:
+		panel.islands.show_landscapes()
+
+
+func _on_landscape_chosen(landscape: String) -> void:
+	_unless_friends_mind(func(): _open_island(SaveService.new_name(), landscape))
 
 
 func _on_island_deleted(island: String) -> void:
@@ -309,7 +318,7 @@ func _on_island_deleted(island: String) -> void:
 		panel.toast("close", Words.t("The island could not be moved to the recycle bin. Nothing was deleted."))
 		_show_islands()
 		return
-	_open_island(SaveService.new_name())
+	_on_new_island()
 
 
 ## Leaving an island sends visitors home, so ask first if there are any.
@@ -332,12 +341,13 @@ func _on_leave_answered(leave: bool) -> void:
 		_show_islands()
 
 
-## Leaves whatever is on the screen and opens one of this PC's islands.
-func _open_island(island: String) -> void:
+## Leaves whatever is on the screen and opens one of this PC's islands. A new one
+## gets this landscape.
+func _open_island(island: String, landscape := Landscapes.MEADOW) -> void:
 	_leave_island()
 	world_name = island
 	_hide_panel()
-	await _open_home()
+	await _open_home(landscape)
 	visiting = false
 	_set_playing(true)
 	if store.hosting and not smoke:
@@ -432,6 +442,7 @@ func _show_island(island: VoxelWorld) -> void:
 		animals.queue_free()
 	animals = AnimalField.new()
 	add_child(animals)
+	weather_view.show_island(world)
 	_colour_everything(sky.tint)
 	view.progress.connect(func(done, total): hud.set_loading(Words.t("Building your island..."), 0.4 + 0.6 * done / max(total, 1)))
 	await view.build_all()
@@ -466,12 +477,12 @@ func _take_screenshot(path: String) -> void:
 	get_tree().quit()
 
 
-func _generate_new() -> void:
+func _generate_new(landscape: String) -> void:
 	world = VoxelWorld.new(WORLD_CHUNKS, WORLD_CHUNKS)
 	var seed_value := 12345 if smoke else randi()
-	meta = {"seed": seed_value, "generator": TerrainGen.GENERATOR_VERSION, "made_by": profiles.current_id}
+	meta = {"seed": seed_value, "generator": TerrainGen.GENERATOR_VERSION, "landscape": landscape, "made_by": profiles.current_id}
 	hud.set_loading(Words.t("Building your island..."), 0.1)
-	var task := WorkerThreadPool.add_task(TerrainGen.generate.bind(world, seed_value), true, "terrain")
+	var task := WorkerThreadPool.add_task(TerrainGen.generate.bind(world, seed_value, landscape), true, "terrain")
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
@@ -513,7 +524,7 @@ func _spawn_point() -> Vector3:
 	for r in range(0, 64, 2):
 		for p in [Vector2i(cx + r, cz), Vector2i(cx - r, cz), Vector2i(cx, cz + r), Vector2i(cx, cz - r)]:
 			var y := world.surface_y(p.x, p.y)
-			if y >= TerrainGen.SEA_LEVEL and world.get_block_xyz(p.x, y, p.y) != Blocks.LEAVES:
+			if y >= TerrainGen.SEA_LEVEL and world.get_block_xyz(p.x, y, p.y) in [Blocks.GRASS, Blocks.SAND, Blocks.SNOW, Blocks.STONE]:
 				return Vector3(p.x + 0.5, y + 1.0, p.y + 0.5)
 	return Vector3(cx + 0.5, Chunk.SIZE_Y - 2, cz + 0.5)
 
@@ -557,13 +568,17 @@ func _process(delta: float) -> void:
 ## other PC says where they are; the clock only fills in between its messages.
 func _live(delta: float) -> void:
 	clock.advance(delta)
+	if herd:
+		weather.advance(delta)
+	weather.glide(delta)
 	if herd and herd.tick(delta, clock.daylight()):
 		animals.show_state(herd.state())
 	_show_time()
+	weather_view.show_weather(weather, clock, player.eye_position(), sky.tint, delta)
 
 
 func _show_time() -> void:
-	sky.show_time(clock)
+	sky.show_time(clock, smoothstep(0.5, 1.0, weather.clouds) * 0.9)
 	var at := player.position.floor()
 	sky.follow(player.eye_position(), minf(world.surface_y(int(at.x), int(at.z)) + 1.0, player.position.y) if clock.daylight() < 0.2 else 0.0)
 	var tint := sky.tint
@@ -814,6 +829,7 @@ func save_now() -> Error:
 	if herd:
 		meta["animals"] = herd.to_list()
 		meta["time"] = clock.time
+		meta["weather"] = weather.to_list()
 	return saves.save_world(world, world_name, meta)
 
 
@@ -833,6 +849,7 @@ func _make_together() -> void:
 	panel.speaker_pressed.connect(_on_speaker)
 	panel.islands.island_chosen.connect(_on_island_chosen)
 	panel.islands.new_pressed.connect(_on_new_island)
+	panel.islands.landscape_chosen.connect(_on_landscape_chosen)
 	panel.islands.back_pressed.connect(_show_islands)
 	panel.islands.island_deleted.connect(_on_island_deleted)
 	panel.islands.leave_answered.connect(_on_leave_answered)
@@ -1131,7 +1148,7 @@ func _open_door() -> bool:
 	h.spawn_point = _spawn_point()
 	h.host_pose = my_pose
 	h.my_name = profiles.current_name()
-	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array()]
+	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array(), weather.kind]
 	h.pet_wanted.connect(_pet)
 	h.challenge_wanted.connect(_share_challenge)
 	h.profiles = profiles
@@ -1321,6 +1338,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 	_close_door()
 	home_open = false
 	herd = null
+	weather = Weather.new()  # the other PC will say what it is like there
 	visiting = true
 	_set_playing(false)
 	_go_home_reason = ""
@@ -1344,9 +1362,10 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 		_on_visit_ended(_go_home_reason)
 
 
-func _on_nature(time: float, state: PackedFloat32Array) -> void:
+func _on_nature(time: float, state: PackedFloat32Array, weather_there: int) -> void:
 	if visiting and _ready_to_play:
 		clock.time = time
+		weather.show(weather_there)
 		animals.show_state(state)
 
 
@@ -1362,6 +1381,7 @@ func _on_connection_lost() -> void:
 
 func _on_rejoined(chunks: Array[Vector2i]) -> void:
 	view.refresh(chunks)
+	weather_view.refresh(chunks)
 	for r in [run, shared]:
 		if r:
 			r.check()
