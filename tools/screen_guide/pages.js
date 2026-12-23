@@ -163,8 +163,27 @@ module.exports = [
       [735, 584, { en: '<b>The long key (Space)</b> stops the car, and lets you out once it stands still.', es: '<b>La tecla larga (Espacio)</b> frena el coche y, cuando está parado, te deja salir.' }],
       [134, 600, { en: '<b>Map</b> of the track, with everybody who drives. The big dot is you.', es: '<b>Mapa</b> de la pista con todos los que conducen. El punto grande eres tú.' }],
       [390, 664, { en: '<b>Laps.</b> The big flag counts yours, the small ones those of the others.', es: '<b>Vueltas.</b> La bandera grande cuenta las tuyas, las pequeñas las de los demás.' }],
-      [null, null, { en: '<b>Help with steering.</b> For a younger child the car follows the road by itself, so the up arrow is enough. An older child has to steer in the bends. The lock in the settings of a player changes this.', es: '<b>Ayuda para girar.</b> Con un niño más pequeño el coche sigue la pista solo, así que basta la flecha arriba. Un niño más grande tiene que girar en las curvas. Se cambia en los ajustes del jugador (candado).' }],
+      [1080, 566, { en: '<b>Race for fun (key 1).</b> No places: everybody who arrives gets a star.', es: '<b>Carrera por diversión (tecla 1).</b> Sin puestos: todos los que llegan reciben una estrella.' }],
+      [1236, 566, { en: '<b>Race with a winner (key 2).</b> Places, medals and a podium at the end.', es: '<b>Carrera con ganador (tecla 2).</b> Puestos, medallas y un podio al final.' }],
       [null, null, { en: 'There are no crashes. Cars slide along walls, float on water and push each other gently. Whoever gets stuck is put back on the road.', es: 'No hay choques. Los coches resbalan por las paredes, flotan en el agua y se empujan suavemente. Quien se queda atascado vuelve a la pista.' }],
+    ],
+  },
+  {
+    id: 'race',
+    title: { en: 'The start of a race', es: 'La salida de una carrera' },
+    points: [
+      [382, 166, { en: '<b>Start lights.</b> One red light a second. When all turn green, go! Nobody can drive off sooner.', es: '<b>Luces de salida.</b> Una luz roja por segundo. Cuando todas se ponen verdes, ¡a correr! Nadie puede salir antes.' }],
+      [390, 664, { en: '<b>Laps.</b> A race is three laps.', es: '<b>Vueltas.</b> Una carrera son tres vueltas.' }],
+      [null, null, { en: 'First everybody who wants to race gets into a car. One of them starts the race, and it puts all of them on the grid, in a new order every time.', es: 'Primero se suben a un coche todos los que quieren correr. Uno empieza la carrera, que coloca a todos en la salida, cada vez en otro orden.' }],
+      [null, null, { en: 'Who gets out leaves the race. The others go on.', es: 'Quien se baja deja la carrera. Los demás siguen.' }],
+    ],
+  },
+  {
+    id: 'podium',
+    title: { en: 'The podium of a race with a winner', es: 'El podio de una carrera con ganador' },
+    points: [
+      [735, 150, { en: '<b>The winner</b> gets the cup. Everybody sees the same podium, with the time of the first two.', es: '<b>Quien gana</b> recibe la copa. Todos ven el mismo podio, con el tiempo de los dos primeros.' }],
+      [null, null, { en: 'After a race for fun, everybody stands side by side with a star, without places or times.', es: 'Después de una carrera por diversión, todos están uno al lado del otro con una estrella, sin puestos ni tiempos.' }],
     ],
   },
   {

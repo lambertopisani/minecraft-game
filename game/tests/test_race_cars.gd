@@ -20,12 +20,12 @@ func _parked(team: int) -> RaceCar:
 
 
 ## The farthest it gets from the middle of the road while driving by itself.
-func _drive_a_lap(car: RaceCar, help: float, seconds: float) -> Dictionary:
+func _drive_a_lap(car: RaceCar, seconds: float) -> Dictionary:
 	var line := RaceTrack.line()
 	var m := Vector2(RaceTrack.middle(world))
 	var farthest := 0.0
 	for i in int(seconds / STEP):
-		if car.drive(STEP, 1.0, 0.0, help):
+		if car.drive(STEP, 1.0, Autopilot.turn(car)):
 			return {"seconds": i * STEP, "farthest": farthest}
 		if i > 900:  # out of the pit lane
 			farthest = maxf(farthest, (Vector2(car.pos.x, car.pos.z) - m).distance_to(line[car._nearest(line)]))
@@ -41,10 +41,10 @@ func test_every_team_has_a_car_in_the_pit_lane() -> void:
 		assert_false(RaceCar.hits(world, c["pos"]))
 
 
-func test_a_small_child_only_needs_the_forward_key() -> void:
+func test_every_car_can_drive_a_lap() -> void:
 	for team in RaceTrack.TEAMS.size():
 		var car := _parked(team)
-		var lap := _drive_a_lap(car, 1.0, 150.0)
+		var lap := _drive_a_lap(car, 150.0)
 		assert_false(lap.is_empty(), "car %d gets around the track" % team)
 		if not lap.is_empty():
 			print("        car %d: a lap in %.0f s, at most %.1f from the middle" % [team, lap["seconds"], lap["farthest"]])
@@ -52,16 +52,10 @@ func test_a_small_child_only_needs_the_forward_key() -> void:
 		assert_eq(car.laps, 1)
 
 
-func test_an_older_child_has_to_steer_in_the_bends() -> void:
-	var lap := _drive_a_lap(_parked(2), Driving.HELP["big"], 60.0)
-	print("        with less help: %s" % lap)
-	assert_true(lap.is_empty() or lap["farthest"] > RaceTrack.KERB, "the car alone does not stay on the road")
-
-
 func test_the_other_direction_counts_too() -> void:
 	var m := RaceTrack.middle(world)
 	var car := RaceCar.new(world, Vector3(m.x - 10, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z), PI / 2.0)
-	assert_false(_drive_a_lap(car, 1.0, 150.0).is_empty())
+	assert_false(_drive_a_lap(car, 150.0).is_empty())
 
 
 func test_driving_to_and_fro_over_the_line_is_no_lap() -> void:
@@ -69,7 +63,7 @@ func test_driving_to_and_fro_over_the_line_is_no_lap() -> void:
 	var car := RaceCar.new(world, Vector3(m.x - 6, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z), -PI / 2.0)
 	for i in 6:
 		for step in 120:
-			car.drive(STEP, 1.0 if i % 2 == 0 else -1.0, 0.0, 0.0)
+			car.drive(STEP, 1.0 if i % 2 == 0 else -1.0, 0.0)
 	assert_eq(car.laps, 0)
 
 
@@ -78,8 +72,15 @@ func test_the_steering_belongs_to_the_child() -> void:
 	for turn in [1.0, -1.0]:
 		var car := RaceCar.new(world, Vector3(m.x, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z), -PI / 2.0)
 		for step in 40:
-			car.drive(STEP, 1.0, turn, 1.0)
+			car.drive(STEP, 1.0, turn)
 		assert_true((car.pos.z - m.y - RaceTrack.ROAD_Z) * turn < -0.2, "left is left and right is right")
+
+
+func test_the_car_never_steers_by_itself() -> void:
+	var car := RaceCar.new(world, RaceTrack.grid(world, 0), -PI / 2.0)
+	for step in 300:
+		car.drive(STEP, 1.0, 0.0)
+	assert_eq([car.steer, car.yaw], [0.0, -PI / 2.0])
 
 
 func test_a_wall_only_slows_the_car_down_and_nobody_gets_stuck() -> void:
@@ -91,7 +92,7 @@ func test_a_wall_only_slows_the_car_down_and_nobody_gets_stuck() -> void:
 			w.set_block(Vector3i(m.x + 30, RaceTrack.HEIGHT + 1 + y, m.y + z), Blocks.BRICK)
 	var car := RaceCar.new(w, Vector3(m.x + 10, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z), -PI / 2.0)
 	for i in 600:
-		car.drive(STEP, 1.0, 0.0, 1.0)
+		car.drive(STEP, 1.0, Autopilot.turn(car))
 		assert_false(RaceCar.hits(w, car.pos), "never inside a wall")
 	assert_true(car.pos.x > m.x + 31, "it is put back on the road behind the wall")
 
@@ -105,7 +106,7 @@ func test_the_whole_island_can_be_explored() -> void:
 		for step in 60 * 40:
 			if step % 45 == 0:
 				turn = [0.0, 0.0, 1.0, -1.0][rng.randi() % 4]
-			car.drive(STEP, 1.0, turn, 0.0)
+			car.drive(STEP, 1.0, turn)
 			if RaceCar.hits(world, car.pos) or not car.pos.is_finite():
 				assert_true(false, "inside a block at %s" % car.pos)
 				break
@@ -125,7 +126,7 @@ func test_it_climbs_one_block_but_not_two() -> void:
 	var car := RaceCar.new(w, Vector3(16, 10, 24), 0.0)
 	var highest := 0.0
 	for i in 170:
-		car.drive(STEP, 1.0, 0.0, 0.0)
+		car.drive(STEP, 1.0, 0.0)
 		highest = maxf(highest, car.pos.y)
 	assert_true(absf(highest - 11.0) < 0.1, "highest %.1f" % highest)
 
@@ -135,7 +136,7 @@ func test_cars_push_each_other_gently() -> void:
 	var other := Vector3(m.x, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z)
 	var car := RaceCar.new(world, other + Vector3(0.3, 0, 0.3), 0.0)
 	for i in 120:
-		car.drive(STEP, 0.0, 0.0, 0.0, [other])
+		car.drive(STEP, 0.0, 0.0, [other])
 	assert_true(car.pos.distance_to(other) > RaceCar.CAR_GAP * 0.9)
 
 
@@ -179,3 +180,55 @@ func test_no_block_can_be_put_into_a_car() -> void:
 	cars.park_all()
 	assert_true(cars.in_the_way(Vector3i(cars.cars[0]["pos"].floor())))
 	assert_false(cars.in_the_way(Vector3i(cars.cars[0]["pos"].floor()) + Vector3i(0, 3, 0)))
+
+
+# ---------- races ----------
+
+func test_the_starting_grid_is_free_and_before_the_line() -> void:
+	for place in NetProtocol.MAX_PLAYERS:
+		var at := RaceTrack.grid(world, place)
+		assert_false(RaceCar.hits(world, at), "place %d" % place)
+		assert_true(at.x < RaceTrack.middle(world).x)
+		var car := RaceCar.new(world, at, 0.0)
+		car.laps = 7
+		car.to_grid(place)
+		assert_eq(car.laps, 0)
+		for step in 200:
+			car.drive(STEP, 1.0, 0.0)
+		assert_eq(car.laps, 0, "driving off over the line is not a lap yet")
+
+
+func test_the_quickest_wins_whoever_is_heard_first() -> void:
+	var race := Race.new()
+	assert_false(race.start(Race.WITH_WINNER, []) or race.start(7, [0]), "nobody to race, no such race")
+	assert_true(race.start(Race.WITH_WINNER, [0, 2, 3]))
+	assert_false(race.start(Race.FOR_FUN, [0]), "one at a time")
+	var here := func(_slot): return true
+	race.finish(2, 81.5)
+	race.finish(0, 80.0)
+	race.finish(2, 3.0)
+	race.finish(1, 5.0)
+	race.finish(3, NAN)
+	assert_false(race.tick(0.1, here), "a moment of patience for slower Wi-Fi")
+	assert_true(race.tick(Race.PATIENCE, here), "then there is something to tell")
+	assert_eq(race.places(), PackedFloat32Array([0, 80.0, 2, 81.5]), "only the first word of each racer counts")
+	assert_true(race.is_on(), "the third still drives")
+	race.finish(3, 200.0)
+	race.tick(Race.PATIENCE, here)
+	assert_false(race.is_on())
+	assert_eq(race.places().size(), 6, "everybody has a place")
+
+
+func test_who_gets_out_does_not_hold_up_the_race() -> void:
+	var race := Race.new()
+	race.start(Race.FOR_FUN, [0, 1, 2])
+	race.finish(1, 90.0)
+	race.tick(1.0, func(slot): return slot == 0)
+	assert_true(race.is_on(), "0 still drives")
+	race.tick(1.0, func(_slot): return false)
+	assert_false(race.is_on())
+	assert_eq(race.places(), PackedFloat32Array([1, 90.0]), "who finished keeps the place")
+	race.start(Race.WITH_WINNER, [0, 1])
+	race.finish(0, 60.0)
+	race.tick(Race.CLOSE_SECONDS + 1.0, func(_slot): return true)
+	assert_false(race.is_on(), "somebody who only looks around does not block the next race for ever")

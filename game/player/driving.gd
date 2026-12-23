@@ -6,15 +6,11 @@ extends Node3D
 ## once; during a visit the other PC does. From then on the keys steer the car, the camera
 ## follows behind it, and other PCs hear where it is.
 ##
-## For a small child the car follows the road by itself, so one key is enough to go around the
-## track; whoever steers takes over at once. For an older child it helps much less.
-##
 ## The space bar brakes, and gets out once the car stands. So pressing it by
 ## accident, as if to jump, only slows the car down.
 
 signal prompt(sentence: String)
 
-const HELP := {"little": 1.0, "big": 0.3}
 const SEND_SECONDS := 1.0 / 15.0
 const ANSWER_MS := 3000  # how long to wait for the other PC to give us the car
 const CAMERA_BACK := 5.6
@@ -24,6 +20,7 @@ var cars: RaceCars
 var car: RaceCar  # the one this player drives, or null
 var camera := Camera3D.new()
 var view := DriveView.new()
+var racing: Racing  # races, see there
 var material := StandardMaterial3D.new()
 
 var _main: Node
@@ -46,12 +43,16 @@ func _init(main: Node) -> void:
 	camera.fov = 70.0
 	camera.far = 180.0
 	add_child(camera)
+	racing = Racing.new(main)
+	add_child(racing)
+	view.add_child(racing.view)
 	view.out_pressed.connect(func(): _getting_out = car != null)
 
 
 ## A new island. has_track: it has a race track, and belongs to this PC.
 func show_island(world: VoxelWorld, has_track: bool) -> void:
 	get_out()
+	racing.reset()
 	_wanted = -1
 	cars = RaceCars.new(world)
 	if has_track:
@@ -87,7 +88,7 @@ func moving() -> Array:
 
 # ---------- getting in and out ----------
 
-func _slot() -> int:
+func slot() -> int:
 	return _main.guest.my_slot if _main.visiting and _main.guest else 0
 
 
@@ -115,7 +116,7 @@ func _get_in(index: int) -> void:
 	player.forget_target()
 	_me = Avatar.new()
 	_me.process_priority = 1
-	_me.setup(NetProtocol.COLORS[_slot()])
+	_me.setup(NetProtocol.COLORS[slot()])
 	_me.hide_marker()
 	_me.set_tint(_main._tint)
 	add_child(_me)
@@ -146,7 +147,8 @@ func get_out() -> void:
 	_asked = Time.get_ticks_msec()
 	_me.queue_free()
 	_me = null
-	cars.leave(_slot())
+	racing.leave()
+	cars.leave(slot())
 	if _main.visiting and _main.guest:
 		_main.guest.request_ride(RaceCars.NOBODY)
 	player.camera.make_current()
@@ -166,9 +168,9 @@ func _place_beside(player: Player, at: Vector3, yaw: float) -> Vector3:
 func on_cars(state: PackedFloat32Array) -> void:
 	if not _main.visiting or cars == null:
 		return
-	cars.show(state, _slot())
+	cars.show(state, slot())
 	_draw_cars()
-	var mine := cars.car_of(_slot())
+	var mine := cars.car_of(slot())
 	var waited := Time.get_ticks_msec() - _asked
 	if car and mine != _index:
 		get_out()  # we were gone for too long
@@ -190,17 +192,32 @@ func _physics_process(delta: float) -> void:
 			get_out()
 			return
 	else:
+		if racing.is_waiting():
+			car.speed = 0.0
+			return
 		var gas := signf(_pressed("move_forward", "look_up") - _pressed("move_back", "look_down"))
 		var turn := signf(_pressed("move_left", "turn_left") - _pressed("move_right", "turn_right"))
-		if car.drive(delta, gas, turn, HELP[_main.profiles.age_of(_main.profiles.current_id)], _others()):
+		if car.drive(delta, gas, turn, _others()) and not racing.on_lap(car.laps):
 			view.celebrate(car.laps)
 			prompt.emit("You drove a whole lap!")
+	_show_car()
+
+
+func _show_car() -> void:
 	var player: Player = _main.player
 	player.position = car.pos
 	player.yaw = car.yaw
 	player.pitch = 0.0
-	cars.move(_slot(), car.pos, car.yaw, car.steer, car.laps)
+	cars.move(slot(), car.pos, car.yaw, car.steer, car.laps)
 	_views[_index].set_pose(car.pos, car.yaw, car.steer, false)
+
+
+## To the start of a race.
+func to_grid(place: int) -> void:
+	car.to_grid(place)
+	_getting_out = false
+	_camera_yaw = car.yaw
+	_show_car()
 
 
 func _pressed(one: String, other: String) -> float:
@@ -227,6 +244,8 @@ func tick(delta: float) -> void:
 			_send_wait = SEND_SECONDS
 			_main.guest.send_car(car.pos, car.yaw, car.steer, car.laps)
 	_draw_cars()
+	racing.tick(delta)
+	view.goal = Race.LAPS if racing.kind != Race.NONE else 0
 	if car:
 		_follow(delta)
 		var m := Vector2(RaceTrack.middle(cars.world))

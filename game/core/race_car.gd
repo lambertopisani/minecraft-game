@@ -1,6 +1,6 @@
 class_name RaceCar
 extends RefCounted
-## Driving one car: speed, steering, bumps, help for small drivers, and laps.
+## Driving one car: speed, steering, bumps and laps. All the steering is up to the child.
 ##
 ## Made for a five year old, so nothing can go wrong. There are no crashes: a car
 ## slides along walls, climbs steps of one block, floats on water, and gently pushes itself
@@ -20,7 +20,6 @@ const ROLL := 5.0  # how fast it slows down by itself
 const TURN := 1.9  # radians per second
 const GRAVITY := 22.0
 const CAR_GAP := 2.0  # cars push themselves apart when closer than this
-const HELP_REACH := 9.0  # blocks from the middle of the road
 const STUCK_SECONDS := 2.0
 const PARTS := 8  # of the track; a lap has to touch nearly all of them
 const PART_REACH := 14.0
@@ -57,10 +56,9 @@ static func body(at: Vector3) -> AABB:
 	return AABB(at - Vector3(HALF, 0, HALF), Vector3(HALF * 2, TALL, HALF * 2))
 
 
-## gas: 1 forwards, -1 brake and then backwards. turn: 1 left, -1 right, 0 leaves it to the
-## help. help: 0 to 1, how well the car follows the road by itself. others: where other cars are.
-## Returns true when a lap is complete.
-func drive(delta: float, gas: float, turn: float, help: float, others: Array = []) -> bool:
+## gas: 1 forwards, -1 brake and then backwards. turn: 1 left, -1 right. others: where other
+## cars are. Returns true when a lap is complete.
+func drive(delta: float, gas: float, turn: float, others: Array = []) -> bool:
 	var top := TOP_SPEED * (1.0 if _on_smooth() else OFF_ROAD)
 	if gas > 0.0:
 		speed = move_toward(speed, top * gas, (BRAKE if speed < 0.0 or speed > top else GAS) * delta)
@@ -68,10 +66,7 @@ func drive(delta: float, gas: float, turn: float, help: float, others: Array = [
 		speed = move_toward(speed, -BACKWARDS, (BRAKE if speed > 0.0 else GAS) * delta)
 	else:
 		speed = move_toward(speed, 0.0, ROLL * delta)
-	var want := turn
-	if turn == 0.0 and speed > 1.0:
-		want = _steer_to_road() * help
-	steer = move_toward(steer, want, 5.0 * delta)
+	steer = move_toward(steer, turn, 5.0 * delta)
 	# Turning on the spot looks odd, so the wheels need some speed first.
 	yaw = wrapf(yaw + steer * TURN * clampf(speed / 5.0, -1.0, 1.0) * delta, -PI, PI)
 	var before := pos
@@ -86,7 +81,7 @@ func drive(delta: float, gas: float, turn: float, help: float, others: Array = [
 
 ## Slower and slower until it stands. True once it does.
 func stop(delta: float) -> bool:
-	drive(delta, 0.0, 0.0, 0.0)
+	drive(delta, 0.0, 0.0)
 	speed = move_toward(speed, 0.0, BRAKE * delta)
 	return speed == 0.0 and _floor()
 
@@ -175,6 +170,19 @@ func _watch(delta: float) -> void:
 		back_to_road()
 
 
+## To this place on the starting grid of a race, with a fresh count of laps.
+func to_grid(place: int) -> void:
+	pos = on_ground(world, RaceTrack.grid(world, place))
+	yaw = -PI / 2.0
+	speed = 0.0
+	steer = 0.0
+	fall = 0.0
+	laps = 0
+	_parts.clear()
+	_stuck = 0.0
+	_stuck_at = pos
+
+
 func back_to_road() -> void:
 	var line := RaceTrack.line()
 	var i := _nearest(line)
@@ -193,7 +201,7 @@ func back_to_road() -> void:
 	_stuck_at = pos
 
 
-# ---------- following the road ----------
+# ---------- where on the track ----------
 
 func _flat() -> Vector2:
 	return Vector2(pos.x, pos.z) - _middle
@@ -211,31 +219,6 @@ func _nearest(points: PackedVector2Array) -> int:
 		if i < n and here.distance_squared_to(points[posmod(i, n)]) < here.distance_squared_to(points[best]):
 			best = posmod(i, n)
 	return best
-
-
-## Which way to turn to stay on the road or in the pit lane, whichever is nearer. Works in both
-## directions. 0 far from the road, so exploring the island is possible.
-func _steer_to_road() -> float:
-	var here := _flat()
-	var points := RaceTrack.line()
-	var i := _nearest(points)
-	var pit := RaceTrack.pit_line()
-	var in_pit := _nearest(pit)
-	var closed := true
-	if here.distance_to(pit[in_pit]) < here.distance_to(points[i]) and in_pit < pit.size() - 12:
-		points = pit
-		i = in_pit
-		closed = false
-	if here.distance_to(points[i]) > HELP_REACH:
-		return 0.0
-	var n := points.size()
-	var way := points[(i + 1) % n] - points[i] if closed or i < n - 1 else points[i] - points[i - 1]
-	var ahead := forward(yaw)
-	var nose := Vector2(ahead.x, ahead.z)
-	var step := 1 if nose.dot(way) >= 0.0 else -1
-	var far := i + step * int(8.0 + speed * 0.7)  # half blocks
-	var goal := points[posmod(far, n) if closed else clampi(far, 0, n - 1)] - here
-	return clampf(goal.angle_to(nose) * 2.5, -1.0, 1.0)
 
 
 # ---------- laps ----------

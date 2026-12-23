@@ -343,6 +343,32 @@ func test_visitors_share_the_race_cars() -> void:
 	_finish()
 
 
+func test_visitors_race() -> void:
+	var a := _pair("a")
+	var b := _pair("b")
+	var cars := RaceCars.new(world)
+	cars.cars.append({"driver": a.my_slot, "pos": Vector3(6, 11, 8), "yaw": 0.0, "steer": 0.0, "laps": 0, "idle": 0.0, "home": Vector3(6, 11, 8)})
+	host.cars = cars
+	var wanted := []
+	var finished := []
+	var heard := []
+	host.race_wanted.connect(func(kind): wanted.append(kind))
+	host.race_finished.connect(func(slot, seconds): finished.append([slot, seconds]))
+	b.race_received.connect(func(kind, grid): heard.append([kind, grid]))
+	b.places_received.connect(func(places): heard.append(places))
+	b.request_race(Race.WITH_WINNER)
+	b.send_finish(12.5)
+	a.request_race(Race.FOR_FUN)
+	_until(func(): return not wanted.is_empty() and not finished.is_empty(), "the host hears both")
+	assert_eq(wanted, [Race.FOR_FUN], "only who sits in a car can start a race")
+	assert_eq(finished, [[b.my_slot, 12.5]])
+	host.send_race(Race.WITH_WINNER, PackedInt32Array([2, 0, 1]))
+	host.send_places(PackedFloat32Array([1, 80.0]))
+	_until(func(): return heard.size() == 2, "everybody hears the start and the places")
+	assert_eq(heard, [[Race.WITH_WINNER, PackedInt32Array([2, 0, 1])], PackedFloat32Array([1, 80.0])])
+	_finish()
+
+
 func test_a_paused_island_does_not_change() -> void:
 	var g := _pair("a")
 	var told := []

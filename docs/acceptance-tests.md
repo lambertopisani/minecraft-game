@@ -182,16 +182,16 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 
 Automated (run on every push):
 
-- [ ] Unit tests: every car drives a lap with only the forward key and stays on the road; walls, steps, water and other cars never trap it.
-- [ ] Menu test: gets into a car, drives a whole lap with the up arrow, opens the help meanwhile, and gets out with the button.
-- [ ] Play-together test: five players, two want the same car, one gets it, and everybody sees the same.
+- [ ] Unit tests: every car can drive a lap, and never steers by itself; the quickest wins a race, whoever is heard first; walls, steps, water and other cars never trap it.
+- [ ] Menu test: gets into a car, drives a lap, a race for fun and a race with a winner, and gets out with the button.
+- [ ] Play-together test: five players, two want the same car, one gets it. Four race, and everybody sees the same podium.
 
 By hand, with the new `.exe` on every PC:
 
 - [ ] **Old race track.** An island with a race track from before has six cars, and everything that was built.
-- [ ] **One key.** The 5 year old gets in, drives a lap and gets out without help.
-- [ ] **Steering.** The 7 year old (set to *older child*) steers around the bends.
-- [ ] **Race.** Two PCs drive side by side. Both see the other car move smoothly, and the same laps.
+- [ ] **Alone.** The 5 year old gets in, steers a lap and gets out without help.
+- [ ] **Race for fun.** Two PCs, key 1. Both get a star, and nobody a place.
+- [ ] **Race with a winner.** Two PCs, key 2. The lights turn green at the same time, and both see the same podium.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 while driving a whole lap, maximized.
 
 ## The basket: collecting things to build with

@@ -164,13 +164,19 @@ wide everywhere. The teams and colours are made up.
 Six cars wait in front of the garages of every race track island, also one made with an older version.
 
 1. Walk up to a car and point at it. The dot in the middle becomes a **steering wheel**. Click to get in.
-2. Drive with the **arrow keys** (or W A S D). To race, meet at the start line and count to three.
+2. Drive with the **arrow keys** (or W A S D). Every child steers alone.
 3. **Space** stops the car, and lets you out once it stands still.
 
-There are no crashes and nobody loses. Cars slide along walls, climb one-block steps, float on water and push each
-other gently, and whoever is stuck for two seconds is put back on the road. For a **younger child** the car follows the road
-by itself, so the up arrow alone drives a lap (about 40 seconds); an **older child** has to steer in the bends. Grown-ups set this
-per player, with the age in the player's settings. The map shows where everybody is, and the flags count the laps.
+**Races.** Everybody who wants to race gets into a car. Then one of them presses:
+
+- **1, the flags with the smiles: race for fun.** Everybody who arrives gets a star. No places, no times.
+- **2, the cup: race with a winner.** A medal with the place at the finish, and a podium for all at the end.
+
+All cars line up on the grid in a random order, five red lights go on, and at green they race for three laps (about two
+minutes). Who gets out leaves the race. If one child is still on the way two minutes after the first one arrived, the race ends.
+
+There are no crashes. Cars slide along walls, climb one-block steps, float on water and push each
+other gently, and whoever is stuck for two seconds is put back on the road. The map shows where everybody is, and the flags count the laps.
 
 ![Rain, snow and rainbows](docs/images/weather.png)
 
@@ -246,6 +252,7 @@ To add a challenge, see [docs/challenges.md](docs/challenges.md).
 | Get into a race car | Point at it and click, or E |
 | Drive | Arrow keys, or W A S D |
 | Stop the car and get out | Space |
+| Start a race, in a car | 1 for fun, 2 with a winner |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
 | Switch between nature blocks, colours, and snow and plants | Click the tree, the paint or the cactus, or 0 |
 | Collect things, or go back to all blocks | T, or the basket button |
@@ -380,7 +387,7 @@ should have it, and unzip the copy into it, so that `world.json` is directly ins
 
 There are five kinds of automated check.
 
-* **Unit tests** (150 tests: parent controls, encryption, blocks, the basket, race cars, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
+* **Unit tests** (154 tests: parent controls, encryption, blocks, the basket, race cars, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -390,7 +397,7 @@ There are five kinds of automated check.
   reloaded island is identical. From a terminal:
   `godot --headless --path game -- --smoke` and look for `SMOKE RESULT: PASS`.
 * **Menu test**: goes through every menu page with mouse clicks, up to a seventh
-  island, does a painting, a model and a robot puzzle, collects with the basket, and drives a lap in a race car. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
+  island, does a painting, a model and a robot puzzle, collects with the basket, and drives a lap and two races in a race car. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
   and look for `MENU RESULT: PASS`.
 * **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.

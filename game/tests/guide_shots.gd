@@ -82,6 +82,21 @@ func _race() -> void:
 	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 2, true],
 		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 1, false]])
 	await _shoot("driving")
+	d.view.goal = Race.LAPS
+	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 0, true],
+		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 0, false]])
+	d.racing.view.show_start(false)
+	d.racing.view.show_lights(true, 3)
+	await _shoot("race")
+	d.racing.view.show_lights(false)
+	d.racing.view.show_start(true)
+	d.view.goal = 0
+	d.racing.view.show_end(Race.WITH_WINNER, [["Leo", NetProtocol.COLORS[2], 118.4], ["Anna", NetProtocol.COLORS[0], 121.9],
+		["Papa", NetProtocol.COLORS[1], 134.2]])
+	for i in 60:
+		await process_frame
+	await _shoot("podium")
+	d.racing.view.hide_end()
 	leo.queue_free()
 	main.set_process(true)
 

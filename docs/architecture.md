@@ -164,6 +164,8 @@ keys --> Driving --> RaceCar (one car: speed, steering, bumps, laps) --> CarView
             v
         RaceCars (who sits in which car, and where) --- host: "cars" ---> RaceCars of every visitor
             ^------------------------ visitor: "ride", "car" ---------------------------'
+
+races: visitor "race", "finish" --> Race (host) --> "race", "places" to everybody
 ```
 
 | Topic | Choice | Why |
@@ -171,7 +173,9 @@ keys --> Driving --> RaceCar (one car: speed, steering, bumps, laps) --> CarView
 | Who gets a car | The PC that owns the island | Two children can click the same car at once. |
 | Where a car is | The PC of the driver, 15 times a second | It reacts at once to the keys, also on slow Wi-Fi. |
 | Movement | A box against the blocks, one axis at a time, like the player | No physics engine, so nothing can tip over or fly away. |
-| Steering help | Aims at a point ahead on `RaceTrack.line()` or `pit_line()`, only while no steering key is down | One key is enough for a 5 year old, and steering still works. |
+| Steering | Only the child. The tests have an `Autopilot` | Lamberto wants both children to have the whole experience of driving. |
+| Races | `core/race.gd` on the PC that owns the island: who takes part, who finished. `player/racing.gd` on every PC: lights and clock | One list of places, the same podium everywhere. |
+| Who was quickest | Each PC measures from its own green light, and the host waits half a second for a quicker time | Slow Wi-Fi delays the start of a child as much as the finish, so it is fair. |
 | Laps | The start line counts after at least 7 of 8 parts of the track, in either direction | No warnings and no wrong way. |
 | Getting out | Space brakes first | Children press Space to jump, so by accident it only slows down. |
 | Saving | Nothing. Cars start in the pit lane | An island from before needs no change. |

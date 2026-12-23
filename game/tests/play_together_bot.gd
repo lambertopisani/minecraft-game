@@ -6,6 +6,7 @@ extends SceneTree
 var main: Node
 var data := ""
 var building := false
+var driving := false  # steers along the road
 var _next := 0.0
 var _slowest := 0.0
 var _frames := 0
@@ -45,6 +46,8 @@ func _process(delta: float) -> bool:
 	if now != _announced:
 		_announced = now
 		_say(now, {"slot": main.guest.my_slot if main.visiting else 0})
+	if driving:
+		Autopilot.press_keys(main.driving.car)
 	if building and now != "waiting":
 		_build(delta)
 	var path := data + "/order"
@@ -173,13 +176,29 @@ func _obey(o: Dictionary) -> void:
 			await create_timer(0.8).timeout
 			if main.driving.is_on():
 				Input.action_press("move_forward")
+				driving = true
 			_say("ride", {"on": main.driving.is_on()})
 		"cars":
 			var d: Driving = main.driving
 			_say("cars", {"drivers": d.cars.cars.map(func(c): return c["driver"]), "mine": d._index,
 				"at": d._views.map(func(v): return [v.position.x, v.position.z]),
 				"seated": main.avatars.keys().filter(func(slot): return main.avatars[slot]._seat != null).size()})
+		"start_race":
+			main.driving.racing.ask(int(o["kind"]))
+		"race_report":
+			var r: Racing = main.driving.racing
+			_say("race_report", {"kind": r.kind, "waiting": r.is_waiting(), "spot": [main.player.position.x, main.player.position.z]})
+		"podium":  # a race takes minutes, so this one is over sooner
+			var r: Racing = main.driving.racing
+			if o.has("seconds"):
+				r._clock = Race.GO_SECONDS + float(o["seconds"])
+				r.on_lap(Race.LAPS)
+			while r.kind != Race.NONE:
+				await process_frame
+			_say("podium", {"place": r._place, "places": Array(r._places)})
 		"get_out":
+			driving = false
+			Autopilot.press_keys(null)
 			Input.action_release("move_forward")
 			Input.action_press("jump")
 			while main.driving.is_on():

@@ -38,7 +38,6 @@ const GARAGE := Vector3i(8, 5, 7)
 const STAND_ROWS := 7
 
 static var _line := PackedVector2Array()
-static var _pit := PackedVector2Array()
 
 
 ## The middle of the road, a point about every half block, from the start line all the way around.
@@ -59,24 +58,16 @@ static func line() -> PackedVector2Array:
 	return _line
 
 
-## The middle of the pit lane, also in half blocks, from where it leaves the road to where it joins it.
-static func pit_line() -> PackedVector2Array:
-	if _pit.is_empty():
-		var points := PackedVector2Array()
-		for i in PIT_ENDS.size() - 1:
-			var from: Vector2 = PIT_ENDS[i]
-			var to: Vector2 = PIT_ENDS[i + 1]
-			var steps := roundi(from.distance_to(to) * 2.0)
-			for step in steps:
-				points.append(from.lerp(to, float(step) / steps))
-		_pit = points
-	return _pit
-
-
 ## Where the car of this team waits: in the pit lane, in front of its garage.
 static func parking(world: VoxelWorld, team: int) -> Vector3:
 	var m := middle(world)
 	return Vector3(m.x + (team - TEAMS.size() / 2.0 + 0.5) * GARAGE.x + 0.5, HEIGHT + 1, m.y + PIT_Z + 1.8)
+
+
+## Where a car waits for the start of a race, just behind its white line. 0 is the first place.
+static func grid(world: VoxelWorld, place: int) -> Vector3:
+	var m := middle(world)
+	return Vector3(m.x - 6.5 - place * 7, HEIGHT + 1, m.y + ROAD_Z + (-1.5 if place % 2 == 0 else 2.5))
 
 
 static func middle(world: VoxelWorld) -> Vector2i:

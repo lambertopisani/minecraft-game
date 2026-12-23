@@ -24,6 +24,10 @@ signal petted(animal: int)
 signal robots_received(state: PackedFloat32Array)
 ## The race cars of this island, see RaceCars.state().
 signal cars_received(state: PackedFloat32Array)
+## A race starts with these seats on the grid, or is over (Race.NONE).
+signal race_received(kind: int, grid: PackedInt32Array)
+## Who finished, see Race.places().
+signal places_received(places: PackedFloat32Array)
 ## Everybody does this challenge now. id "" means it was stopped.
 signal challenge_received(id: String, anchor: Vector3i)
 signal challenge_done(id: String)
@@ -201,6 +205,14 @@ func send_car(at: Vector3, yaw: float, steer: float, laps: int) -> void:
 	_send(["car", at, yaw, steer, laps], false)
 
 
+func request_race(kind: int) -> void:
+	_send(["race", kind])
+
+
+func send_finish(seconds: float) -> void:
+	_send(["finish", seconds])
+
+
 func request_challenge(id: String, anchor: Vector3i) -> void:
 	_send(["challenge", id, anchor])
 
@@ -319,6 +331,13 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"cars":
 			if state == PLAYING and m.size() == 2 and m[1] is PackedFloat32Array:
 				cars_received.emit(m[1])
+		"race":
+			if state == PLAYING and m.size() == 3 and m[1] is int and m[1] in [Race.NONE, Race.FOR_FUN, Race.WITH_WINNER] \
+					and m[2] is PackedInt32Array:
+				race_received.emit(m[1], m[2])
+		"places":
+			if state == PLAYING and m.size() == 2 and m[1] is PackedFloat32Array and m[1].size() <= NetProtocol.MAX_PLAYERS * 2:
+				places_received.emit(m[1])
 		"challenge":
 			if state == PLAYING and m.size() == 3 and m[1] is String and m[2] is Vector3i:
 				challenge_received.emit(m[1], m[2])

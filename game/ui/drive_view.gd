@@ -15,6 +15,7 @@ const KEY := 58.0
 var _map: Control
 var _keys: Control
 var _out: Button
+var goal := 0  # laps of the race that is on, 0 without one
 var _cars: Array = []  # [colour, place on the island, laps, is this me]
 
 
@@ -105,7 +106,11 @@ func _draw_laps(area: Rect2, car: Array, mine: bool) -> void:
 	var flag := area.size.y * 0.6
 	_map.draw_texture_rect(FLAG, Rect2(area.position + Vector2(9, area.size.y * 0.2), Vector2(flag, flag)), false)
 	var size := 44 if mine else 26
-	var text := str(car[2])
+	var text := "%d/%d" % [mini(car[2], goal), goal] if goal > 0 else str(car[2])
+	if goal > 0 and mine:
+		size = 30
+	elif goal > 0:
+		size = 20
 	_map.draw_string_outline(ThemeDB.fallback_font, area.position + Vector2(flag + 10, area.size.y / 2.0 + size * 0.36), text,
 		HORIZONTAL_ALIGNMENT_CENTER, area.size.x - flag - 16, size, 10, INK)
 	_map.draw_string(ThemeDB.fallback_font, area.position + Vector2(flag + 10, area.size.y / 2.0 + size * 0.36), text,
@@ -118,7 +123,7 @@ func _draw_keys() -> void:
 	_keys.draw_style_box(BasketView._box(Color(1, 1, 1, 0.92), INK), Rect2(0, 0, 220, 136))
 	for one in [[1, 0, 0.0], [0, 1, -PI / 2], [1, 1, PI], [2, 1, PI / 2]]:
 		var at := Vector2(18 + one[0] * (KEY + 5), 7 + one[1] * (KEY + 5))
-		_key(_keys, Rect2(at, Vector2(KEY, KEY)))
+		draw_key(_keys, Rect2(at, Vector2(KEY, KEY)))
 		_keys.draw_set_transform(at + Vector2(KEY, KEY - 6) / 2.0, one[2])
 		_keys.draw_colored_polygon(PackedVector2Array([Vector2(0, -15), Vector2(15, 10), Vector2(-15, 10)]),
 			Color("2f8f5b") if one[2] == 0.0 else INK)
@@ -126,7 +131,7 @@ func _draw_keys() -> void:
 
 
 ## A key with a darker edge below, like in the help picture.
-func _key(on: Control, area: Rect2) -> void:
+static func draw_key(on: Control, area: Rect2) -> void:
 	var edge := StyleBoxFlat.new()
 	edge.bg_color = INK
 	edge.set_corner_radius_all(12)
@@ -140,7 +145,7 @@ func _key(on: Control, area: Rect2) -> void:
 ## The space bar, and somebody who gets out of a car.
 func _draw_out() -> void:
 	_out.draw_texture_rect(OUT, Rect2(200, 18, 98, 98), false)
-	_key(_out, Rect2(18, 40, 172, KEY))
+	draw_key(_out, Rect2(18, 40, 172, KEY))
 	_out.draw_polyline(PackedVector2Array([Vector2(66, 58), Vector2(66, 72), Vector2(142, 72), Vector2(142, 58)]), INK, 6.0)
 
 

@@ -910,14 +910,14 @@ func _badge(id: String, size: float) -> Control:
 
 
 ## A small person in a player's colour.
-func _figure(color: Color, size: float) -> Control:
+static func _figure(color: Color, size: float) -> Control:
 	var body := _icon(preload("res://ui/together/player_body.svg"), size)
 	body.self_modulate = color
 	body.add_child(_icon(preload("res://ui/together/player_head.svg"), size))
 	return body
 
 
-func _icon(texture: Texture2D, size: float) -> TextureRect:
+static func _icon(texture: Texture2D, size: float) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = texture
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

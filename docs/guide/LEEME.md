@@ -54,6 +54,14 @@
 
 ![Conducir](driving-es.png)
 
+## La salida de una carrera
+
+![La salida de una carrera](race-es.png)
+
+## El podio de una carrera con ganador
+
+![El podio de una carrera con ganador](podium-es.png)
+
 ## Jugar juntos (tecla P)
 
 ![Jugar juntos (tecla P)](friends-es.png)

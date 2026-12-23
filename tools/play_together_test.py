@@ -212,6 +212,21 @@ def main():
         check(all(c["seated"] == (3 if on else 4) for c, on in zip(cars, riding)), "and sees the others sitting in theirs")
         moved = [abs(cars[0]["at"][i][0] - before["at"][i][0]) for i in range(6)]
         check(all((m > 3) == (i in [0, 1, 3, 4]) for i, m in enumerate(moved)), f"all of them move, the parked ones do not {[round(m) for m in moved]}")
+        racers = [c for c, on in zip(everybody, riding) if on]
+        dad.order("start_race", kind=2)  # with a winner
+        time.sleep(1.5)
+        races = [c.ask("race_report") for c in everybody]
+        check([r["kind"] == 2 and r["waiting"] for r in races] == riding, "dad starts a race for all who sit in a car")
+        spots = {tuple(round(x) for x in r["spot"]) for r, on in zip(races, riding) if on}
+        check(len(spots) == 4, f"each has a place on the grid {sorted(spots)}")
+        time.sleep(4.5)
+        gone = [c.ask("race_report") for c in racers]
+        check(all(not r["waiting"] and tuple(round(x) for x in r["spot"]) not in spots for r in gone), "and off they go")
+        for c, seconds in zip(racers, [95, 82, 90, 120]):
+            c.order("podium", seconds=seconds)
+        ends = [c.wait("podium", 10) for c in racers]
+        check([e["place"] for e in ends] == [3, 1, 2, 4], f"the quickest wins {[e['place'] for e in ends]}")
+        check(all(e["places"] == ends[0]["places"] for e in ends), "and everybody sees the same podium")
         for c, on in zip(everybody, riding):
             if on:
                 c.order("get_out")

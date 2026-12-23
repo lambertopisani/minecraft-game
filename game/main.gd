@@ -123,11 +123,13 @@ func _ready() -> void:
 	driving = Driving.new(self)
 	add_child(driving)
 	driving.prompt.connect(voice.say)
+	driving.racing.prompt.connect(voice.say)
 	hud.add_child(driving.view)
 	Words.language = store.language
 	hud.show_language()
 	collecting.view.show_language()
 	driving.view.show_language()
+	driving.racing.view.show_language()
 	saves.empty_old_recycled()
 	if _arg_value("--name=") != "" and profiles.players.is_empty():
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
@@ -752,6 +754,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and _emote_key(event):
 		pass
 	elif driving.is_on():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1, KEY_2]:
+			driving.racing.ask(Race.FOR_FUN if event.keycode == KEY_1 else Race.WITH_WINNER)
 		return  # there is nothing to build with in a car
 	elif event.is_action_pressed("look_at_all"):
 		_toggle_overview()
@@ -1103,6 +1107,7 @@ func _switch_language() -> void:
 	hud.show_language()
 	collecting.view.show_language()
 	driving.view.show_language()
+	driving.racing.view.show_language()
 	panel.draw_again()
 
 
@@ -1260,6 +1265,8 @@ func _open_door() -> bool:
 	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array(), weather.kind]
 	h.pet_wanted.connect(_pet)
 	h.challenge_wanted.connect(_share_challenge)
+	h.race_wanted.connect(driving.racing.start)
+	h.race_finished.connect(func(slot, seconds): driving.racing.race.finish(slot, seconds))
 	h.cars = driving.cars if not driving.cars.cars.is_empty() else null
 	h.profiles = profiles
 	h.players_changed.connect(_on_players_changed)
@@ -1440,6 +1447,8 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	guest.nature_received.connect(_on_nature)
 	guest.robots_received.connect(_show_robots)
 	guest.cars_received.connect(driving.on_cars)
+	guest.race_received.connect(driving.racing.on_race)
+	guest.places_received.connect(driving.racing.on_places)
 	guest.challenge_received.connect(_on_shared_challenge)
 	guest.challenge_done.connect(func(id): if shared and shared.challenge["id"] == id: _shared_done())
 	guest.stop_received.connect(desk.on_host_stop)
