@@ -1,0 +1,164 @@
+"""Links and shares between four "PCs", each with its own network card on one home network.
+
+The other tests run all copies at one address and tell them where to go. Here the
+copies have to find each other, as the PCs at home do: linked once with a code, they
+see every shared island by themselves and visit without a code. At the end one PC gets a
+firewall that turns questions away, like Windows with the Wi-Fi set to "Public".
+
+    sudo python tools/sharing_test.py path/to/godot
+
+Only for Linux: needs root, `ip` and `iptables`, because it makes network
+namespaces. It takes about a minute and cleans up after itself.
+"""
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from play_together_test import FIND_PORT, PORT, Copy, check
+
+NET = "blockisle"  # the name of the pretend network
+
+
+def run(*command, needed=True):
+    subprocess.run(command, check=needed, capture_output=not needed)
+
+
+class Home:
+    """A pretend home network with a few PCs."""
+
+    def __init__(self, names):
+        self.names = names
+
+    def __enter__(self):
+        self.take_down()
+        run("ip", "link", "add", NET, "type", "bridge")
+        run("ip", "link", "set", NET, "up")
+        for i, name in enumerate(self.names):
+            space = f"{NET}-{name}"
+            run("ip", "netns", "add", space)
+            run("ip", "link", "add", f"bi-{name}", "type", "veth", "peer", "name", "eth0", "netns", space)
+            run("ip", "link", "set", f"bi-{name}", "master", NET, "up")
+            run("ip", "-n", space, "addr", "add", f"192.168.77.{10 + i}/24", "broadcast", "192.168.77.255", "dev", "eth0")
+            run("ip", "-n", space, "link", "set", "lo", "up")
+            run("ip", "-n", space, "link", "set", "eth0", "up")
+            run("ip", "-n", space, "route", "add", "default", "dev", "eth0")
+        return self
+
+    def __exit__(self, *_):
+        self.take_down()
+
+    def take_down(self):
+        for name in self.names:
+            run("ip", "netns", "del", f"{NET}-{name}", needed=False)
+        run("ip", "link", "del", NET, needed=False)
+
+    def inside(self, name):
+        return ["ip", "netns", "exec", f"{NET}-{name}"]
+
+    def firewall(self, name, on):
+        run(*self.inside(name), "iptables", "-A" if on else "-D", "INPUT", "-p", "udp", "--dport", f"{PORT}:{FIND_PORT}", "-j", "DROP")
+
+
+def until(ask, good, seconds):
+    """Asks again and again; returns the last answer and how long it took."""
+    start = time.time()
+    while True:
+        answer = ask()
+        took = time.time() - start
+        if good(answer) or took > seconds:
+            return answer, took
+        time.sleep(0.3)
+
+
+def main():
+    godot = shutil.which(sys.argv[1] if len(sys.argv) > 1 else "godot")
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="sharing-"))
+    names = ["ann", "ben", "cat", "dad"]
+    copies = []
+    with Home(names) as home:
+        try:
+            copies += [Copy(godot, folder, n, inside=home.inside(n)) for n in names]
+            ann, ben, cat, dad = copies
+            for c in copies:
+                c.wait("home", 90)
+            for c in copies:
+                c.id = c.ask("islands", wait=0.1)["me"]
+
+            def shown(c):
+                """Whose islands this PC shows."""
+                return sorted(i[1][0] for i in c.ask("islands", wait=0.2)["islands"] if i[1] and i[3])
+
+            # Ann's PC lets in Ben's and Cat's. Dad's is let in by Cat's.
+            for new, old in [(ben, ann), (cat, ann), (dad, cat)]:
+                code = old.ask("code")["code"]
+                check(new.ask("link", code=code)["page"] != "link", f"{new.name}'s PC is linked with one code from {old.name}'s")
+            everybody = {c.id for c in copies}
+            for c in copies:
+                pcs, took = until(lambda: set(c.ask("linked")["pcs"]), lambda p: p == everybody - {c.id}, 25)
+                check(pcs == everybody - {c.id}, f"{c.name}'s PC is linked with all the others ({took:.0f} s)")
+            colors = {c.name: c.ask("my_color")["mine"] for c in copies}
+            check(len(set(colors.values())) == 4, f"everybody has another colour {colors}")
+
+            shares = [c.ask("share") for c in [ann, ben]]
+            check(all(s["open"] and not s["pin"] for s in shares), "ann and ben share with one click, without a PIN")
+            for c, want in [(cat, ["Ann", "Ben"]), (dad, ["Ann", "Ben"]), (ann, ["Ben"])]:
+                got, took = until(lambda: shown(c), lambda g: g == want, 20)
+                check(got == want, f"{c.name} sees the islands of {got} ({took:.0f} s)")
+            check(cat.ask("islands", wait=1)["cards"] == 2, "cat has two pictures to click")
+            check(ann.ask("seen")["seen"] == "seen", "ann's PC knows that others can see her island")
+
+            cat.order("click_island", id=ann.id)
+            dad.order("click_island", id=ben.id)
+            for c in [cat, dad]:
+                c.wait("visiting", 20)
+            time.sleep(1.5)
+            reports = [c.ask("report") for c in copies]
+            check([sorted(r["names"]) for r in reports] == [["Ann", "Cat"], ["Ben", "Dad"], ["Ann", "Cat"], ["Ben", "Dad"]],
+                  "two pairs play on two islands at the same time")
+            check(all(len(set(r["colors"].values())) == 2 for r in reports), "nobody has the colour of a friend")
+
+            ben.order("close")
+            check(dad.wait("ended")["reason"] == "closed", "ben stops sharing, so dad goes home")
+            dad.wait("home")
+            got, took = until(lambda: shown(dad), lambda g: g == ["Ann"], 20)
+            check(got == ["Ann"], f"and only ann's island is left ({took:.0f} s)")
+
+            home.firewall("dad", True)
+            dad.ask("share")
+            got, took = until(lambda: dad.ask("seen")["seen"], lambda s: s == "blocked", 25)
+            check(got == "blocked", f"behind a firewall, dad's PC says that nobody can see the island ({took:.0f} s)")
+            check(shown(ben) == ["Ann"], "and indeed ben does not see it")
+            home.firewall("dad", False)
+            got, took = until(lambda: dad.ask("seen")["seen"], lambda s: s == "seen", 25)
+            check(got == "seen", f"without the firewall it says that they can ({took:.0f} s)")
+            got, took = until(lambda: shown(ben), lambda g: g == ["Ann", "Dad"], 20)
+            check(got == ["Ann", "Dad"], f"and ben sees it ({took:.0f} s)")
+
+            ann.ask("remove_pc", id=dad.id)
+            pcs, took = until(lambda: ben.ask("linked")["pcs"], lambda p: dad.id not in p, 40)
+            check(dad.id not in pcs, f"ann removes dad's PC, and ben's PC hears of it ({took:.0f} s)")
+            got, _ = until(lambda: shown(ben), lambda g: g == ["Ann"], 20)
+            check(got == ["Ann"], "so ben cannot visit dad any more")
+
+            for c in copies:
+                c.order("quit")
+            for c in copies:
+                c.process.wait(20)
+                errors = c.errors()
+                check(not errors, f"{c.name} ran without errors {errors[:3] if errors else ''}")
+        finally:
+            for c in copies:
+                if c.process.poll() is None:
+                    c.process.kill()
+    if check.failed:
+        print(f"SHARING RESULT: FAIL (logs in {folder})")
+        sys.exit(1)
+    shutil.rmtree(folder, ignore_errors=True)
+    print("SHARING RESULT: PASS")
+
+
+if __name__ == "__main__":
+    main()

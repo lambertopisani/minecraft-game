@@ -126,7 +126,7 @@ func _over() -> void:
 	var racers := []
 	for i in _places.size() / 2:
 		var slot := clampi(int(_places[i * 2]), 0, NetProtocol.MAX_PLAYERS - 1)
-		racers.append([names.get(slot, ""), NetProtocol.COLORS[slot], _places[i * 2 + 1]])
+		racers.append([names.get(slot, ""), _main.color_of(slot), _places[i * 2 + 1]])
 	var was := kind
 	kind = Race.NONE
 	if racers.is_empty():

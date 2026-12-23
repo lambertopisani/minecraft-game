@@ -137,6 +137,10 @@ func _new_player(name: String, face: int) -> void:
 		await _press_key(OS.find_keycode_from_string(ch))
 	await _click(_icon("yes"))
 	await _click(_cards()[face])
+	_check(main.panel.mode() == "colors", "then the player picks a colour")
+	await _shoot("colours-to-pick")
+	await _click(_named("Color_%d" % (face + 5)))
+	_check(main.profiles.color_of(main.profiles.current_id) == face + 5, "and keeps it")
 
 
 func _new_island(landscape: String) -> void:
@@ -321,9 +325,41 @@ func _pin() -> void:
 		await _press_key(OS.find_keycode_from_string(d))
 
 
+## A child shares the island and stops again, and nobody asks for a PIN.
+func _share() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _press_key(KEY_P)
+	_check(main.panel.mode() == "main" and main.host == null, "P opens the page for playing together")
+	await _shoot("together")
+	await _click(_named("Share"))
+	_check(main.host != null and main.panel.mode() == "main", "one click shares the island")
+	_check(main.voice.last_said == Words.t("Now your friends can visit you!"), "and the game says so")
+	await _until(func(): return main.sharing.seen() == "alone", "looking for other PCs", 12.0)
+	await _frames(3)
+	_check(_named("Trouble").visible, "with no other PC there, it offers help")
+	var worn := PackedInt32Array([0, 3])
+	main.panel.set_islands([
+		{"id": "ab".repeat(16), "players": 2, "paired": true, "full": false, "same_version": true, "names": ["Leo", "Zoe"], "colors": worn, "picture": main.saves.picture(main.world_name)},
+		{"id": "cd".repeat(16), "players": 1, "paired": true, "full": false, "same_version": true, "names": ["Papa"], "colors": PackedInt32Array([10]), "picture": null},
+		{"id": "ef".repeat(16), "players": 1, "paired": false, "full": false, "same_version": true, "names": [], "colors": PackedInt32Array(), "picture": null}])
+	await _shoot("shared")
+	await _click(_named("Share"))
+	_check(main.host == null and not main.store.hosting, "one more click and it is private again")
+	await _click(_named("LinkPC"))
+	_check(main.panel.mode() == "pin", "only linking a PC needs the PIN")
+	await _pin()
+	await _frames(3)
+	_check(main.panel.mode() == "grown_ups" and main.sharing.answering().pairing_code.length() == 6, "then the code shows, although no island is shared")
+	await _shoot("code")
+	await _click(_icon("close"))
+	await _frames(3)
+	_check(main.sharing.answering() == null, "closing the page ends it")
+
+
 ## The pages for grown-ups about this PC and others, up to a pause.
 func _play_parents() -> void:
-	main.store.allow("ab12cd34".repeat(4), PackedByteArray([1]))
+	await _share()
+	main.store.link_old("ab12cd34".repeat(4), PackedByteArray([1]))
 	main.store.saw("ab12cd34".repeat(4), "Leo")
 	main._show_players()
 	await _click(_button_named(Words.t("Grown-ups")))
@@ -336,7 +372,7 @@ func _play_parents() -> void:
 	await _shoot("remove-pc")
 	await _click(_named("Yes"))
 	await _pin()
-	_check(main.store.allowed.is_empty() and main.panel.mode() == "manage", "and then for the PIN")
+	_check(main.store.linked_pcs().is_empty() and main.panel.mode() == "manage", "and then for the PIN")
 	var me: String = main.profiles.current_id
 	await _click(_named("Tab_points"))
 	await _shoot("parent-points")
@@ -515,8 +551,16 @@ func _play() -> void:
 	_check(said.playing and not main.panel._toast.visible, "the speaker says it again")
 	await _click(_button_named(Words.t("Link\nPC")))
 	_check(main.panel.mode() == "link", "a new PC can be linked from its first page")
-	main.panel.set_islands([{"id": "ab".repeat(16), "players": 1, "paired": false, "full": false, "same_version": true}])
 	await _shoot("link")
+	for d in "123456":
+		await _press_key(OS.find_keycode_from_string(d))
+	_check(main.panel.mode() == "link" and main.panel._toast.visible, "a code that no PC shows changes nothing")
+	await _click(_named("trouble"))
+	_check(main.panel.mode() == "trouble", "help for grown-ups when it does not work")
+	await _shoot("trouble")
+	await _press_key(KEY_ESCAPE)
+	_check(main.panel.mode() == "name", "and back")
+	await _click(_button_named(Words.t("Link\nPC")))
 	await _press_key(KEY_ESCAPE)
 	_check(main.panel.mode() == "name", "and back")
 	await _new_player("ANNA", 0)
@@ -689,10 +733,11 @@ func _play() -> void:
 	_check(_playing(), "back to the game")
 	await _play_challenges()
 	await _play_basket()
-	main.panel.islands.show_leave([1, 2])
+	main.panel.islands.show_leave([1, 2], {1: main.color_of(1), 2: main.color_of(2)})
 	await _shoot("leave")
+	main._hide_panel()
 	await _play_parents()
-	main.panel.show_grown_ups(main.store.device_id, PackedStringArray(["192.168.1.20"]), 2)
+	main.panel.show_code_page(PackedStringArray(["192.168.1.20"]))
 	main.panel.set_code("123456", 90)
 	await _shoot("grown-ups")
 	main.panel.show_photo("", true)

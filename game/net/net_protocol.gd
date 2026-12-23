@@ -8,7 +8,7 @@ extends RefCounted
 ## message can only ever contain plain data, not code.
 ##
 ## Guest to host: login, name, players, need, photo, done, pose, place, remove, paint, canvas, undo, pet, emote, robot, challenge, ride, car, race, finish, alive, bye
-## Host to guest: hello, welcome, refused, stop, blocks, state, nature, petted, robots, cars, race, places, challenge, challenge_done, roster, players, need, photo, emote, bye
+## Host to guest: hello, family, list, welcome, refused, stop, blocks, state, nature, petted, robots, cars, race, places, challenge, challenge_done, roster, players, need, photo, emote, bye
 ##
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
@@ -16,8 +16,9 @@ extends RefCounted
 ## 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day,
 ## 5: robots, shared challenges and stars, 6: weather, new blocks and animals,
 ## 7: black, road and chequered blocks, a second shared model,
-## 8: encryption, "time to stop", 9: race cars, 10: races, 11: points
-const VERSION := 11
+## 8: encryption, "time to stop", 9: race cars, 10: races, 11: points,
+## 12: one family of linked PCs, pictures of shared islands, a colour for each player
+const VERSION := 12
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)
@@ -26,15 +27,21 @@ const MAX_PLAYERS := 5  # including the host
 const MAX_GUESTS := MAX_PLAYERS - 1
 ## Guests only send tiny messages; anything bigger is not our game.
 const MAX_GUEST_MESSAGE := 4096
+## Except the first one, which holds the introductions of the linked PCs (see Family).
+const MAX_LOGIN_MESSAGE := 65536
 ## Except a player's photo and the list of players, and only from a PC that proved it is paired.
 const MAX_PHOTO_MESSAGE := ProfileService.PHOTO_BYTES + 64
 const NONCE_BYTES := 16
 const FIND_MAGIC := "block-island"
 const EMOTES: Array[String] = ["wave", "heart", "come", "look", "thumb"]
-## One colour per seat: the host first, then guests 1 to 4.
+## A player keeps one of these everywhere, see ProfileService.color_of().
 const COLORS: Array[Color] = [
-	Color("ef4b4b"), Color("4c8dff"), Color("ffd93d"), Color("4cd08a"), Color("a06bf0"),
+	Color("ef4b4b"), Color("4c8dff"), Color("ffd93d"), Color("4cd08a"), Color("a06bf0"), Color("ff8a1f"),
+	Color("ff8fc8"), Color("2ec4d6"), Color("9a6238"), Color("f7f7f7"), Color("3b4252"), Color("b7e334"),
 ]
+## The picture of a shared island travels as plain pixels, so there is no picture file from elsewhere to open.
+const CARD_SIZE := Vector2i(256, 144)
+const CARD_BYTES := CARD_SIZE.x * CARD_SIZE.y * 3
 
 
 static func encode(message: Array) -> PackedByteArray:
@@ -97,6 +104,11 @@ static func key_from_code(code: String, nonces: PackedByteArray) -> PackedByteAr
 	return hmac(code.to_utf8_buffer(), "code", nonces)
 
 
+## What a PC that connects says about itself. Bound to its key, so nobody else can use the proof.
+static func guest_text(device: String, public_key: String, certificate: String) -> String:
+	return "guest|%s|%s|%s|" % [device, public_key.sha256_text(), certificate.sha256_text()]
+
+
 static func same(a: PackedByteArray, b: PackedByteArray) -> bool:
 	return a.size() == b.size() and Crypto.new().constant_time_compare(a, b)
 
@@ -136,19 +148,33 @@ static func fingerprint(certificate: String) -> PackedByteArray:
 	return certificate.sha256_buffer()
 
 
-## Answers PCs that ask "is anybody there?" with the port to connect to.
-static func answer_searches(socket: PacketPeerUDP, device_id: String, port: int, players: int) -> void:
+## Answers PCs that ask "is anybody there?" with the port to connect to. `more` is only
+## for PCs with this version: [is an island shared here, is a code for linking on the screen, a number
+## that changes with the picture of the island]. Returns the other messages for this version.
+static func answer_searches(socket: PacketPeerUDP, device_id: String, port: int, players: int, more := []) -> Array:
+	var others := []
 	for i in 20:  # never let a flood of questions slow the game down
 		if socket.get_available_packet_count() == 0:
-			return
+			break
 		var bytes := socket.get_packet()
 		var address := socket.get_packet_ip()
-		if bytes.size() > 64 or not is_home_address(address):
+		if bytes.size() > 160 or not is_home_address(address):
 			continue
 		var m := decode(bytes)
-		if m.size() == 3 and m[0] == FIND_MAGIC and m[1] is String and m[1] == "ask":
-			socket.set_dest_address(address, socket.get_packet_port())
-			socket.put_packet(encode([FIND_MAGIC, "here", VERSION, device_id, port, players]))
+		if m.size() < 3 or m[0] != FIND_MAGIC or not (m[1] is String) or not (m[2] is int):
+			continue
+		if m[1] != "ask":
+			if m[2] == VERSION:
+				others.append([m, address])
+			continue
+		var answer := [FIND_MAGIC, "here", VERSION, device_id, port, players]
+		if m[2] == VERSION:
+			answer += more
+		elif not more.is_empty() and not more[0]:
+			continue  # an older version would take it for an open island
+		socket.set_dest_address(address, socket.get_packet_port())
+		socket.put_packet(encode(answer))
+	return others
 
 
 ## ENet drops part of the "may get lost" messages when the delay wobbles, as it

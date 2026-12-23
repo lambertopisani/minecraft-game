@@ -10,6 +10,7 @@ var world: VoxelWorld
 var cmds: WorldCommands
 var store: PairingStore
 var host: NetHost
+var more_hosts: Array[NetHost] = []
 var guests: Array[NetGuest] = []
 var ended: Array[String] = []
 
@@ -31,6 +32,8 @@ func _finish() -> void:
 	for g in guests:
 		g.free()
 	host.free()
+	for h in more_hosts:
+		h.free()
 	for sub in Array(DirAccess.get_directories_at(root)):
 		if DirAccess.dir_exists_absolute(root + sub + "/photos"):
 			for f in DirAccess.get_files_at(root + sub + "/photos"):
@@ -48,6 +51,8 @@ func _until(done: Callable, what: String, seconds := 5.0) -> void:
 	var end := Time.get_ticks_msec() + int(seconds * 1000)
 	while Time.get_ticks_msec() < end:
 		host.poll(0.005)
+		for h in more_hosts:
+			h.poll(0.005)
 		for g in guests:
 			g.poll(0.005)
 		if done.call():
@@ -129,7 +134,7 @@ func test_everybody_learns_the_names() -> void:
 	_until(func(): return b.names == {0: "Papa", 1: "Zoë", 2: ""}, "newcomer knows everybody")
 	b.my_name = "Leo"
 	_until(func(): return a.names.get(2) == "Leo" and host.names()[2] == "Leo", "a new name reaches all")
-	b._send(["name", "x\n<b>\u202e" + "y".repeat(50)])
+	b._send(["name", "x\n<b>\u202e" + "y".repeat(50), 1])
 	_until(func(): return a.names.get(2, "").begins_with("x"), "odd names are cleaned")
 	assert_eq(a.names[2], "xbyyyyyyyyyy")
 	_finish()
@@ -238,12 +243,13 @@ func test_code_works_once_and_pairing_is_remembered() -> void:
 func test_pcs_linked_before_encryption_need_no_new_code() -> void:
 	var token := Crypto.new().generate_random_bytes(32)
 	var g := _guest("a")
-	store.allow(g.store.device_id, token)
-	g.store.remember_island(store.device_id, token, "127.0.0.1", PORT, "")
+	store.link_old(g.store.device_id, token)
+	g.store.link_old(store.device_id, token)
 	_join(g)
 	_until(func(): return g.state == NetGuest.PLAYING, "joins with its old token")
 	assert_eq(PairingStore.new(root + "a").certificate_of(store.device_id), store.tls_certificate, "and knows the certificate now")
-	assert_eq(g.store.island_token(store.device_id), token)
+	assert_true(store.family.has(g.store.device_id) and g.store.family.has(store.device_id), "both are one family now")
+	assert_true(store.old_links.is_empty() and g.store.old_links.is_empty())
 	_finish()
 
 
@@ -299,7 +305,7 @@ func test_messages_are_encrypted() -> void:
 func test_a_removed_pc_goes_home_and_needs_a_new_code() -> void:
 	var g := _pair("a")
 	g.my_name = "Leo"
-	_until(func(): return store.allowed[g.store.device_id]["name"] == "Leo", "the host remembers who plays there")
+	_until(func(): return store.note(g.store.device_id, "name", "") == "Leo", "the host remembers who plays there")
 	store.remove_pc(g.store.device_id)
 	host.turn_away(g.store.device_id)
 	_until(func(): return ended.size() == 1, "told")
@@ -307,6 +313,174 @@ func test_a_removed_pc_goes_home_and_needs_a_new_code() -> void:
 	_join(g)
 	_until(func(): return ended.size() == 2, "refused")
 	assert_eq(ended[1], "not_paired")
+	_finish()
+
+
+## Lets a guest host an island of its own on the next port, to be visited.
+func _host_on(p_store: PairingStore, port: int) -> NetHost:
+	var h := NetHost.new()
+	assert_eq(h.start(world, WorldCommands.new(world), p_store, port, port + 1), OK, "second host starts")
+	more_hosts.append(h)
+	return h
+
+
+func test_one_code_links_a_pc_with_all_others() -> void:
+	var a := _pair("a")
+	var b := _pair("b")
+	a.leave()
+	b.leave()
+	_until(func(): return host.guests.is_empty(), "both leave")
+	assert_true(store.family.has(a.store.device_id) and store.family.has(b.store.device_id))
+	assert_true(b.store.family.has(a.store.device_id), "the later one has heard of the earlier one")
+	# The PC that showed the code visits the one that typed it.
+	var h := _host_on(a.store, PORT + 20)
+	var back := NetGuest.new()
+	guests.append(back)
+	back.my_pose = a.my_pose
+	back.entered.connect(func(_p, _y): back.finish_loading())
+	back.join(store, a.store.device_id, "127.0.0.1", PORT + 20)
+	_until(func(): return back.state == NetGuest.PLAYING, "the link works in the other direction")
+	# These two never met, and a has not even heard of b.
+	a.store.family.lose(b.store.device_id)
+	_join_there(b, a.store)
+	_until(func(): return b.state == NetGuest.PLAYING, "two PCs that never met know each other")
+	assert_eq(h.online_count(), 2)
+	# And the other way round, when only the host can show an introduction.
+	b.leave()
+	b.store.family.lose(a.store.device_id)
+	_join_there(b, a.store)
+	_until(func(): return b.state == NetGuest.PLAYING, "the host introduces itself")
+	_finish()
+
+
+func _join_there(g: NetGuest, p_host: PairingStore) -> void:
+	g.world = null
+	g.join(g.store, p_host.device_id, "127.0.0.1", PORT + 20)
+
+
+func test_a_removed_pc_is_removed_everywhere() -> void:
+	var a := _pair("a")
+	var b := _pair("b")
+	b.leave()
+	store.remove_pc(b.store.device_id)
+	host._tell_family()
+	_until(func(): return a.store.family.removed.has(b.store.device_id), "a hears it at once")
+	a.leave()
+	_host_on(a.store, PORT + 20)
+	ended.clear()
+	_join_there(b, a.store)
+	_until(func(): return ended.size() == 1, "refused there too")
+	assert_eq(ended[0], "not_paired")
+	# With a new code it belongs to the family again.
+	_join(b, host.open_pairing())
+	_until(func(): return b.state == NetGuest.PLAYING, "linked again")
+	b.leave()
+	ended.clear()
+	_join_there(b, a.store)
+	_until(func(): return b.state == NetGuest.PLAYING, "and a accepts it")
+	_finish()
+
+
+func test_nobody_can_forge_an_introduction() -> void:
+	var a := _pair("a")
+	var evil := PairingStore.new(root + "evil")
+	evil.identity()
+	var id := evil.device_id
+	# Signed by itself, but in the name of a PC that the host knows.
+	evil.family.mine[a.store.device_id] = {"when": 2000000000, "signature": evil.family.prove("x", PackedByteArray()).hex_encode()}
+	assert_false(store.merge_family(evil.family.to_message()))
+	assert_false(store.family.has(id))
+	# A PC that says it is another one of the family.
+	var g := _guest("evil")
+	g.store.device_id = a.store.device_id
+	g.store.tls_certificate = ""
+	g.store.tls_key = ""
+	a.leave()
+	g.store.link(store.device_id, store.family.public_key, store.tls_certificate)
+	_join(g)
+	_until(func(): return ended.size() == 1, "refused")
+	assert_eq(ended[0], "not_paired")
+	for nonsense in [null, 3, [1], [["x", 1, 2, 3, 4, 5]], [[id, "", "", 5, a.store.device_id, "zz"]]]:
+		assert_false(store.merge_family(nonsense))
+	_finish()
+
+
+func test_without_an_island_a_pc_only_answers() -> void:
+	host.stop()
+	host.start(null, null, store, PORT, FIND)
+	host.profiles = ProfileService.new(root + "host")
+	host.profiles.add("Anna", "face1")
+	var a := _guest("a")
+	a.profiles = ProfileService.new(root + "a")
+	a.list_only = true
+	var cards := []
+	a.card_received.connect(func(names, _c, _p): cards.append(names))
+	_join(a, host.open_pairing())
+	_until(func(): return ended.has("done"), "linked without an island")
+	assert_eq(a.profiles.players.size(), 1)
+	assert_eq(cards, [[]])
+	var b := _guest("a")
+	_join(b)
+	_until(func(): return ended.has("not_shared"), "but it cannot be visited")
+	_finish()
+
+
+func test_the_card_of_a_shared_island() -> void:
+	host.my_name = "Papa"
+	host.my_color = 7
+	var image := Image.create_empty(NetProtocol.CARD_SIZE.x, NetProtocol.CARD_SIZE.y, false, Image.FORMAT_RGB8)
+	image.fill(Color.RED)
+	host.picture = func(): return image.get_data()
+	_pair("a")
+	var b := _guest("b")
+	b.profiles = ProfileService.new(root + "b")
+	b.list_only = true
+	var cards := []
+	b.card_received.connect(func(names, colors, picture): cards.append([names, colors[0], picture.get_pixel(3, 3)]))
+	_join(b, host.open_pairing())
+	_until(func(): return not cards.is_empty(), "the card")
+	assert_eq(cards, [[["Papa", ""], 7, Color.RED]])
+	_finish()
+
+
+func test_nobody_wears_the_same_colour() -> void:
+	host.my_name = "Papa"
+	host.my_color = 4
+	var a := _pair("a")
+	var b := _pair("b")
+	for g in [a, b]:
+		g.my_color = 4
+		g.my_name = "Leo"
+	_until(func(): return host.names() == {0: "Papa", 1: "Leo", 2: "Leo"}, "the names")
+	assert_eq(host.colors()[0], 4)
+	var worn := host.colors().values()
+	assert_true(worn[0] != worn[1] and worn[1] != worn[2] and worn[0] != worn[2], str(worn))
+	a.my_color = 9
+	a.my_name = "Leo"
+	_until(func(): return b.colors.get(1) == 9 and a.colors == b.colors and a.colors == host.colors(), "everybody sees the same colours")
+	_finish()
+
+
+## A PC whose firewall lets nothing in hears no knock, and can say so.
+func test_the_others_knock() -> void:
+	var other := PairingStore.new(root + "other")
+	var h := NetHost.new()
+	more_hosts.append(h)
+	assert_eq(h.start(null, null, other, PORT + 20, PORT + 21), OK)
+	var finder := IslandFinder.new()
+	store.extra_addresses = ["127.0.0.1"]
+	finder.setup(store, PORT + 21)
+	finder.start()
+	_until(func():
+		finder.poll(0.005)
+		return finder.found.has(other.device_id), "found")
+	assert_false(finder.found[other.device_id]["sharing"])
+	assert_eq(host.knocked_at, 0)
+	var question := NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock?", NetProtocol.VERSION, FIND])
+	finder._udp.set_dest_address("127.0.0.1", PORT + 21)
+	finder._udp.put_packet(question)
+	_until(func(): return host.knocked_at > 0, "the knock arrives")
+	finder.free()
 	_finish()
 
 

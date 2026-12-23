@@ -68,12 +68,34 @@ func _process(delta: float) -> bool:
 func _obey(o: Dictionary) -> void:
 	match o["do"]:
 		"code":
-			if main.host == null:
-				main.store.set_pin("1234")
-				main._open_door()
-			_say("code", {"code": main.host.open_pairing(), "id": main.store.device_id})
+			_say("code", {"code": main.sharing.listener().open_pairing(), "id": main.store.device_id})
+		"share":  # the button for children
+			main._on_share()
+			main._close_panel()
+			_say("share", {"open": main.host != null, "pin": main.store.has_pin()})
+		"islands":  # what the islands page shows after a moment
+			main._show_islands()
+			await create_timer(o.get("wait", 3.0)).timeout
+			_say("islands", {"islands": main.sharing.islands().map(func(i): return [i["id"], i["names"], Array(i["colors"]), i["paired"]]),
+				"cards": main.panel._islands_box.get_children().filter(func(c): return c is Button).size(), "me": main.store.device_id})
+			main._close_panel()
+		"click_island":  # on its picture
+			main.panel.island_pressed.emit(o["id"])
+			main.guest.ended.connect(func(reason): _say("ended", {"reason": reason}))
+		"seen":  # does this PC know whether others can see its island?
+			_say("seen", {"seen": main.sharing.seen()})
+		"linked":
+			_say("linked", {"pcs": Array(main.store.linked_pcs())})
+		"remove_pc":
+			main.store.remove_pc(o["id"])
+			_say("remove_pc")
+		"my_color":
+			_say("my_color", {"mine": main.profiles.color_of(main.profiles.current_id), "taken": Array(main.profiles.taken_colors(main.profiles.current_id))})
+		"color":
+			main._on_color_chosen(main.profiles.current_id, int(o["color"]))
+			_say("color")
 		"visit":
-			main.visit(o["id"], "127.0.0.1", int(o["port"]), o["code"])
+			main.visit(o["id"], o.get("address", "127.0.0.1"), int(o["port"]), o.get("code", ""))
 			main.guest.ended.connect(func(reason): _say("ended", {"reason": reason}))
 			main.guest.rejoined.connect(func(chunks): _say("rejoined", {"chunks": chunks.size()}))
 		"build":
@@ -86,7 +108,7 @@ func _obey(o: Dictionary) -> void:
 			var seen := 0
 			for slot in main.avatars:
 				seen += 1 if main.avatars[slot].visible else 0
-			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "placed": _placed,
+			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "colors": main.player_colors(), "placed": _placed,
 				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
 				"slowest_ms": int(_slowest * 1000), "animals": main.animals.views.size(), "time": main.clock.time, "weather": [main.weather.kind], "hearts": _hearts(), "robots": main.robot_views.size(),
 				"together": [main.shared.challenge["id"], main.shared.rank, main.shared.players] if main.shared else [], "stars": main.profiles.stars_of(main.profiles.current_id),
@@ -98,11 +120,11 @@ func _obey(o: Dictionary) -> void:
 			main._show_islands()
 		"link":  # a new PC, from its very first page
 			main.panel.link_pressed.emit()
-			main.panel.address_entered.emit("127.0.0.1")
-			while not main.finder.found.has(o["id"]):
+			if not main.store.extra_addresses.has("127.0.0.1"):
+				main.panel.address_entered.emit("127.0.0.1")
+			while main.sharing.linking_pcs().is_empty():
 				await process_frame
-			main.panel.island_pressed.emit(o["id"])
-			main.panel.code_entered.emit(o["id"], o["code"])
+			main.panel.code_entered.emit(o["code"])
 			while main.panel.waiting():
 				await process_frame
 			_say("link", {"page": main.panel.mode(), "players": main.profiles.players.map(func(p): return p["name"])})
@@ -212,7 +234,9 @@ func _obey(o: Dictionary) -> void:
 		"undo":
 			main._undo()
 		"close":
-			main._on_door()
+			main._on_share()
+			if main.panel.mode() == "leave":
+				main.panel.islands.leave_answered.emit(true)
 
 
 func _hearts() -> int:

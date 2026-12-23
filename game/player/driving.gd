@@ -116,7 +116,7 @@ func _get_in(index: int) -> void:
 	player.forget_target()
 	_me = Avatar.new()
 	_me.process_priority = 1
-	_me.setup(NetProtocol.COLORS[slot()])
+	_me.setup(_main.color_of(slot()))
 	_me.hide_marker()
 	_me.set_tint(_main._tint)
 	add_child(_me)

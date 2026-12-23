@@ -55,8 +55,6 @@ const SPANISH := {
 		"Demasiados intentos. Espera medio minuto.",
 	"That is not the PIN.":
 		"Ese no es el PIN.",
-	"The other PC can now visit whenever this island is open.":
-		"El otro PC ya puede venir siempre que esta isla esté abierta.",
 	"That is not a home network address. It looks like 192.168.1.20.":
 		"Esa no es una dirección de la red de casa. Se parece a 192.168.1.20.",
 	"The other island closed. You are home again.":
@@ -71,18 +69,10 @@ const SPANISH := {
 		"Los dos PC tienen versiones distintas del juego. Actualiza el más antiguo.",
 	"That code was not right.":
 		"Ese código no es correcto.",
-	"On the other PC, a grown-up needs to show a new code first.":
-		"Antes, un adulto tiene que mostrar un código nuevo en el otro PC.",
-	"This PC needs a new code from the other PC.":
-		"Este PC necesita un código nuevo del otro PC.",
-	"Linked! The players of the other PC are here now.":
-		"¡Vinculado! Ya están aquí los jugadores del otro PC.",
 	"Link\nPC":
 		"Vincular\nPC",
 	"Link this PC with another one":
 		"Vincular este PC con otro",
-	"1.  On the other PC, open an island and press P. Click the lock, then Let another PC visit.\n2.  Click the badge of that PC here, then type the code it shows.":
-		"1.  En el otro PC: abre una isla, pulsa P, el candado y Dejar que otro PC visite.\n2.  Haz clic aquí en el dibujo de ese PC y escribe el código que muestra.",
 	"No badge? Type the address that the other PC shows under its code:":
 		"¿No sale el dibujo? Escribe la dirección que el otro PC muestra bajo su código:",
 	"~ flying ~":
@@ -199,16 +189,8 @@ const SPANISH := {
 		"Quitar",
 	"Type your name!":
 		"¡Escribe tu nombre!",
-	"Let another PC visit this island":
-		"Dejar que otro PC visite esta isla",
-	"1.  On the other PC, press P and click this badge.\n2.  Type this code there:":
-		"1.  En el otro PC, pulsa P y haz clic en este dibujo.\n2.  Escribe allí este código:",
 	"New code":
 		"Código nuevo",
-	"Each PC needs this once. PCs allowed so far: %d":
-		"Cada PC lo necesita una sola vez. PC con permiso: %d",
-	"Badge not showing on the other PC? Open this page there and type this PC's address: %s":
-		"¿No sale el dibujo en el otro PC? Abre allí esta página y escribe la dirección de este PC: %s",
 	"(not on a network)":
 		"(sin conexión a una red)",
 	"Look there too":
@@ -218,10 +200,6 @@ const SPANISH := {
 	"This code has ended. Click New code.":
 		"Este código ya no sirve. Haz clic en Código nuevo.",
 	# Pages for managing PCs
-	"Let another PC visit":
-		"Dejar que otro PC visite",
-	"Shows a code for a PC that wants to play on this island.":
-		"Muestra un código para un PC que quiere jugar en esta isla.",
 	"Manage another PC":
 		"Manejar otro PC",
 	"Pause play, copy islands and more, on a child's PC.":
@@ -249,8 +227,6 @@ const SPANISH := {
 	"Points, cups and stars start again, also on the linked PCs when they next meet. This cannot be undone.":
 		"Los puntos, las copas y las estrellas empiezan de nuevo, también en los PC vinculados cuando se encuentren. No se puede deshacer.",
 	"Back to zero. A new start!": "A cero. ¡A empezar de nuevo!",
-	"Open an island on this PC first.":
-		"Abre antes una isla en este PC.",
 	"1.  On the parent's PC, click Grown-ups, then Manage another PC, then this badge.\n2.  Type this code there:":
 		"1.  En el PC de los padres, haz clic en Adultos, luego en Manejar otro PC y luego en este dibujo.\n2.  Escribe allí este código:",
 	"That PC can then pause play, copy islands, bring back deleted ones, and link or remove PCs. Each time it asks for the PIN of this PC.":
@@ -295,14 +271,10 @@ const SPANISH := {
 		"Allí jugó %s",
 	"No other PC is linked with this one yet.":
 		"Todavía no hay ningún PC vinculado con este.",
-	"On the new PC, press P, click the badge of this page and type this code:":
-		"En el PC nuevo, pulsa P, haz clic en el dibujo de esta página y escribe este código:",
 	"Let a new PC join":
 		"Dejar entrar un PC nuevo",
 	"Shows a code here. Type it on the new PC.":
 		"Muestra aquí un código. Escríbelo en el PC nuevo.",
-	"First, somebody has to open an island there.":
-		"Antes, alguien tiene que abrir una isla allí.",
 	"The recycle bin is empty.":
 		"La papelera está vacía.",
 	"Click an island to bring it back.":
@@ -384,6 +356,95 @@ const SPANISH := {
 	"Fox": "El zorro",
 	"Camel": "El camello",
 	"Lizard": "La lagartija",
+	# Sharing islands and linking PCs
+	"%s is sharing an island. Press P to visit!":
+		"%s está compartiendo una isla. ¡Pulsa P para visitarla!",
+	"1.  On the other PC, open the game and click Link PC.\n2.  Type this code there:":
+		"1.  En el otro PC, abre el juego y haz clic en Vincular PC.\n2.  Escribe allí este código:",
+	"A PC with a code was found.":
+		"Encontré un PC con un código.",
+	"A friend is sharing an island!":
+		"¡Un amigo está compartiendo una isla!",
+	"Do this once for each new PC. Then all of them can play together.":
+		"Haz esto una vez por cada PC nuevo. Después todos pueden jugar juntos.",
+	"Every PC needs the newest version of the game.":
+		"Todos los PCs necesitan la versión más nueva del juego.",
+	"Full":
+		"Está llena",
+	"Grown-ups: link another PC":
+		"Adultos: vincular otro PC",
+	"It does not work":
+		"No funciona",
+	"Let the game through: Windows Security, Firewall, Allow an app through the firewall. Tick Private for BlockIsland. An antivirus may need the same.":
+		"Deja pasar al juego: Seguridad de Windows, Firewall, Permitir una aplicación a través del firewall. Marca Privada para BlockIsland. Un antivirus puede necesitar lo mismo.",
+	"Link another PC":
+		"Vincular otro PC",
+	"Linked! Both PCs can now visit each other. A new code is ready for the next PC.":
+		"¡Vinculados! Los dos PCs ya pueden visitarse. Hay un código nuevo para el siguiente PC.",
+	"Linked! From now on all your PCs know each other. No more codes.":
+		"¡Vinculado! Desde ahora todos tus PCs se conocen. No hacen falta más códigos.",
+	"Looking for the other PCs...":
+		"Buscando los otros PCs...",
+	"Looking there too. Go back and try again.":
+		"También busco ahí. Vuelve atrás e inténtalo de nuevo.",
+	"My island":
+		"Mi isla",
+	"Needs the new game":
+		"Falta actualizar",
+	"No PC shows a code right now. First open that page on the other PC.":
+		"Ningún PC muestra un código ahora. Primero abre esa página en el otro PC.",
+	"No PC shows a code yet...":
+		"Todavía ningún PC muestra un código...",
+	"No other PC found. Is the game open there?":
+		"No encuentro otro PC. ¿Está abierto el juego allí?",
+	"Nobody is sharing an island now.":
+		"Nadie está compartiendo una isla ahora.",
+	"Not linked yet":
+		"Sin vincular",
+	"Now your friends can visit you!":
+		"¡Ahora tus amigos pueden visitarte!",
+	"On a PC where you already play, press P and click Grown-ups: link another PC. It shows six numbers. Type them here.":
+		"En un PC donde ya juegan, pulsa P y haz clic en Adultos: vincular otro PC. Muestra seis números. Escríbelos aquí.",
+	"On the new PC, open the game, click Link PC and type this code:":
+		"En el PC nuevo, abre el juego, haz clic en Vincular PC y escribe este código:",
+	"Once is enough: after that, the new PC knows all your linked PCs, and children share and visit without a code or a PIN.":
+		"Basta con una vez: después, el PC nuevo conoce a todos tus PCs vinculados, y los niños comparten y visitan sin código ni PIN.",
+	"Only you can see this island.":
+		"Solo tú ves esta isla.",
+	"Open the game on both PCs, on the same Wi-Fi (not a guest network).":
+		"Abre el juego en los dos PCs, con la misma Wi-Fi (no una red de invitados).",
+	"Pick your colour!":
+		"¡Elige tu color!",
+	"Play together":
+		"Jugar juntos",
+	"Share island":
+		"Compartir isla",
+	"Show a code here":
+		"Mostrar un código aquí",
+	"Still nothing? This PC's address is %s. Type the address of the other PC here:":
+		"¿Todavía nada? La dirección de este PC es %s. Escribe aquí la dirección del otro PC:",
+	"Stop sharing":
+		"Dejar de compartir",
+	"Tell Windows that this Wi-Fi is your home: Settings, Network & internet, Wi-Fi, the properties of your network, Private network. Do this on every PC.":
+		"Dile a Windows que esta Wi-Fi es la de tu casa: Configuración, Red e Internet, Wi-Fi, las propiedades de tu red, Red privada. Hazlo en cada PC.",
+	"That island is not shared any more.":
+		"Esa isla ya no se comparte.",
+	"The code is on the other PC":
+		"El código está en el otro PC",
+	"The other PCs can NOT see this island.":
+		"Los otros PCs NO pueden ver esta isla.",
+	"The other PCs can see this island.":
+		"Los otros PCs pueden ver esta isla.",
+	"There is a new island to visit. Press P!":
+		"Hay una isla nueva para visitar. ¡Pulsa P!",
+	"These two PCs are not linked. Link this PC once more.":
+		"Estos dos PCs no están vinculados. Vincula este PC otra vez.",
+	"What can I do?":
+		"¿Qué puedo hacer?",
+	"When the PCs do not see each other":
+		"Cuando los PCs no se ven",
+	"Your friends' islands":
+		"Las islas de tus amigos",
 	# The blocks
 	"Bottom rock": "Roca del fondo",
 	"Grass": "La hierba",

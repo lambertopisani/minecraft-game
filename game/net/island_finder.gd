@@ -1,18 +1,24 @@
 class_name IslandFinder
 extends Node
-## Looks for open islands on the home network: once a second it asks "is
-## anybody hosting?", and hosting PCs answer (see NetHost). Because this PC asks
-## first, Windows lets the answer in without a firewall rule here; only the
-## hosting PC needs one.
+## Looks for the other PCs on the home network: it asks "is anybody there?", and
+## PCs with the game open answer (see NetHost). Because this PC asks first, Windows
+## lets the answer in without a firewall rule here. The PC that answers needs one.
+##
+## So a PC with a strict firewall sees the others while they do not see it. To notice
+## that, it can ask them to knock: to send something to it that it did not wait for.
 
 signal changed
 
 const ASK_SECONDS := 1.0
-const FORGET_MS := 5000
+const FORGET_MS := 10000
 
 var store: PairingStore
 var find_port := NetProtocol.FIND_PORT
-## device id -> {"id", "address", "port", "players", "version", "seen"}
+var ask_seconds := ASK_SECONDS
+## Also ask the others to knock at this port of this PC.
+var want_knocks := false
+## device id -> {"id", "address", "port", "players", "version", "seen",
+## "sharing": an island is open there, "linking": it shows a code, "rev": changes with the island's picture}
 var found := {}
 var _udp: PacketPeerUDP
 var _ask := 0.0
@@ -41,6 +47,11 @@ func stop() -> void:
 	found.clear()
 
 
+## Ask again now, not after the next pause.
+func hurry() -> void:
+	_ask = 0.0
+
+
 func _process(delta: float) -> void:
 	poll(delta)
 
@@ -54,7 +65,7 @@ func poll(delta: float) -> void:
 		return
 	_ask -= delta
 	if _ask <= 0.0:
-		_ask = ASK_SECONDS
+		_ask = ask_seconds
 		_ask_everyone()
 	var news := false
 	while _udp and _udp.get_available_packet_count() > 0:
@@ -78,22 +89,29 @@ func _ask_everyone() -> void:
 	for a in store.known_addresses():
 		if NetProtocol.is_home_address(a):
 			targets[a] = true
-	var question := NetProtocol.encode([NetProtocol.FIND_MAGIC, "ask", NetProtocol.VERSION])
+	var questions := [NetProtocol.encode([NetProtocol.FIND_MAGIC, "ask", NetProtocol.VERSION])]
+	if want_knocks:
+		questions.append(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock?", NetProtocol.VERSION, find_port]))
 	for t in targets:
 		_udp.set_dest_address(t, find_port)
-		_udp.put_packet(question)
+		for question in questions:
+			_udp.put_packet(question)
 
 
 func _on_answer(bytes: PackedByteArray, address: String) -> bool:
 	if bytes.size() > 256 or not NetProtocol.is_home_address(address):
 		return false
 	var m := NetProtocol.decode(bytes)
-	if m.size() != 6 or m[0] != NetProtocol.FIND_MAGIC or not (m[1] is String) or not (m[2] is int) \
+	if not m.size() in [6, 9] or m[0] != NetProtocol.FIND_MAGIC or not (m[1] is String) or not (m[2] is int) \
 			or not (m[3] is String) or not (m[4] is int) or not (m[5] is int):
 		return false
-	if m[1] != "here" or m[3] == store.device_id or m[3].length() != 32:
+	if m[1] != "here" or m[3] == store.device_id or m[3].length() != 32 or not m[3].is_valid_hex_number():
+		return false
+	if m.size() == 9 and not (m[6] is bool and m[7] is bool and m[8] is int):
 		return false
 	var before: Dictionary = found.get(m[3], {})
-	found[m[3]] = {"id": m[3], "address": address.trim_prefix("::ffff:"), "port": m[4],
-		"players": m[5], "version": m[2], "seen": Time.get_ticks_msec()}
-	return before.is_empty() or before["players"] != m[5] or before["address"] != found[m[3]]["address"]
+	var now := {"id": m[3], "address": address.trim_prefix("::ffff:"), "port": m[4],
+		"players": m[5], "version": m[2], "seen": Time.get_ticks_msec(),
+		"sharing": m[6] if m.size() == 9 else true, "linking": m[7] if m.size() == 9 else false, "rev": m[8] if m.size() == 9 else 0}
+	found[m[3]] = now
+	return ["players", "address", "sharing", "linking", "rev"].any(func(key): return before.get(key) != now[key])

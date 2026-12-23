@@ -35,7 +35,8 @@ const MAX_POINTS := 1000000
 var path: String
 ## [{"id", "name", "picture": a drawn face or PHOTO, "photo": its file name or "",
 ## "age": see AGES, "changed": seconds, "island": the island last played on this
-## PC, "colours": see COLOURS, and three things about points:
+## PC, "colours": see COLOURS, "color": the colour this child picked (a place in NetProtocol.COLORS,
+## -1: none yet), "color_when": when (seconds), and three things about points:
 ## "round": when a grown-up last put this player back to zero (seconds, 0: never),
 ## "earned": challenge -> points it gave the first time (a star on its card),
 ## "more": PC -> all other points that were earned there,
@@ -81,6 +82,8 @@ func _load() -> void:
 				kept["age"] = one["age"] if str(one.get("age")) in AGES else AGES[0]
 				kept["colours"] = one["colours"] if str(one.get("colours")) in COLOURS else COLOURS[0]
 				kept["changed"] = int(one.get("changed", 0))
+				kept["color"] = clampi(int(one.get("color", -1)), -1, NetProtocol.COLORS.size() - 1)
+				kept["color_when"] = int(one.get("color_when", 0))
 				kept["round"] = maxi(0, int(one.get("round", 0)))
 				kept["earned"] = _clean_earned(one.get("earned"))
 				kept["more"] = _clean_more(one.get("more"))
@@ -171,6 +174,53 @@ func set_colours(id: String, colours: String) -> void:
 		p["colours"] = colours
 		_mark_changed(p)
 		save()
+
+
+# ---------- the colour of each player ----------
+
+## Player -> colour, no two the same. Two children can pick the same colour while their
+## PCs are apart; then the first one keeps it. Every PC works this out from the same list,
+## so they all come to the same answer. There are more colours than players.
+func colors() -> Dictionary:
+	var order := players.duplicate()
+	order.sort_custom(func(a, b):
+		if (a["color"] < 0) != (b["color"] < 0):
+			return b["color"] < 0
+		if a["color_when"] != b["color_when"]:
+			return a["color_when"] < b["color_when"]
+		return a["id"] < b["id"])
+	var out := {}
+	var free := range(NetProtocol.COLORS.size())
+	for p in order:
+		var color: int = p["color"] if free.has(p["color"]) else free[0]
+		free.erase(color)
+		out[p["id"]] = color
+	return out
+
+
+func color_of(id: String) -> int:
+	return colors().get(id, 0)
+
+
+## False for a player from before there were colours to pick.
+func picked_color(id: String) -> bool:
+	return player(id).get("color", 0) >= 0
+
+
+## Colours of the others; `id` is the one who is choosing.
+func taken_colors(id: String) -> Array:
+	var all := colors()
+	all.erase(id)
+	return all.values()
+
+
+func set_color(id: String, color: int) -> void:
+	var p := player(id)
+	if p.is_empty() or color < 0 or color >= NetProtocol.COLORS.size() or taken_colors(id).has(color):
+		return
+	p["color"] = color
+	p["color_when"] = maxi(int(Time.get_unix_time_from_system()), p["color_when"] + 1)
+	save()
 
 
 # ---------- points ----------
@@ -343,7 +393,7 @@ func add(player_name: String, picture: String, photo := "") -> void:
 	if n == "" or not can_add():
 		return
 	var id := Crypto.new().generate_random_bytes(8).hex_encode()
-	players.append({"id": id, "name": n, "picture": picture, "photo": photo,
+	players.append({"id": id, "name": n, "picture": picture, "photo": photo, "color": -1, "color_when": 0,
 		"age": AGES[0], "colours": COLOURS[0], "round": 0, "earned": {}, "more": {}, "changed": int(Time.get_unix_time_from_system())})
 	choose(id)
 
@@ -398,9 +448,9 @@ func to_message() -> Array:
 	var out := []
 	for p in players:
 		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["colours"],
-			p["round"], p["earned"], p["more"]])
+			p["round"], p["earned"], p["more"], p["color"], p["color_when"]])
 	for id in removed:
-		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}])
+		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}, -1, 0])
 	return out
 
 
@@ -408,9 +458,10 @@ func to_message() -> Array:
 func merge(list: Array) -> bool:
 	var news := false
 	for one in list:
-		if not (one is Array) or one.size() != 10 or not (one[0] is String) or not (one[1] is String) \
+		if not (one is Array) or one.size() != 12 or not (one[0] is String) or not (one[1] is String) \
 				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is String) \
-				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary):
+				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary) \
+				or not (one[10] is int) or not (one[11] is int) or one[10] < -1 or one[10] >= NetProtocol.COLORS.size():
 			continue
 		if one[0].length() != 16 or not one[0].is_valid_hex_number():
 			continue
@@ -425,6 +476,10 @@ func merge(list: Array) -> bool:
 			if p["id"] == one[0]:
 				known = true
 				news = _merge_points(p, one[7], one[8], one[9]) or news  # whoever changed what
+				if one[11] > p["color_when"]:
+					p["color"] = one[10]
+					p["color_when"] = one[11]
+					news = true
 				if one[3] > p["changed"]:
 					p["name"] = clean_name(one[1])
 					p["picture"] = one[2]
@@ -436,7 +491,8 @@ func merge(list: Array) -> bool:
 		if not known and can_add():
 			players.append({"id": one[0], "name": clean_name(one[1]), "picture": one[2],
 				"changed": one[3], "photo": one[4], "age": one[5], "colours": one[6],
-				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9])})
+				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9]),
+				"color": one[10], "color_when": one[11]})
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:

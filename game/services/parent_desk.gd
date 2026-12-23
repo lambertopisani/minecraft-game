@@ -48,15 +48,15 @@ func is_frozen() -> bool:
 
 ## Changes often, so it is small.
 func state() -> Dictionary:
-	var host: NetHost = main.host
+	var host: NetHost = main.sharing.answering()
 	var pcs := []
 	var ids := {}
-	for id in main.store.allowed.keys() + main.store.parents.keys() + main.store.islands.keys():
+	for id in main.store.linked_pcs() + main.store.parents.keys():
 		ids[id] = true
 	for id in ids:
-		pcs.append({"id": id, "name": str(main.store.allowed.get(id, {}).get("name", "")), "parent": main.store.parents.has(id)})
+		pcs.append({"id": id, "name": str(main.store.note(id, "name", "")), "parent": main.store.parents.has(id)})
 	return {
-		"open": host != null or _can_open(), "code": host.pairing_code if host else "", "code_left": host.pairing_seconds_left() if host else 0,
+		"code": host.pairing_code if host else "", "code_left": host.pairing_seconds_left() if host else 0,
 		"stopping": stopping, "left": ceili(_left), "frozen": frozen, "pcs": pcs,
 	}
 
@@ -84,7 +84,7 @@ func islands() -> Dictionary:
 
 # ---------- what a parent does ----------
 
-## Returns ["ok", data], or why it did not happen: "pin", "pin_wait", "no_island",
+## Returns ["ok", data], or why it did not happen: "pin", "pin_wait", 
 ## "six" (which one goes?), "open" (that one is being played on), "gone", "failed".
 func perform(pin: String, action: String, args: Dictionary) -> Array:
 	var store: PairingStore = main.store
@@ -92,9 +92,8 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 		return ["pin_wait" if store.pin_locked() else "pin", {}]
 	match action:
 		"code":
-			if main.host == null and not (_can_open() and main._open_door()):
-				return ["no_island", {}]
-			return ["ok", {"code": main.host.open_pairing()}]
+			var listener: NetHost = main.sharing.listener()
+			return ["ok", {"code": listener.open_pairing()}] if listener else ["failed", {}]
 		"remove_pc":
 			return [_remove_pc(str(args.get("id", ""))), {}]
 		"restore":
@@ -112,11 +111,6 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 	return ["failed", {}]
 
 
-## The island is only closed to visitors, so a grown-up can open its door.
-func _can_open() -> bool:
-	return main.home_open and main._ready_to_play
-
-
 ## id "" means everybody.
 func _back_to_zero(id: String) -> String:
 	var ids: Array = main.profiles.players.map(func(p): return p["id"]).filter(func(one): return id == "" or one == id)
@@ -130,8 +124,10 @@ func _back_to_zero(id: String) -> String:
 func _remove_pc(id: String) -> String:
 	if not main.store.remove_pc(id):
 		return "gone"
-	if main.host:
-		main.host.turn_away(id)
+	var listener: NetHost = main.sharing.answering()
+	if listener:
+		listener.turn_away(id)
+		listener._tell_family()
 	main.parent_host.turn_away(id)
 	return "ok"
 

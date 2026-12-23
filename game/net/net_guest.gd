@@ -10,10 +10,15 @@ signal entered(position: Vector3, yaw: float)
 signal rejoined(chunks: Array[Vector2i])
 signal connection_lost
 ## The visit is over or never started. Reasons: "closed" (the host stopped),
-## "lost", "unreachable", "full", "version", "not_paired", "wrong_code", "no_code",
+## "lost", "unreachable", "full", "version", "not_paired", "wrong_code", "no_code", "not_shared",
 ## or "done" when only the lists of players were compared.
 signal ended(reason: String)
 signal roster_changed
+## Who is on the island there, their colours and its picture (null if there is none), when only
+## comparing lists. No names: no island is shared there.
+signal card_received(names: Array, colors: PackedInt32Array, picture: Image)
+## The other PC knew linked PCs that this one did not, or knew that one was removed.
+signal family_changed
 ## The other PC knew players that this one did not.
 signal players_changed
 signal emote_received(slot: int, emote: int)
@@ -59,12 +64,16 @@ var profiles: ProfileService
 var list_only := false
 ## Seat number -> name.
 var names := {}
+## Seat number -> colour, see NetProtocol.COLORS.
+var colors := {}
+## This player's colour. Set it before the name.
+var my_color := 0
 ## This player's name. Only sent once the host has proved that it is a paired PC.
 var my_name := "":
 	set(value):
 		my_name = value
 		if state == PLAYING:
-			_send(["name", my_name])
+			_send(["name", my_name, my_color])
 ## Returns this player's pose: [position, yaw, pitch, flying].
 var my_pose: Callable
 var give_up_ms := GIVE_UP_MS
@@ -74,6 +83,7 @@ var _address := ""
 var _port := 0
 var _code := ""
 var _certificate := ""  # of the host; "" until we know it
+var _public_key := ""  # the same
 var _key := PackedByteArray()
 var _nonces := PackedByteArray()
 var _loading := false
@@ -293,11 +303,14 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if _certificate != "":  # before that, anybody could say so
 				_finish(str(m[1]) if m.size() == 2 else "unreachable")
 		"welcome":
-			if state == CONNECTING and m.size() == 8:
+			if state == CONNECTING and m.size() == 9:
 				_on_welcome(m)
 		"list":
-			if state == CONNECTING and list_only and m.size() == 3:
+			if state == CONNECTING and list_only and m.size() == 5:
 				_on_list(m)
+		"family":
+			if state == PLAYING and m.size() == 2:
+				_merge_family(m[1])
 		"players":
 			if state == PLAYING and m.size() == 2:
 				_merge_players(m[1])
@@ -345,13 +358,15 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if state == PLAYING and m.size() == 2 and m[1] is String:
 				challenge_done.emit(m[1])
 		"roster":
-			if m.size() == 3 and m[1] is Dictionary and m[2] is Dictionary:
+			if m.size() == 4 and m[1] is Dictionary and m[2] is Dictionary and m[3] is Dictionary:
 				roster = {}
 				names = {}
+				colors = {}
 				for slot in m[1]:
 					if slot is int and slot >= 0 and slot < NetProtocol.MAX_PLAYERS:
 						roster[slot] = m[1][slot] == true
 						names[slot] = ProfileService.clean_name(str(m[2].get(slot, "")))
+						colors[slot] = posmod(m[3][slot], NetProtocol.COLORS.size()) if m[3].get(slot) is int else slot
 				for slot in poses.keys():
 					if not roster.has(slot):
 						poses.erase(slot)
@@ -372,7 +387,7 @@ func _on_hello(m: Array) -> void:
 	if not (m[1] is int) or m[1] != NetProtocol.VERSION:
 		_finish("version")
 		return
-	if m.size() != 5 or not (m[2] is String) or not (m[3] is PackedByteArray):
+	if m.size() != 7 or not (m[2] is String) or not (m[3] is PackedByteArray) or not (m[5] is String):
 		_finish("unreachable")
 		return
 	if m[2] != host_id:
@@ -391,25 +406,77 @@ func _on_hello(m: Array) -> void:
 	NetProtocol.never_hold_back(_peer.get_peer(1))
 	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
 	_nonces = m[3] + nonce + NetProtocol.fingerprint(_certificate)
-	_key = NetProtocol.key_from_code(_code, _nonces) if _code != "" else store.island_token(host_id)
-	if _key.is_empty():
-		_finish("not_paired")
-		return
-	_send(["login", NetProtocol.VERSION, store.device_id, "code" if _code != "" else "token", nonce,
-		NetProtocol.hmac(_key, "guest", _nonces), list_only])
+	store.identity()
+	_public_key = m[5]
+	_merge_family(m[6])  # perhaps a PC that we know introduces this one
+	var how := "code"
+	_key = PackedByteArray()
+	if _code != "":
+		_key = NetProtocol.key_from_code(_code, _nonces)
+	elif store.family.has(host_id):
+		how = "family"
+		if store.family.members[host_id]["certificate"] != _certificate:
+			_finish("not_paired")
+			return
+	else:
+		how = "token"
+		var tokens := store.old_tokens(host_id)
+		if tokens.is_empty() or tokens[0].is_empty():
+			_finish("not_paired")
+			return
+		_key = tokens[0]
+	var says := NetProtocol.guest_text(store.device_id, store.family.public_key, store.tls_certificate)
+	_send(["login", NetProtocol.VERSION, store.device_id, how, nonce,
+		NetProtocol.hmac(_key, says, _nonces) if not _key.is_empty() else PackedByteArray(), list_only,
+		store.family.public_key, store.tls_certificate, store.family.prove(says, _nonces), store.family.to_message()])
 
 
 func _on_list(m: Array) -> void:
-	if not (m[1] is PackedByteArray) or not NetProtocol.same(NetProtocol.hmac(_key, "host", _nonces), m[1]):
+	if not _host_proved(m[1]):
 		_finish("not_paired")
 		return
-	if _code != "":  # these two PCs have just met
-		store.remember_island(host_id, NetProtocol.hmac(_key, "token", _nonces), _address, _port, _certificate)
-		_code = ""
+	_on_linked(m[3])
+	_read_card(m[4])
 	_list_open = true
 	_merge_players(m[2])
 	_send(["need", profiles.missing_photos()])
 	_send(["players", profiles.to_message()])
+
+
+## A linked PC proves itself with its certificate: nobody else can open this connection.
+func _host_proved(proof) -> bool:
+	return _key.is_empty() or (proof is PackedByteArray and NetProtocol.same(NetProtocol.hmac(_key, "host", _nonces), proof))
+
+
+## Both PCs know who the other one is. After the code, or an old token, they stay linked as a family.
+func _on_linked(list) -> void:
+	if not _key.is_empty():
+		store.link(host_id, _public_key, _certificate)
+		_code = ""
+		family_changed.emit()
+	store.remember_address(host_id, _address, _port)
+	_merge_family(list)
+
+
+func _merge_family(list) -> void:
+	if store.merge_family(list):
+		family_changed.emit()
+
+
+func _read_card(card) -> void:
+	if not (card is Array) or card.size() != 3 or not (card[0] is Array) or not (card[1] is PackedInt32Array) or not (card[2] is PackedByteArray) \
+			or card[0].is_empty() or card[0].size() > NetProtocol.MAX_PLAYERS or card[1].size() != card[0].size():
+		card_received.emit([], PackedInt32Array(), null)
+		return
+	var picture: Image = null
+	if not card[2].is_empty() and card[2].size() <= NetProtocol.CARD_BYTES * 2:
+		var pixels: PackedByteArray = card[2].decompress(NetProtocol.CARD_BYTES, FileAccess.COMPRESSION_ZSTD)
+		if pixels.size() == NetProtocol.CARD_BYTES:
+			picture = Image.create_from_data(NetProtocol.CARD_SIZE.x, NetProtocol.CARD_SIZE.y, false, Image.FORMAT_RGB8, pixels)
+	var worn := PackedInt32Array()
+	for color in card[1]:
+		worn.append(posmod(color, NetProtocol.COLORS.size()))
+	card_received.emit(card[0].map(func(n): return ProfileService.clean_name(str(n))), worn, picture)
 
 
 ## Sends the photos the host does not have yet. When only comparing lists, this
@@ -432,7 +499,7 @@ func _merge_players(list) -> void:
 
 func _on_welcome(m: Array) -> void:
 	# The host proves itself too, so another device cannot pretend to be it.
-	if not (m[1] is PackedByteArray) or not NetProtocol.same(NetProtocol.hmac(_key, "host", _nonces), m[1]):
+	if not _host_proved(m[1]):
 		_finish("not_paired")
 		return
 	if not (m[2] is int and m[3] is int and m[4] is int and m[5] is Vector3 and m[6] is float and m[7] is PackedByteArray) \
@@ -443,13 +510,11 @@ func _on_welcome(m: Array) -> void:
 	if chunks.is_empty():
 		_finish("unreachable")
 		return
-	var token := NetProtocol.hmac(_key, "token", _nonces) if _code != "" else _key
-	store.remember_island(host_id, token, _address, _port, _certificate)
-	_code = ""
+	_on_linked(m[8])
 	my_slot = m[2]
 	state = PLAYING
 	_heard = Time.get_ticks_msec()
-	_send(["name", my_name])
+	_send(["name", my_name, my_color])
 	send_players()
 	if world == null:
 		world = VoxelWorld.new(m[3], m[4])

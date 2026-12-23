@@ -67,8 +67,8 @@ func show_menu() -> void:
 	panel._new_page("adults", "", PAGE)
 	panel._text(Words.t("Grown-ups"), 34, Vector2(130, 40), Vector2(PAGE.x - 260, 50))
 	var rows := [
-		["door_open", Words.t("Let another PC visit"), Words.t("Shows a code for a PC that wants to play on this island."), _let_visit],
-		["friends", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
+		["friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
+		["pencil", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
 		["lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
 		["bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
 	]
@@ -85,11 +85,8 @@ func show_menu() -> void:
 		_words(b, rows[i][2], 21, Vector2(166, 126), Vector2(356, 90))
 
 
-func _let_visit() -> void:
-	if main.home_open and main._ready_to_play:
-		main._ask_pin("grown_ups")
-	else:
-		panel.toast("island", Words.t("Open an island on this PC first."))
+func _let_join() -> void:
+	main._ask_pin("show_code")
 
 
 ## True if the PIN was typed for one of these pages.
@@ -271,7 +268,7 @@ static func _checked_state(s: Dictionary) -> Dictionary:
 			if pc is Dictionary and str(pc.get("id", "")).length() == 32 and str(pc["id"]).is_valid_hex_number():
 				pcs.append({"id": str(pc["id"]), "name": ProfileService.clean_name(str(pc.get("name", ""))), "parent": pc.get("parent") == true})
 	return {
-		"open": s.get("open") == true, "code": str(s.get("code", "")).left(6), "code_left": int(s.get("code_left", 0)),
+		"code": str(s.get("code", "")).left(6), "code_left": int(s.get("code_left", 0)),
 		"stopping": str(s.get("stopping", "")), "left": int(s.get("left", 0)), "frozen": s.get("frozen") == true, "pcs": pcs,
 	}
 
@@ -373,13 +370,13 @@ func _draw_pcs() -> void:
 	if _state["pcs"].is_empty():
 		_words(rows, Words.t("No other PC is linked with this one yet."), 24, Vector2.ZERO, Vector2(630, 60))
 	if _id == "":
-		var here := panel._text_button(Words.t("Let a new PC join"), Vector2(440, 90), _let_visit)
+		var here := panel._text_button(Words.t("Let a new PC join"), Vector2(440, 90), _let_join)
 		here.name = "Add"
 		here.position = Vector2(720, 230)
 		panel._page.add_child(here)
 		return
 	if _state["code"] != "":
-		panel._text(Words.t("On the new PC, press P, click the badge of this page and type this code:"), 22, Vector2(720, 230), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
+		panel._text(Words.t("On the new PC, open the game, click Link PC and type this code:"), 22, Vector2(720, 230), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
 		_code_label = panel._text("", 72, Vector2(720, 330), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
 		_note = panel._text("", 20, Vector2(720, 430), Vector2(450, 60), HORIZONTAL_ALIGNMENT_LEFT)
 		_show_code(_state["code"], _state["code_left"])
@@ -388,7 +385,7 @@ func _draw_pcs() -> void:
 	add.name = "Add"
 	add.position = Vector2(720, 230)
 	panel._page.add_child(add)
-	panel._text(Words.t("Shows a code here. Type it on the new PC.") if _state["open"] else Words.t("First, somebody has to open an island there."), 21,
+	panel._text(Words.t("Shows a code here. Type it on the new PC."), 21,
 		Vector2(720, 334), Vector2(440, 90), HORIZONTAL_ALIGNMENT_LEFT)
 
 
@@ -572,7 +569,6 @@ func _on_done(action: String, result: String, data: Dictionary) -> void:
 		match result:
 			"pin": panel.toast("lock", Words.t("That is not the PIN."))
 			"pin_wait": panel.toast("lock", Words.t("Too many tries. Wait half a minute."))
-			"no_island": panel.toast("island", Words.t("First, somebody has to open an island there."))
 			"open": panel.toast("island", Words.t("Somebody is playing on that island now."))
 			_: panel.toast("close", Words.t("That did not work. Nothing was changed."))
 		if result == "pin" and is_open() and not _todo.is_empty() and _todo[0] == action:

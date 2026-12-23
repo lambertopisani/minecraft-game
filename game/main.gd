@@ -68,7 +68,7 @@ var _overview_turn := 0.0
 # Shared play
 var store: PairingStore
 var profiles: ProfileService  # who plays on this PC
-var finder: IslandFinder
+var sharing: Sharing  # what the other PCs share, and whether they see this one
 var panel: TogetherPanel
 var host: NetHost  # set while this island is open to visitors
 var desk: ParentDesk  # what a parent can do to this PC
@@ -77,16 +77,18 @@ var guest: NetGuest  # set while joining or visiting another island
 var visiting := false
 var _linking := false  # a grown-up is linking this PC with another one
 var _link: NetGuest  # set while doing so
+var _code := ""  # typed to link this PC
+var _code_pcs := []  # PCs that show a code and were not tried yet
 var avatars := {}  # seat number -> Avatar
 var _new_name := ""  # typed, still choosing a picture
 var _settings_for := ""  # whose settings a grown-up is changing
 var _photo_for := ""  # whose photo a grown-up is adding, "" for a new player
 var _file_dialog: FileDialog
-var _asked := {}  # PCs whose list of players was fetched since the page opened
 var _after_pin := ""  # what the PIN was asked for
 var _go_home_reason := ""  # the visit ended while the island was still loading
 var _backed_up := {}  # islands backed up since the game started
 var _after_leaving := Callable()  # what to do once friends may be sent home
+var _after_staying := Callable()  # or else
 var _quitting := false
 var _game_port := NetProtocol.GAME_PORT
 var _find_port := NetProtocol.FIND_PORT
@@ -320,9 +322,7 @@ func _show_islands() -> void:
 		save_now()
 	var last := world_name if home_open else profiles.last_island(profiles.current_id)
 	panel.islands.show_picker(_my_islands(), last, _ready_to_play, visiting)
-	if not visiting:
-		finder.start()
-		_show_found_islands()
+	_show_found_islands()
 	_update_pause()
 
 
@@ -356,23 +356,27 @@ func _on_island_deleted(island: String) -> void:
 
 
 ## Leaving an island sends visitors home, so ask first if there are any.
-func _unless_friends_mind(action: Callable) -> void:
+func _unless_friends_mind(action: Callable, otherwise := _show_islands) -> void:
 	if host == null or host.online_count() == 0:
 		action.call()
 		return
 	_after_leaving = action
+	_after_staying = otherwise
 	var here := []
 	for slot in host.guests:
 		if host.guests[slot]["online"]:
 			here.append(slot)
-	panel.islands.show_leave(here)
+	var worn := {}
+	for slot in here:
+		worn[slot] = color_of(slot)
+	panel.islands.show_leave(here, worn)
 
 
 func _on_leave_answered(leave: bool) -> void:
 	if leave and _after_leaving.is_valid():
 		_after_leaving.call()
 	else:
-		_show_islands()
+		_after_staying.call()
 
 
 ## Leaves whatever is on the screen and opens one of this PC's islands. A new one
@@ -942,10 +946,12 @@ func save_now() -> Error:
 # ---------- playing together ----------
 
 func _make_together() -> void:
-	finder = IslandFinder.new()
-	finder.setup(store, _find_port)
-	finder.changed.connect(_show_found_islands)
-	add_child(finder)
+	sharing = Sharing.new(self, _game_port, _find_port)
+	sharing.changed.connect(_show_found_islands)
+	sharing.island_shared.connect(_on_island_shared)
+	sharing.players_changed.connect(_on_players_changed)
+	sharing.device_paired.connect(_on_paired)
+	add_child(sharing)
 	panel = TogetherPanel.new()
 	panel.profiles = profiles
 	add_child(panel)
@@ -988,13 +994,14 @@ func _make_together() -> void:
 	panel.name_edit_pressed.connect(_edit_player)
 	panel.name_entered.connect(_on_name_entered)
 	panel.picture_chosen.connect(_on_picture_chosen)
+	panel.color_chosen.connect(_on_color_chosen)
 	panel.add_photo_pressed.connect(func(id):
 		_photo_for = id
 		_ask_pin("photo"))
 	panel.photo_file_wanted.connect(_choose_photo_file)
 	panel.photo_cropped.connect(_on_photo_cropped)
 	panel.photo_removed.connect(_on_photo_removed)
-	panel.door_pressed.connect(_on_door)
+	panel.share_pressed.connect(_on_share)
 	panel.island_pressed.connect(_on_island)
 	panel.go_home_pressed.connect(func():
 		_hide_panel()
@@ -1004,9 +1011,11 @@ func _make_together() -> void:
 	panel.grown_ups_pressed.connect(panel.parents.show_menu)
 	panel.pin_entered.connect(_on_pin)
 	panel.code_entered.connect(_on_code)
-	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
+	panel.new_code_pressed.connect(_new_code)
 	panel.address_entered.connect(_on_address)
 	panel.link_pressed.connect(_show_link)
+	panel.show_code_pressed.connect(func(): _ask_pin("show_code"))
+	panel.trouble_pressed.connect(_show_trouble)
 	panel.challenges.challenge_chosen.connect(_on_challenge_chosen)
 	panel.challenges.put_away_pressed.connect(_put_challenge_away)
 	panel.challenges.robot_pressed.connect(_robot_helps)
@@ -1032,7 +1041,7 @@ func _make_together() -> void:
 ## and chooses a face. If this PC is paired, players made on the other PCs
 ## appear here by themselves.
 func _ask_who_plays() -> void:
-	if profiles.players.is_empty() and store.islands.is_empty():
+	if profiles.players.is_empty() and store.linked_pcs().is_empty():
 		_edit_player("")
 	else:
 		_show_players()
@@ -1041,27 +1050,8 @@ func _ask_who_plays() -> void:
 func _show_players() -> void:
 	if not _menu_ready or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
 		return
-	_asked.clear()
 	panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
-	if not visiting:
-		finder.start()
 	_update_pause()
-
-
-## Compares lists of players with every paired PC whose island is open.
-func _fetch_players() -> void:
-	for id in finder.found:
-		var f: Dictionary = finder.found[id]
-		if _asked.has(id) or not store.islands.has(id) or f["version"] != NetProtocol.VERSION:
-			continue
-		_asked[id] = true
-		var g := NetGuest.new()
-		g.list_only = true
-		g.profiles = profiles
-		g.players_changed.connect(_on_players_changed)
-		g.ended.connect(func(_reason): g.queue_free())
-		add_child(g)
-		g.join(store, id, f["address"], f["port"])
 
 
 func _on_players_changed() -> void:
@@ -1085,12 +1075,19 @@ func _on_name_entered(id: String, text: String) -> void:
 
 func _on_picture_chosen(id: String, picture: String, photo := "") -> void:
 	if id == "":
-		_change_player(func(): profiles.add(_new_name, picture, photo))
+		_change_player(func(): profiles.add(_new_name, picture, photo), true)
 	else:
 		_change_player(func():
 			profiles.change(id, _new_name, picture, photo)
-			profiles.choose(id))
+			profiles.choose(id), true)
 	_share_players()
+
+
+func _on_color_chosen(id: String, color: int) -> void:
+	profiles.set_color(id, color)
+	_share_players()
+	_tell_my_name()
+	_close_panel()
 
 
 func _share_players() -> void:
@@ -1161,7 +1158,8 @@ func _on_player_chosen(id: String) -> void:
 
 ## Somebody else may take over the keyboard: they go on where they were, with
 ## the block they had. At the start of the game, picking an island comes next.
-func _change_player(change: Callable) -> void:
+## Then they pick their colour, if they have not done so or are changing their picture.
+func _change_player(change: Callable, pick_color := false) -> void:
 	driving.get_out()
 	if home_open and _ready_to_play:
 		_remember_my_place()
@@ -1170,6 +1168,10 @@ func _change_player(change: Callable) -> void:
 	if home_open and _ready_to_play:
 		_go_to_my_place()
 		profiles.set_last_island(profiles.current_id, world_name)
+	if pick_color or not profiles.picked_color(profiles.current_id):
+		panel.show_colors(profiles.current_id)
+		_update_pause()
+		return
 	_close_panel()
 
 
@@ -1181,10 +1183,10 @@ func _on_player_removed(id: String) -> void:
 
 
 func _tell_my_name() -> void:
-	if host:
-		host.my_name = profiles.current_name()
-	if guest:
-		guest.my_name = profiles.current_name()
+	for one in [host, guest]:
+		if one:
+			one.my_color = profiles.color_of(profiles.current_id)
+			one.my_name = profiles.current_name()
 	_on_roster_changed()
 
 
@@ -1205,15 +1207,20 @@ func _toggle_together() -> void:
 
 func _show_together() -> void:
 	_end_code()
-	panel.show_main(store.device_id, host != null, guest.host_id if visiting else "")
-	if not visiting:
-		finder.start()
-		_show_found_islands()
+	if host:
+		_take_picture()
+		host.card_changed()
+	panel.show_main(host != null, guest.host_id if visiting else "", saves.picture(world_name) if home_open else null)
+	_show_found_islands()
 	_update_pause()
 
 
 ## Back to the game, or to the islands if none is open yet.
 func _close_panel() -> void:
+	if _linking and _ready_to_play:
+		_linking = false
+		_show_together()
+		return
 	if _linking or (panel.parents.is_open() and not _ready_to_play):
 		_linking = false
 		_ask_who_plays()
@@ -1227,50 +1234,70 @@ func _hide_panel() -> void:
 	_linking = false
 	_end_code()
 	panel.close()
-	finder.stop()
 	_update_pause()
 
 
 ## A code on the screen ends with its page. One that a parent's PC asked for goes on.
 func _end_code() -> void:
-	if host and panel.mode() == "grown_ups":
-		host.close_pairing()
+	if panel.mode() == "grown_ups" and sharing.listener():
+		sharing.listener().close_pairing()
 
 
+## Something about the other PCs is different: draw what the open page shows of it.
 func _show_found_islands() -> void:
-	if panel.mode() == "players":
-		_fetch_players()
+	panel.set_islands(sharing.islands())
+	panel.set_seen(sharing.seen())
+	panel.set_linking(sharing.linking_pcs().size())
+
+
+## Another child shares an island: tell who is playing here, unless they see it anyway.
+func _on_island_shared(id: String) -> void:
+	if not _ready_to_play or visiting or panel.is_open() or panel.waiting() or not sharing.cards.has(id):
 		return
-	var list := []
-	for id in finder.found:
-		var f: Dictionary = finder.found[id]
-		list.append({"id": id, "players": f["players"], "paired": store.islands.has(id),
-			"full": f["players"] >= NetProtocol.MAX_PLAYERS, "same_version": f["version"] == NetProtocol.VERSION})
-	panel.set_islands(list)
+	var card: Dictionary = sharing.cards[id]
+	panel.toast("friends", Words.t("%s is sharing an island. Press P to visit!") % card["names"][0] if card["names"][0] != "" \
+		else Words.t("There is a new island to visit. Press P!"), 8.0)
+	voice.say("A friend is sharing an island!")
 
 
-# --- this island's door ---
+# --- sharing this island ---
 
-func _on_door() -> void:
+## The button for children: no PIN, because only linked PCs can come.
+func _on_share() -> void:
 	if host:
-		_close_door()
-		store.hosting = false
-		store.save()
-	elif not store.has_pin():
-		_ask_pin("door")  # a grown-up switches shared play on the first time
+		_unless_friends_mind(func():
+			_close_door()
+			store.hosting = false
+			store.save()
+			_show_together(), _show_together)
 		return
-	else:
-		_open_door()
+	if _open_door():
+		voice.say("Now your friends can visit you!")
 	_show_together()
+
+
+## The pixels of the picture of this island, for the other PCs.
+func _card_picture() -> PackedByteArray:
+	var picture := saves.picture(world_name)
+	if picture == null:
+		return PackedByteArray()
+	var image := picture.get_image()
+	image.clear_mipmaps()
+	image.resize(NetProtocol.CARD_SIZE.x, NetProtocol.CARD_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	image.convert(Image.FORMAT_RGB8)
+	return image.get_data()
 
 
 func _open_door() -> bool:
 	if host or visiting:
 		return host != null
+	sharing.dismiss_doorman()
 	var h := NetHost.new()
 	h.spawn_point = _spawn_point()
 	h.host_pose = my_pose
 	h.my_name = profiles.current_name()
+	h.my_color = profiles.color_of(profiles.current_id)
+	h.picture = _card_picture
 	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array(), weather.kind]
 	h.pet_wanted.connect(_pet)
 	h.challenge_wanted.connect(_share_challenge)
@@ -1287,6 +1314,7 @@ func _open_door() -> bool:
 	h.roster_changed.connect(_on_roster_changed)
 	h.emote_received.connect(_on_emote)
 	h.device_paired.connect(_on_paired)
+	h.family_changed.connect(_show_found_islands)
 	add_child(h)
 	host = h
 	desk.tell(host)
@@ -1311,7 +1339,6 @@ func _close_door() -> void:
 # --- pages for grown-ups ---
 
 func _ask_pin(purpose: String) -> void:
-	finder.stop()
 	_after_pin = purpose
 	panel.show_pin(not store.has_pin())
 
@@ -1338,20 +1365,31 @@ func _on_pin(pin: String) -> void:
 		return
 	if panel.parents.on_pin(_after_pin, pin):
 		return
-	if _after_pin == "door":
-		_on_door()
+	_show_code()
+
+
+## The code that lets a new PC join. It needs no island.
+func _show_code() -> void:
+	var listener := sharing.listener()
+	if listener == null:
+		panel.toast("close", Words.t("The game is already open in another window on this PC."))
+		panel.parents.show_menu()
 		return
-	if _open_door():
-		host.open_pairing()
-		panel.show_grown_ups(store.device_id, NetProtocol.my_addresses(), store.allowed.size())
-	else:
-		_show_together()
+	listener.open_pairing()
+	panel.show_code_page(NetProtocol.my_addresses())
+	_update_pause()
 
 
+func _new_code() -> void:
+	if sharing.listener():
+		sharing.listener().open_pairing()
+
+
+## One more PC is in. The next one gets a new code, without another PIN.
 func _on_paired() -> void:
-	panel.toast("yes", Words.t("The other PC can now visit whenever this island is open."))
+	panel.toast("yes", Words.t("Linked! Both PCs can now visit each other. A new code is ready for the next PC."), 8.0)
 	if panel.mode() == "grown_ups":
-		_close_panel()
+		_new_code.call_deferred()
 
 
 func _on_address(address: String) -> void:
@@ -1361,81 +1399,86 @@ func _on_address(address: String) -> void:
 	if not store.extra_addresses.has(address):
 		store.extra_addresses.append(address)
 		store.save()
-	if _linking:
-		_show_link()
-	elif panel.mode() == "choose_pc":
+	sharing.finder.hurry()
+	if panel.mode() == "choose_pc":
 		panel.parents.show_choose()
 	else:
-		_show_together()
+		panel.toast("wifi", Words.t("Looking there too. Go back and try again."))
 
 
 # --- linking a new PC ---
 
-## From "who is playing", before anybody plays here: with the code of another PC,
-## its players appear on this one, and nobody has to be added twice.
+## On the new PC: a grown-up types the code that one of the other PCs shows. From then
+## on it knows all of them, and their players appear here.
 func _show_link() -> void:
 	_linking = true
 	panel.show_link()
-	finder.start()
 	_show_found_islands()
 	_update_pause()
 
 
-## Without a code, for a PC that was linked before.
-func _link_with(id: String, address: String, port: int, code := "") -> void:
-	if _link:
+func _on_code(code: String) -> void:
+	_code = code
+	_code_pcs = sharing.linking_pcs()
+	if _code_pcs.is_empty():
+		var old: bool = sharing.finder.found.values().any(func(f): return f["version"] != NetProtocol.VERSION)
+		_say_why("version" if old else "no_code")
+		_show_link()
 		return
+	_try_code()
+
+
+func _try_code() -> void:
+	var f: Dictionary = _code_pcs.pop_front()
 	_link = NetGuest.new()
 	_link.list_only = true
 	_link.profiles = profiles
-	_link.ended.connect(_on_link_ended.bind(id, code != ""))
+	_link.ended.connect(_on_link_ended.bind(f["id"]))
 	add_child(_link)
 	panel.show_waiting(true)
-	_link.join(store, id, address, port, code)
+	_link.join(store, f["id"], f["address"], f["port"], _code)
 
 
-func _on_link_ended(reason: String, id: String, by_code: bool) -> void:
+func _on_link_ended(reason: String, id: String) -> void:
 	_link.queue_free()
 	_link = null
-	panel.show_waiting(false)
-	if reason == "not_paired":
-		store.forget_island(id)
 	# Once the code was right the PCs are linked, even if the Wi-Fi drops right after.
-	if reason == "done" or (by_code and store.islands.has(id)):
-		_linking = false
-		panel.toast("yes", Words.t("Linked! The players of the other PC are here now."))
+	if reason == "done" or (reason != "wrong_code" and store.family.has(id)):
+		panel.show_waiting(false)
+		panel.toast("yes", Words.t("Linked! From now on all your PCs know each other. No more codes."), 8.0)
 		_on_players_changed()
-		_show_players()
+		_linking = false
+		if _ready_to_play:
+			_show_together()
+		else:
+			_show_players()
+	elif reason == "wrong_code" and not _code_pcs.is_empty():
+		_try_code()  # two PCs show a code at the same time
 	else:
+		panel.show_waiting(false)
 		_say_why(reason)
 		_show_link()
+
+
+## Why do the others not see this PC, or this PC not the others?
+func _show_trouble() -> void:
+	panel.show_trouble(NetProtocol.my_addresses())
+	_show_found_islands()
+	_update_pause()
 
 
 # --- visiting another island ---
 
 func _on_island(id: String) -> void:
-	var f: Dictionary = finder.found.get(id, {})
+	var f: Dictionary = sharing.finder.found.get(id, {})
 	if f.is_empty():
 		return
 	if f["version"] != NetProtocol.VERSION:
 		_say_why("version")
-	elif _linking and store.islands.has(id):
-		_link_with(id, f["address"], f["port"])
-	elif store.islands.has(id):
+	elif store.is_linked(id):
 		visit(id, f["address"], f["port"])
 	else:
-		panel.show_code_entry(id)  # the finder keeps running, so the address stays fresh
-
-
-func _on_code(id: String, code: String) -> void:
-	var f: Dictionary = finder.found.get(id, {})
-	if f.is_empty():
-		_say_why("unreachable")
-		_close_panel()
-	elif _linking:
-		_link_with(id, f["address"], f["port"], code)
-	else:
-		visit(id, f["address"], f["port"], code)
+		_show_link()
 
 
 func visit(id: String, address: String, port: int, code := "") -> void:
@@ -1444,6 +1487,7 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	_hide_panel()
 	guest = NetGuest.new()
 	guest.my_pose = my_pose
+	guest.my_color = profiles.color_of(profiles.current_id)
 	guest.my_name = profiles.current_name()
 	guest.profiles = profiles
 	guest.players_changed.connect(_on_players_changed)
@@ -1534,7 +1578,8 @@ func _on_rejoined(chunks: Array[Vector2i]) -> void:
 func _on_stop_waiting() -> void:
 	if _link:
 		_link.leave()
-		_on_link_ended("", _link.host_id, false)
+		_code_pcs.clear()
+		_on_link_ended("", _link.host_id)
 	elif visiting:
 		_go_home()
 	elif guest:
@@ -1552,7 +1597,7 @@ func _on_visit_ended(reason: String) -> void:
 		return
 	if guest:
 		if reason == "not_paired":
-			store.forget_island(guest.host_id)
+			store.forget_pc(guest.host_id)
 		guest.queue_free()
 		guest = null
 		panel.show_waiting(false)
@@ -1568,9 +1613,10 @@ func _say_why(reason: String) -> void:
 		"unreachable": panel.toast("wifi", Words.t("Could not reach the other PC."))
 		"full": panel.toast("full", Words.t("That island is full: five players are there."))
 		"version": panel.toast("update", Words.t("The two PCs have different versions of the game. Update the older one."))
+		"not_shared": panel.toast("home", Words.t("That island is not shared any more."))
 		"wrong_code": panel.toast("lock", Words.t("That code was not right."))
-		"no_code": panel.toast("lock", Words.t("On the other PC, a grown-up needs to show a new code first."))
-		"not_paired": panel.toast("lock", Words.t("This PC needs a new code from the other PC."))
+		"no_code": panel.toast("lock", Words.t("No PC shows a code right now. First open that page on the other PC."))
+		"not_paired": panel.toast("lock", Words.t("These two PCs are not linked. Link this PC once more."))
 
 
 ## Back to the island this PC was on before the visit, or to the menu if the
@@ -1603,12 +1649,23 @@ func player_names() -> Dictionary:
 	return guest.names if guest and visiting else {0: profiles.current_name()}
 
 
+## Seat number -> place in NetProtocol.COLORS.
+func player_colors() -> Dictionary:
+	if host:
+		return host.colors()
+	return guest.colors if guest and visiting else {0: profiles.color_of(profiles.current_id)}
+
+
+func color_of(slot: int) -> Color:
+	return NetProtocol.COLORS[player_colors().get(slot, slot)]
+
+
 func _on_roster_changed() -> void:
 	var who := roster()
 	var called := player_names()
 	var me: int = guest.my_slot if guest and visiting else 0
 	for slot in avatars.keys():
-		if not who.has(slot) or slot == me:
+		if not who.has(slot) or slot == me or avatars[slot].color != color_of(slot):
 			avatars[slot].queue_free()
 			avatars.erase(slot)
 	for slot in who:
@@ -1616,7 +1673,7 @@ func _on_roster_changed() -> void:
 			continue
 		if not avatars.has(slot):
 			var a := Avatar.new()
-			a.setup(NetProtocol.COLORS[slot])
+			a.setup(color_of(slot))
 			a.set_tint(_tint)
 			a.process_priority = 1  # after the car it may sit in
 			a.visible = false  # until its first position arrives
@@ -1624,7 +1681,11 @@ func _on_roster_changed() -> void:
 			avatars[slot] = a
 		avatars[slot].set_away(not who[slot])
 		avatars[slot].set_player_name(called.get(slot, ""))
-	panel.set_players(who, me, called)
+	var worn := {}
+	for slot in who:
+		worn[slot] = color_of(slot)
+	panel.set_players(who, me, called, worn)
+
 	_share_parts()
 
 
@@ -1642,8 +1703,6 @@ func _update_friends() -> void:
 			avatars[slot].visible = true
 	if host:
 		hud.net_text = "island open, %d visiting" % host.online_count()
-		if panel.mode() == "grown_ups":
-			panel.set_code(host.pairing_code, host.pairing_seconds_left())
 	else:
 		hud.net_text = "visiting, delay %d ms" % guest.ping_ms() if visiting and guest else ""
 
