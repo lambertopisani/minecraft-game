@@ -26,6 +26,10 @@
 
 ![The game screen](game-en.png)
 
+## The basket: collect things to build with (T key)
+
+![The basket: collect things to build with (T key)](basket-en.png)
+
 ## Challenges (R key)
 
 ![Challenges (R key)](challenges-en.png)

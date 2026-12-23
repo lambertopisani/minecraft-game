@@ -161,3 +161,20 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Weather.** Within about ten minutes on a meadow it rains, and then there is a rainbow opposite the sun. Inside a house it stays dry.
 - [ ] **Together.** On two PCs the rain starts at the same time.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30, maximized, on each landscape, while it rains or snows.
+
+## The basket: collecting things to build with
+
+Automated (run on every push):
+
+- [ ] Unit tests: what goes in and out of the basket, Undo, lost answers, saving, and flowers on every landscape.
+- [ ] Menu test: picks a flower, builds until it is used up, opens a model, and goes back to all blocks.
+- [ ] Play-together test: five players collect at once and see the same flowers.
+
+By hand:
+
+- [ ] **Old island.** With the basket white, everything is as before.
+- [ ] **Collecting.** The 5 year old turns the basket on, picks a flower and builds with it without help.
+- [ ] **Used up.** The child understands the picture that shows where to find more.
+- [ ] **Two ways.** On one island, one child collects while the other has all blocks.
+- [ ] **Going along.** Take away snow on a snow island, and place it on a meadow.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 while collecting.

@@ -117,6 +117,11 @@ func _obey(o: Dictionary) -> void:
 		"solve":  # does this player's part, until there is nothing left to do
 			var mine: ChallengeRun = main.shared if main.shared else main.run
 			var id: String = mine.challenge["id"]
+			# Nothing can be built where somebody stands, so step aside, upwards.
+			while mine.box().has_volume() and mine.box().grow(1.0).has_point(main.player.position):
+				main.player.flying = true
+				main.player.position.y += 1.0
+			await create_timer(0.3).timeout
 			while (main.shared if main.shared else main.run) == mine:
 				for p in mine.todo().duplicate():
 					main.selected = Blocks.PALETTE.find(mine.todo().get(p, Blocks.WHITE))
@@ -131,6 +136,32 @@ func _obey(o: Dictionary) -> void:
 				main._robot_helps()
 			else:
 				main._close_robot()
+		"collect":  # takes a block away, builds with it, and tries once more
+			var c: Collecting = main.collecting
+			main.player.position.x += 4.0 * (main.guest.my_slot if main.visiting else 0)  # each at their own spot
+			if not c.on:
+				c.toggle()
+			main.player.flying = true
+			await create_timer(0.6).timeout
+			var feet := Vector3i(main.player.position.floor())
+			var ground := Vector3i(feet.x, main.world.surface_y(feet.x, feet.z), feet.z)
+			main.player.position.y = ground.y + 2
+			await create_timer(0.3).timeout
+			var got: int = Basket.gives(main.world.get_block(ground))[0]
+			var counts := [c.basket.count(got)]
+			main._on_remove(ground)
+			await create_timer(0.5).timeout
+			counts.append(c.basket.count(got))
+			main.selected = Blocks.PALETTE.find(got)
+			for i in 2:
+				main._on_place(ground + Vector3i(0, 0, i * 2))
+			await create_timer(0.5).timeout
+			counts.append(c.basket.count(got))
+			main._undo()
+			await create_timer(0.5).timeout
+			counts.append(c.basket.count(got))
+			c.toggle()
+			_say("collect", {"counts": counts, "spots": hash(c.field._spots)})
 		"undo":
 			main._undo()
 		"close":

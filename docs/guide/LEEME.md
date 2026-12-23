@@ -26,6 +26,10 @@
 
 ![La pantalla del juego](game-es.png)
 
+## La canasta: juntar cosas para construir (tecla T)
+
+![La canasta: juntar cosas para construir (tecla T)](basket-es.png)
+
 ## Retos (tecla R)
 
 ![Retos (tecla R)](challenges-es.png)

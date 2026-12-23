@@ -41,6 +41,9 @@ var _loading_label: Label
 var _bar: HBoxContainer
 var _slots: Array[Panel] = []
 var _group_tabs: Array[Panel] = []
+## Places in Blocks.PALETTE that are left out of the bar now -> true. See ui/basket_view.gd.
+var not_in_bar := {}
+var selected := 0
 var _click_card: Control
 var _help: Control
 var _help_picture: TextureRect
@@ -79,7 +82,7 @@ func _ready() -> void:
 	add_child(_fps)
 	_fly = Label.new()
 	_fly.visible = false
-	_fly.position = Vector2(618, 34)
+	_fly.position = Vector2(728, 34)
 	_fly.add_theme_font_size_override("font_size", 26)
 	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
 	_fly.add_theme_constant_override("outline_size", 8)
@@ -233,11 +236,12 @@ func _bar_slot(icon: Texture2D, filter: CanvasItem.TextureFilter, index: int) ->
 
 
 func select(index: int) -> void:
+	selected = index
 	var group := Blocks.group_of(index)
 	for g in _group_tabs.size():
 		_group_tabs[g].add_theme_stylebox_override("panel", _selected_style if g == group else _normal_style)
 	for i in _slots.size():
-		_slots[i].visible = Blocks.group_of(i) == group
+		_slots[i].visible = Blocks.group_of(i) == group and not not_in_bar.get(i, false)
 		_slots[i].add_theme_stylebox_override("panel", _selected_style if i == index else _normal_style)
 
 

@@ -209,6 +209,83 @@ func _play_challenges() -> void:
 	_check(not main.robots.is_open() and _playing(), "back to the game after the robot")
 
 
+## Turns the player until something is in the middle of the screen.
+func _look_at(at: Vector3) -> void:
+	var way: Vector3 = at - main.player.eye_position()
+	main.player.yaw = atan2(-way.x, -way.z)
+	main.player.pitch = atan2(way.y, Vector2(way.x, way.z).length())
+	main.player._apply_look()
+	await _until(func(): return Engine.get_physics_frames() > 0, "the game")
+	for i in 3:
+		await physics_frame
+	await _frames(2)
+
+
+## Collecting: picks a flower, chops a trunk, and builds until the basket is empty.
+func _play_basket() -> void:
+	var c: Collecting = main.collecting
+	var me: Player = main.player
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_check(not c.active and main.hud._slots[Blocks.PALETTE.find(Blocks.LOG)].get_child(0).modulate.a == 1.0, "at first there are all blocks")
+	main._select(Blocks.PALETTE.find(Blocks.LOG))
+	await _click(c.view._button)
+	await _frames(5)
+	_check(c.active and main.voice.last_said == Words.t("Fill your basket! Pick flowers, chop trees and dig for stone."), "the basket button starts collecting, and says so")
+	_check(Blocks.PALETTE[main.selected] == Blocks.LEAVES, "a trunk is never in the basket, so the next block is chosen")
+	await _press_key(KEY_6)
+	_check(Blocks.PALETTE[main.selected] == Blocks.LEAVES, "and its key does nothing")
+	await _press_key(KEY_1)
+	_check(c.view._card.visible, "with an empty hand, a picture shows where to look")
+	await _until(func(): return not c.field.shown.is_empty(), "flowers around the player")
+	await _shoot("basket-empty")
+	var flower: Dictionary = c.field.shown.filter(func(f): return Finds.is_flower(f["kind"]))[0]
+	var block: int = Finds.KINDS[flower["kind"]]
+	me.flying = true
+	me.position = Vector3(flower["pos"]) + Vector3(0.5, 1.0, 2.5)
+	me.unstick()
+	await _look_at(Vector3(flower["pos"]) + Vector3(0.5, 0.45, 0.5))
+	_check(me.thing >= 0 and c.view._aim.visible, "the aiming dot becomes a basket on a flower")
+	await _shoot("basket-flower")
+	me.pick_requested.emit(me.thing)
+	await _frames(12)
+	_check(c.basket.count(block) == 4 and Blocks.PALETTE[main.selected] == block, "a flower gives four blocks of its colour, ready to use")
+	await _shoot("basket-picked")
+	var at := Vector3i(me.position.floor()) + Vector3i(0, 4, 0)
+	for i in 6:
+		main._on_place(at + Vector3i(i, 0, 0))
+	_check(c.basket.count(block) == 0 and main.world.get_block(at + Vector3i(3, 0, 0)) == block
+		and main.world.get_block(at + Vector3i(4, 0, 0)) == Blocks.AIR, "with four blocks a child can build four")
+	_check(main.voice.last_said == Words.t("Those are used up. Go and find more!"), "then the game says to find more")
+	main._undo()
+	_check(c.basket.count(block) == 1, "Undo puts one back in the basket")
+	main.commands.apply(WorldCommands.place(at + Vector3i(0, 1, 0), Blocks.LOG))
+	main._on_remove(at + Vector3i(0, 1, 0))
+	_check(c.basket.count(Blocks.PLANKS) == 4, "a trunk gives four planks")
+	await _shoot("basket-used-up")
+	await _star_page()
+	await _click(_named("Tab_build"))
+	await _click(_named("build_plane"))
+	await _frames(3)
+	_check(not c.active and not c.view._button.visible, "a model has all blocks, so the basket rests")
+	await _star_page()
+	await _click(_named("PutAway"))
+	await _click(_icon("close"))
+	await _frames(3)
+	_check(c.active and c.basket.count(Blocks.PLANKS) == 4, "and is back afterwards, with the same things")
+	main.save_now()
+	var kept := BasketService.new(data)
+	_check(kept.is_on(main.profiles.current_id) and kept.basket_of(main.profiles.current_id).count(block) == 1, "the basket is saved")
+	main._select(0)
+	await _press_key(KEY_T)
+	await _frames(3)
+	_check(not c.active and main.voice.last_said == Words.t("Now you have all the blocks!"), "T goes back to all blocks")
+	await _shoot("basket-off")
+	_check(range(Blocks.group_end(0)).all(func(i): return main.hud._slots[i].visible), "the bar shows every block again")
+	main._on_place(at + Vector3i(0, 2, 0))
+	_check(main.world.get_block(at + Vector3i(0, 2, 0)) == Blocks.PALETTE[main.selected]
+		and c.basket.count(block) == 1, "building freely leaves the basket alone")
+
+
 func _play() -> void:
 	await _until(func(): return main._menu_ready, "the menu")
 	var said: Voice = main.voice
@@ -395,6 +472,7 @@ func _play() -> void:
 	await _click(_icon("close"))
 	_check(_playing(), "back to the game")
 	await _play_challenges()
+	await _play_basket()
 	main.panel.islands.show_leave([1, 2])
 	await _shoot("leave")
 	main.panel.show_grown_ups(main.store.device_id, PackedStringArray(["192.168.1.20"]), 2)

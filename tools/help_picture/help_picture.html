@@ -20,6 +20,7 @@ const jumpI=(f='#fff')=>`<path d="M-20 14Q0-34 18 6" fill="none" stroke="${f}" s
 const eye=(f='#fff')=>`<path d="M-22 0Q0-24 22 0Q0 24-22 0Z" fill="${f}" stroke="${N}" stroke-width="2.5"/><circle r="8" fill="${N}"/><circle cx="3" cy="-3" r="2.6" fill="#fff"/>`;
 const dark={'#4d96ff':'#2f6fce','#a66cf0':'#7f45c9','#3cb464':'#23813f','#ef4b4b':'#b72c2c','#ff9a3c':'#d0701a','#ffd93d':'#cfa414','#7b8794':'#56606b','#ff9ecb':'#d46a9c','#fff':'#b9c4d0','#e6ebf1':'#cdd5de'};
 const star=()=>`<path transform="scale(.42) translate(-64 -62)" d="M64 14L79 47L115 51L88 75L96 111L64 92L32 111L40 75L13 51L49 47Z" fill="#ffd93d" stroke="${N}" stroke-width="6" stroke-linejoin="round"/>`;
+const basket=()=>`<g stroke="${N}" stroke-width="2.5" stroke-linejoin="round"><path d="M-14-2C-14-24 14-24 14-2" fill="none" stroke-width="7"/><path d="M-14-2C-14-24 14-24 14-2" fill="none" stroke="#edc287" stroke-width="3"/><circle cx="-6" cy="-6" r="5" fill="#ff8fc8"/><circle cx="6" cy="-6" r="5" fill="#4c8dff"/><path d="M-19-2H19L14 18H-14Z" fill="#d9a765"/><path d="M-16 8H16M-6-2V18M6-2V18" stroke="#a9743c" stroke-width="2"/></g>`;
 // key cap: x,y top-left
 const key=(x,y,w,h,f)=>R(x,y+6,w,h,12,dark[f])+R(x,y,w,h,12,f)+R(x+4,y+3,w-8,h*.4,9,'#ffffff30');
 const K=(x,y,w,l,f,ic='',tc='#fff',z=22)=>key(x,y,w,w>90?66:66,f)+T(x+(l.length>1?10:9),y+22,l,l.length>1?z-4:z,tc,'start')+(ic?g(x+w/2+(w>90?14:5),y+39,.82,ic):'');
@@ -39,7 +40,7 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  for(let i=0;i<9;i++)s+=k(i+1,0,''+(i+1),C.pick,g(4,0,.85,pal[i]),66,N);
  s+=k(10,0,'0',C.pick,g(4,0,.85,['#ef4b4b','#ffd93d','#4cd08a','#4c8dff'].map((f,i)=>R(i%2?1:-19,i>1?1:-19,18,18,4,f,`stroke="${N}" stroke-width="2"`)).join('')),66,N);
  s+=e(0,1,103);const o=.5;
- s+=k(1+o,1,'Q',C.rem,remI)+k(2+o,1,'W',C.move,arrow(0))+k(3+o,1,'E',C.add,addI);s+=k(4+o,1,'R',C.star,star(),66,N);for(let i=5;i<9;i++)s+=e(i+o,1);
+ s+=k(1+o,1,'Q',C.rem,remI)+k(2+o,1,'W',C.move,arrow(0))+k(3+o,1,'E',C.add,addI);s+=k(4+o,1,'R',C.star,star(),66,N)+k(5+o,1,'T',C.star,basket(),66,N);for(let i=6;i<9;i++)s+=e(i+o,1);
  s+=e(0,2,122);const a=.75;
  s+=k(1+a,2,'A',C.move,arrow(-90))+k(2+a,2,'S',C.move,arrow(180))+k(3+a,2,'D',C.move,arrow(90))+k(4+a,2,'F',C.jump,wing())+k(5+a,2,'G',C.look,eye());
  s+=K(x0+(6+a)*u,y0+2*u,66,'H','#fff',T(0,16,'?',44,'#4d96ff'),N)+e(7+a,2)+e(8+a,2);
@@ -50,8 +51,8 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  s+=g(mx-88,my,1,arrow(-90,C.look))+g(mx+88,my,1,arrow(90,C.look));
  const kx=mx-33,ky=386;s+=K(kx,ky,66,'',C.look,g(-5,-6,1,arrow(0)))+[-90,180,90].map((r,i)=>K(kx+(i-1)*u,ky+u,66,'',C.look,g(-5,-6,1,arrow(r)))).join('');
  // legend
- const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()],['Challenges and robot',C.star,star()],['See the whole model or painting',C.look,eye()]],wd=ES?[134,124,120,130,186,206,146,250,0]:[130,130,124,176,164,190,130,300,0];let x=88,y=566;
- if(ES)['Andar','Mirar','Poner','Quitar','Saltar, volar','Elegir bloque','Deshacer','Retos y robot','Ver el modelo o dibujo entero'].forEach((t,i)=>L[i][0]=t);
+ const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()],['Challenges and robot',C.star,star()],['See the whole model or painting',C.look,eye()],['Collect',C.star,basket()]],wd=ES?[134,124,120,130,186,206,146,250,390,0]:[130,130,124,176,164,190,130,280,420,0];let x=88,y=566;
+ if(ES)['Andar','Mirar','Poner','Quitar','Saltar, volar','Elegir bloque','Deshacer','Retos y robot','Ver el modelo o dibujo entero','Juntar cosas'].forEach((t,i)=>L[i][0]=t);
  L.forEach((l,i)=>{if(i==7){x=88;y=632}s+=`<circle cx="${x+24}" cy="${y}" r="25" fill="${l[1]}"/>`+g(x+24,y,.72,l[2])+T(x+56,y+8,l[0],22,N,'start');x+=wd[i]+12});
  return svg(1280,720,s)},
 // On-screen Help button, 164 x 78

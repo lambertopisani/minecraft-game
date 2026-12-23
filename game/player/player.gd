@@ -14,6 +14,8 @@ extends Node3D
 signal place_requested(pos: Vector3i)
 signal remove_requested(pos: Vector3i)
 signal pet_requested(animal: int)
+## Pick up a flower or something else that lies on the ground.
+signal pick_requested(thing: int)
 ## Give the block at pos the chosen colour, or make it white again.
 signal paint_requested(pos: Vector3i, white: bool)
 
@@ -44,6 +46,9 @@ var target := {}  # what VoxelRay hit this frame
 var animal := -1
 ## Finds it: (eye, direction, reach) -> number of the animal or -1.
 var find_animal: Callable
+## The flower or other thing to pick in front of the player, or -1, found the same way.
+var thing := -1
+var find_thing: Callable
 ## The place to fill in or to paint that the player looks at, or {}. See ChallengeRun.aim().
 var fill := {}
 ## Finds it: (eye, direction) -> such a place.
@@ -264,6 +269,7 @@ func _update_target() -> void:
 		if not before.is_empty() and before["pos"] != fill["pos"]:
 			fill = {}  # something is in front of it
 	animal = find_animal.call(eye_position(), look_direction(), reach) if find_animal.is_valid() else -1
+	thing = find_thing.call(eye_position(), look_direction(), reach) if find_thing.is_valid() and animal < 0 else -1
 
 
 func _building(delta: float) -> void:
@@ -286,6 +292,10 @@ func _building(delta: float) -> void:
 	if animal >= 0 and not _pressed:
 		wait_for_release = true
 		pet_requested.emit(animal)
+		return
+	if thing >= 0 and not _pressed:
+		wait_for_release = true
+		pick_requested.emit(thing)
 		return
 	_pressed = true
 	# Painting goes on while the button is held, like with a brush.
