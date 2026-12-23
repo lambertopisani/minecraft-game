@@ -148,6 +148,26 @@ module.exports = [
     ],
   },
   {
+    id: 'car',
+    title: { en: 'Race cars (on an island with a race track)', es: 'Coches de carreras (en una isla con pista)' },
+    points: [
+      [745, 400, { en: '<b>A car.</b> Six wait in the pit lane, one for each team. Walk up to one and point at it: the dot becomes a steering wheel. Click (or E) to get in.', es: '<b>Un coche.</b> Seis esperan delante de los garajes, uno por equipo. Acércate a uno y apunta: el punto se vuelve un volante. Haz clic (o E) para subir.' }],
+      [null, null, { en: 'A car that somebody left on the track goes back to its garage after half a minute. A race track island from before has the cars too.', es: 'Un coche que alguien dejó en la pista vuelve a su garaje a los 30 segundos. Las islas con pista de antes también tienen los coches.' }],
+    ],
+  },
+  {
+    id: 'driving',
+    title: { en: 'Driving', es: 'Conducir' },
+    points: [
+      [500, 556, { en: '<b>Arrow keys</b> (or W A S D). Up drives, down brakes and then goes backwards, left and right steer.', es: '<b>Flechas</b> (o W A S D). Arriba acelera, abajo frena y luego va hacia atrás, izquierda y derecha giran.' }],
+      [735, 584, { en: '<b>The long key (Space)</b> stops the car, and lets you out once it stands still.', es: '<b>La tecla larga (Espacio)</b> frena el coche y, cuando está parado, te deja salir.' }],
+      [134, 600, { en: '<b>Map</b> of the track, with everybody who drives. The big dot is you.', es: '<b>Mapa</b> de la pista con todos los que conducen. El punto grande eres tú.' }],
+      [390, 664, { en: '<b>Laps.</b> The big flag counts yours, the small ones those of the others.', es: '<b>Vueltas.</b> La bandera grande cuenta las tuyas, las pequeñas las de los demás.' }],
+      [null, null, { en: '<b>Help with steering.</b> For a younger child the car follows the road by itself, so the up arrow is enough. An older child has to steer in the bends. The lock in the settings of a player changes this.', es: '<b>Ayuda para girar.</b> Con un niño más pequeño el coche sigue la pista solo, así que basta la flecha arriba. Un niño más grande tiene que girar en las curvas. Se cambia en los ajustes del jugador (candado).' }],
+      [null, null, { en: 'There are no crashes. Cars slide along walls, float on water and push each other gently. Whoever gets stuck is put back on the road.', es: 'No hay choques. Los coches resbalan por las paredes, flotan en el agua y se empujan suavemente. Quien se queda atascado vuelve a la pista.' }],
+    ],
+  },
+  {
     id: 'friends',
     title: { en: 'Play together (P key)', es: 'Jugar juntos (tecla P)' },
     points: [

@@ -17,6 +17,8 @@ extends RefCounted
 ##   Challenges .. R, or the star button
 ##   Basket ...... T, or the basket button
 ##   See it all ... G, while building a model or painting
+##   Race car .... point at it and click or E to get in, drive with the arrow keys or
+##                 W A S D, Space to stop and get out (shown on screen while driving)
 ##   Emotes ...... X C V B N (shown on screen while playing together)
 ##
 ## The help picture (ui/help/help_picture.png) shows these keys. If you change

@@ -46,6 +46,14 @@
 
 ![El robot](robot-es.png)
 
+## Coches de carreras (en una isla con pista)
+
+![Coches de carreras (en una isla con pista)](car-es.png)
+
+## Conducir
+
+![Conducir](driving-es.png)
+
 ## Jugar juntos (tecla P)
 
 ![Jugar juntos (tecla P)](friends-es.png)

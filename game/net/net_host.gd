@@ -27,7 +27,7 @@ const CODE_TRIES := 5  # ...or five wrong guesses
 const MESSAGES_PER_SECOND := 40.0  # building, undo and emotes, per guest
 const ROBOT_MS := 1500  # a robot nobody hears of any more has gone home
 ## What a visitor cannot do while the island is paused.
-const CHANGES: Array[String] = ["place", "remove", "paint", "canvas", "undo", "pet", "robot", "challenge"]
+const CHANGES: Array[String] = ["place", "remove", "paint", "canvas", "undo", "pet", "robot", "challenge", "ride"]
 const SPARE_CONNECTIONS := 4  # room to tell a sixth player "the island is full"
 
 var world: VoxelWorld
@@ -37,6 +37,8 @@ var store: PairingStore
 var host_pose: Callable
 ## Returns the time of day and the animals: [DayClock.time, AnimalHerd.state()].
 var nature: Callable
+## The race cars of this island, or null if it has none.
+var cars: RaceCars
 ## The family's players, shared with every paired PC.
 var profiles: ProfileService
 ## The name of the player on this PC.
@@ -69,6 +71,7 @@ var _state_timer := 0.0
 var _nature_next := false  # animals are slower than players: every second time will do
 var _changes := PackedInt32Array()
 var _robots_sent := false
+var _cars_wait := 0  # parked cars are only mentioned now and then
 var _stop := [-1, false]  # see tell_stop()
 
 
@@ -407,6 +410,10 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		"pose":
 			_on_pose(g, m)
 			return
+		"car":
+			if cars and not _stop[1] and m.size() == 5 and m[1] is Vector3 and m[2] is float and m[3] is float and m[4] is int:
+				cars.move(slot, m[1], m[2], m[3], m[4])
+			return
 		"bye":
 			_connections.erase(id)
 			_remove_guest(slot)
@@ -444,6 +451,13 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				show_robot(slot, m[1], m[2])
 			elif m.size() == 1:
 				robots.erase(slot)
+		"ride":
+			if cars and m.size() == 2 and m[1] is int:
+				if m[1] < 0:
+					cars.leave(slot)
+				elif m[1] < cars.cars.size() and near_enough(g["position"], cars.cars[m[1]]["pos"]):
+					cars.sit(slot, m[1])
+				_cars_wait = 0
 		"challenge":
 			if m.size() == 3 and m[1] is String and m[2] is Vector3i:
 				challenge_wanted.emit(m[1], m[2])
@@ -537,6 +551,7 @@ func _send_state() -> void:
 	_send_all(["state", s], false)
 	_nature_next = not _nature_next
 	_send_robots()
+	_send_cars()
 	if _nature_next and nature.is_valid():
 		_send_all(["nature"] + nature.call(), false)
 
@@ -567,6 +582,14 @@ func _send_robots() -> void:
 		return
 	_send_all(["robots", s], s.is_empty())  # the last one, which removes them, must arrive
 	_robots_sent = not s.is_empty()
+
+
+func _send_cars() -> void:
+	_cars_wait -= 1
+	if cars == null or (_cars_wait > 0 and not cars.anybody_drives()):
+		return
+	_cars_wait = 8
+	_send_all(["cars", cars.state()], false)
 
 
 ## Starts a challenge for everybody. id "" stops it.

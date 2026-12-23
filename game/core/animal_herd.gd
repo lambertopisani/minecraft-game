@@ -23,11 +23,15 @@ const FOLLOW_GAP := 2.2
 const FOLLOW_LOST := 28.0
 const ROAM := 9.0  # how far from home they stroll
 const SAFE_DROP := 3
+const CAR_NEAR := 4.0  # animals run out of the way of a car
+const DODGE_SPEED := 6.0
 
 var world: VoxelWorld
 var animals: Array[Dictionary] = []
 ## Returns where the player in a seat is (Vector3), or null if nobody is there.
 var player_at: Callable = func(_slot): return null
+## Returns where race cars drive right now.
+var cars_at: Callable = func(): return []
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
 var _ground: Array = []  # blocks new animals are put on
@@ -165,7 +169,12 @@ func _live(a: Dictionary, daylight: float, people: Array) -> void:
 			a["doing"] = STANDING
 			a["wait"] = _rng.randf_range(0.5, 3.0)
 		go = _stroll(a, kind)
-	if go == Vector3.ZERO and a["doing"] != SLEEPING:
+	var dodge := _dodge(pos)
+	if dodge != Vector3.ZERO:
+		go = dodge
+		speed = DODGE_SPEED
+		following = true  # off the road, whatever is there
+	elif go == Vector3.ZERO and a["doing"] != SLEEPING:
 		go = _make_room(a, people)
 	_move(a, go, speed, kind, following)
 
@@ -209,6 +218,14 @@ func _walk_to(a: Dictionary, goal: Vector3) -> void:
 	a["walking"] = true
 	a["goal"] = goal
 	a["wait"] = 12.0
+
+
+func _dodge(pos: Vector3) -> Vector3:
+	for c in cars_at.call():
+		var away := _flat(pos - c)
+		if away.length() < CAR_NEAR and absf(pos.y - c.y) < 2.0:
+			return away.normalized() if away.length() > 0.01 else Vector3.RIGHT
+	return Vector3.ZERO
 
 
 ## Steps aside when a player or another animal stands in the same spot.

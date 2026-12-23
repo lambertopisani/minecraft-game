@@ -46,6 +46,14 @@
 
 ![The robot](robot-en.png)
 
+## Race cars (on an island with a race track)
+
+![Race cars (on an island with a race track)](car-en.png)
+
+## Driving
+
+![Driving](driving-en.png)
+
 ## Play together (P key)
 
 ![Play together (P key)](friends-en.png)

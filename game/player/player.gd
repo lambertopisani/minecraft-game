@@ -16,6 +16,8 @@ signal remove_requested(pos: Vector3i)
 signal pet_requested(animal: int)
 ## Pick up a flower or something else that lies on the ground.
 signal pick_requested(thing: int)
+## Get into a race car.
+signal ride_requested(car: int)
 ## Give the block at pos the chosen colour, or make it white again.
 signal paint_requested(pos: Vector3i, white: bool)
 
@@ -49,6 +51,11 @@ var find_animal: Callable
 ## The flower or other thing to pick in front of the player, or -1, found the same way.
 var thing := -1
 var find_thing: Callable
+## The race car in front of the player, or -1, found the same way.
+var car := -1
+var find_car: Callable
+## Sits in a car: the keys belong to player/driving.gd now.
+var riding := false
 ## The place to fill in or to paint that the player looks at, or {}. See ChallengeRun.aim().
 var fill := {}
 ## Finds it: (eye, direction) -> such a place.
@@ -112,6 +119,8 @@ func unstick() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if riding:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * MOUSE_SENSITIVITY
 		pitch -= event.relative.y * MOUSE_SENSITIVITY
@@ -122,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if world == null:
+	if world == null or riding:
 		return
 	_keyboard_look(delta)
 	_move(delta)
@@ -251,6 +260,24 @@ func _touching_water() -> bool:
 	return world.get_block(feet) == Blocks.WATER
 
 
+## Aims at nothing any more.
+func forget_target() -> void:
+	target = {}
+	fill = {}
+	animal = -1
+	thing = -1
+	car = -1
+
+
+## True if there is room to stand here.
+func fits(feet: Vector3) -> bool:
+	var before := position
+	position = feet
+	var free := not _collides()
+	position = before
+	return free
+
+
 func respawn() -> void:
 	position = spawn_point
 	velocity = Vector3.ZERO
@@ -270,6 +297,7 @@ func _update_target() -> void:
 			fill = {}  # something is in front of it
 	animal = find_animal.call(eye_position(), look_direction(), reach) if find_animal.is_valid() else -1
 	thing = find_thing.call(eye_position(), look_direction(), reach) if find_thing.is_valid() and animal < 0 else -1
+	car = find_car.call(eye_position(), look_direction(), reach) if find_car.is_valid() and animal < 0 and thing < 0 else -1
 
 
 func _building(delta: float) -> void:
@@ -296,6 +324,10 @@ func _building(delta: float) -> void:
 	if thing >= 0 and not _pressed:
 		wait_for_release = true
 		pick_requested.emit(thing)
+		return
+	if car >= 0 and not _pressed:
+		wait_for_release = true
+		ride_requested.emit(car)
 		return
 	_pressed = true
 	# Painting goes on while the button is held, like with a brush.

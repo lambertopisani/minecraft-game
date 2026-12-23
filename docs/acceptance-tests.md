@@ -178,6 +178,22 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Just building.** After 12 minutes it is still day, with no rain and no animals. A visitor sees the same.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 at the start line of the race track, maximized.
 
+## Race cars
+
+Automated (run on every push):
+
+- [ ] Unit tests: every car drives a lap with only the forward key and stays on the road; walls, steps, water and other cars never trap it.
+- [ ] Menu test: gets into a car, drives a whole lap with the up arrow, opens the help meanwhile, and gets out with the button.
+- [ ] Play-together test: five players, two want the same car, one gets it, and everybody sees the same.
+
+By hand, with the new `.exe` on every PC:
+
+- [ ] **Old race track.** An island with a race track from before has six cars, and everything that was built.
+- [ ] **One key.** The 5 year old gets in, drives a lap and gets out without help.
+- [ ] **Steering.** The 7 year old (set to *older child*) steers around the bends.
+- [ ] **Race.** Two PCs drive side by side. Both see the other car move smoothly, and the same laps.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30 while driving a whole lap, maximized.
+
 ## The basket: collecting things to build with
 
 Automated (run on every push):

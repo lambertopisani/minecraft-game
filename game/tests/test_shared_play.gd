@@ -310,6 +310,39 @@ func test_a_removed_pc_goes_home_and_needs_a_new_code() -> void:
 	_finish()
 
 
+func test_visitors_share_the_race_cars() -> void:
+	var a := _pair("a")
+	var b := _pair("b")
+	var cars := RaceCars.new(world)
+	for i in 2:
+		var spot := Vector3(6.5 + i * 5, 11, 8.5)
+		cars.cars.append({"driver": -1, "pos": spot, "yaw": 0.0, "steer": 0.0, "laps": 0, "idle": 0.0, "home": spot})
+	host.cars = cars
+	var there := RaceCars.new(b.world)
+	b.cars_received.connect(func(s): there.show(s, b.my_slot))
+	a.request_ride(5)
+	a.send_car(Vector3(20, 11, 20), 0.0, 0.0, 0)
+	a.request_ride(1)
+	_until(func(): return there.car_of(a.my_slot) == 1, "b sees a in the car")
+	assert_eq(cars.cars[1]["pos"].x, 11.5, "nobody moves a car without sitting in it")
+	b.request_ride(1)
+	a.send_car(Vector3(20, 11, 20), 1.5, 0.5, 2)
+	_until(func(): return there.cars[1]["pos"] == Vector3(20, 11, 20) and there.cars[1]["laps"] == 2, "and where a drives")
+	assert_eq(cars.car_of(b.my_slot), -1, "the car is taken")
+	host.tell_stop(0, true)
+	b.request_ride(0)
+	a.request_ride(-1)
+	b.request_emote(1)
+	var waved := []
+	host.emote_received.connect(func(_s, _e): waved.append(true))
+	_until(func(): return not waved.is_empty(), "the message after it")
+	assert_eq([cars.car_of(a.my_slot), cars.car_of(b.my_slot)], [1, -1], "nothing changes during a pause")
+	host.tell_stop(-1, false)
+	a.request_ride(-1)
+	_until(func(): return there.car_of(a.my_slot) == -1, "a gets out")
+	_finish()
+
+
 func test_a_paused_island_does_not_change() -> void:
 	var g := _pair("a")
 	var told := []

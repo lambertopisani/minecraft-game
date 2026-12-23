@@ -22,6 +22,8 @@ signal nature_received(time: float, animals: PackedFloat32Array, weather: int)
 signal petted(animal: int)
 ## Five numbers per robot: seat, x, y, z, yaw.
 signal robots_received(state: PackedFloat32Array)
+## The race cars of this island, see RaceCars.state().
+signal cars_received(state: PackedFloat32Array)
 ## Everybody does this challenge now. id "" means it was stopped.
 signal challenge_received(id: String, anchor: Vector3i)
 signal challenge_done(id: String)
@@ -189,6 +191,16 @@ func hide_robot() -> void:
 	_send(["robot"])
 
 
+## Get into this race car, or out (-1).
+func request_ride(car: int) -> void:
+	_send(["ride", car])
+
+
+## Where this player's car is, many times a second.
+func send_car(at: Vector3, yaw: float, steer: float, laps: int) -> void:
+	_send(["car", at, yaw, steer, laps], false)
+
+
 func request_challenge(id: String, anchor: Vector3i) -> void:
 	_send(["challenge", id, anchor])
 
@@ -304,6 +316,9 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"robots":
 			if state == PLAYING and m.size() == 2 and m[1] is PackedFloat32Array:
 				robots_received.emit(m[1])
+		"cars":
+			if state == PLAYING and m.size() == 2 and m[1] is PackedFloat32Array:
+				cars_received.emit(m[1])
 		"challenge":
 			if state == PLAYING and m.size() == 3 and m[1] is String and m[2] is Vector3i:
 				challenge_received.emit(m[1], m[2])

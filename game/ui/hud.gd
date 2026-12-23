@@ -25,6 +25,7 @@ const HELP_BUTTONS := {
 const FRIENDS := preload("res://ui/together/friends.svg")
 const ISLAND := preload("res://ui/together/island.svg")
 const HEART := preload("res://ui/together/heart.svg")
+const WHEEL := preload("res://ui/cars/wheel.svg")
 const CHALLENGES := preload("res://ui/challenges/button.svg")
 const STAR := preload("res://ui/challenges/star.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
@@ -35,6 +36,7 @@ const GROUP_ICONS: Array[Texture2D] = [
 
 var _dot: ColorRect
 var _pet: TextureRect
+var _wheel: TextureRect
 var _loading: Control
 var _loading_bar: ProgressBar
 var _loading_label: Label
@@ -159,24 +161,38 @@ func _build_crosshair() -> void:
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dot)
 	_dot = dot
-	_pet = TextureRect.new()
-	_pet.texture = HEART
-	_pet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_pet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pet.set_anchors_preset(Control.PRESET_CENTER)
-	_pet.offset_left = -26
-	_pet.offset_top = -26
-	_pet.offset_right = 26
-	_pet.offset_bottom = 26
-	_pet.visible = false
-	add_child(_pet)
+	_pet = _aim_picture(HEART, 26)
+	_wheel = _aim_picture(WHEEL, 34)
 
 
-## The aiming dot becomes a heart on an animal: a click pets it.
-func show_pet(on: bool) -> void:
-	_dot.visible = not on
-	_pet.visible = on
+func _aim_picture(texture: Texture2D, half: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = texture
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_preset(Control.PRESET_CENTER)
+	t.offset_left = -half
+	t.offset_top = -half
+	t.offset_right = half
+	t.offset_bottom = half
+	t.visible = false
+	add_child(t)
+	return t
+
+
+## The aiming dot becomes a heart on an animal, because a click pets it, and a steering
+## wheel on a race car, because a click gets in.
+func show_aim(on_animal: bool, on_car: bool, building: bool) -> void:
+	_dot.visible = building and not on_animal and not on_car
+	_pet.visible = on_animal
+	_wheel.visible = on_car
+
+
+## Without the block bar and Undo while the player drives a car.
+func show_building(on: bool) -> void:
+	_bar.visible = on
+	_undo_button.visible = on
 
 
 # ---------- picture bar ----------

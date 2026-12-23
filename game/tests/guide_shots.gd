@@ -32,7 +32,58 @@ func _go() -> void:
 		Words.language = language
 		main.hud.show_language()
 		await _pages()
+	await main._open_island("race", Landscapes.RACE_TRACK)
+	_show_others(false)
+	main.animals.visible = true
+	main.clock.time = DayClock.MORNING
+	main.weather.left = 10000.0
+	main.hud.show_click_card(false)
+	for language in Words.NAMES:
+		Words.language = language
+		main.hud.show_language()
+		await _race()
 	quit()
+
+
+## Anna looks at a car, and then drives it behind Leo's.
+func _race() -> void:
+	var d: Driving = main.driving
+	var me: Player = main.player
+	d.show_island(main.world, true)
+	me.position = main._spawn_point()
+	me.yaw = -0.98
+	me.pitch = -0.2
+	me._apply_look()
+	for i in 20:
+		await process_frame
+	await _shoot("car")
+	d.ask(0)
+	for i in 3:
+		await process_frame
+	var m := RaceTrack.middle(main.world)
+	d.car.pos = Vector3(m.x - 14, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z)
+	d.car.yaw = -PI / 2.0
+	d.car.laps = 2
+	d._camera_yaw = d.car.yaw
+	d.cars.move(0, d.car.pos, d.car.yaw, 0.0, 2)
+	d._views[0].set_pose(d.car.pos, d.car.yaw, 0.0)
+	main.set_process(false)  # or Leo, who is not really here, would lose his car
+	d.cars.cars[2].merge({"driver": 2, "pos": d.car.pos + Vector3(9, 0, -2), "yaw": d.car.yaw, "laps": 1}, true)
+	var leo := Avatar.new()
+	leo.setup(NetProtocol.COLORS[2])
+	leo.set_player_name("Leo")
+	main.add_child(leo)
+	for i in 10:
+		d.tick(0.0)
+		d.cars.cars[2]["driver"] = 2
+		await process_frame
+	d._views[2].set_pose(d.cars.cars[2]["pos"], d.car.yaw, 0.0)
+	leo.sit_in(d._views[2])
+	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 2, true],
+		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 1, false]])
+	await _shoot("driving")
+	leo.queue_free()
+	main.set_process(true)
 
 
 ## A brick gate, two friends, a sheep, a chicken and a flat lawn, in the morning.

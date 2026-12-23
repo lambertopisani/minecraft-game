@@ -156,6 +156,26 @@ child picks a picture --> Landscapes.DEFS[...] --> TerrainGen   the land and its
 blocks when the island is made. `RaceTrack.line()` is the middle of the road in driving order; a test drives along it and
 checks that it is closed, level, nine blocks wide and free. Animals stay off the road on a stroll.
 
+**Race cars.**
+
+```
+keys --> Driving --> RaceCar (one car: speed, steering, bumps, laps) --> CarView, camera behind it
+            |
+            v
+        RaceCars (who sits in which car, and where) --- host: "cars" ---> RaceCars of every visitor
+            ^------------------------ visitor: "ride", "car" ---------------------------'
+```
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Who gets a car | The PC that owns the island | Two children can click the same car at once. |
+| Where a car is | The PC of the driver, 15 times a second | It reacts at once to the keys, also on slow Wi-Fi. |
+| Movement | A box against the blocks, one axis at a time, like the player | No physics engine, so nothing can tip over or fly away. |
+| Steering help | Aims at a point ahead on `RaceTrack.line()` or `pit_line()`, only while no steering key is down | One key is enough for a 5 year old, and steering still works. |
+| Laps | The start line counts after at least 7 of 8 parts of the track, in either direction | No warnings and no wrong way. |
+| Getting out | Space brakes first | Children press Space to jump, so by accident it only slows down. |
+| Saving | Nothing. Cars start in the pit lane | An island from before needs no change. |
+
 **Calm.** `"calm": true` in `core/landscapes.gd` stops the clock at noon and keeps clouds away. Visitors need nothing extra,
 because the PC that owns the island tells them the time and the weather anyway.
 

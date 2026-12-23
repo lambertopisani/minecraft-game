@@ -13,6 +13,7 @@ var _yaw := 0.0
 var _placed := false
 var _walk := 0.0
 var _emote_left := 0.0
+var _seat: Node3D  # sits in this car
 var _head: Node3D
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
@@ -115,6 +116,23 @@ func set_pose(p: Vector3, yaw: float, pitch: float) -> void:
 		rotation.y = yaw
 
 
+## Sits in this car and moves along with it, or gets out (null).
+func sit_in(car: Node3D) -> void:
+	if car == _seat:
+		return
+	_seat = car
+	if car == null:
+		for leg in _legs:
+			leg.rotation.x = 0.0
+		_placed = false  # no gliding out of the car
+
+
+## Only the figure, for the driver of this PC.
+func hide_marker() -> void:
+	_marker.visible = false
+	_name.visible = false
+
+
 ## A friend whose Wi-Fi dropped stands still, faded and dozing.
 func set_away(away: bool) -> void:
 	_sleep.visible = away
@@ -137,6 +155,9 @@ func show_emote(texture: Texture2D) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_seat):
+		_sit(delta)
+		return
 	var before := position
 	var t := 1.0 - exp(-GLIDE * delta)
 	position = position.lerp(_target, t)
@@ -148,6 +169,18 @@ func _process(delta: float) -> void:
 	_legs[1].rotation.x = -swing
 	_arms[0].rotation.x = -swing
 	_arms[1].rotation.x = swing
+	_wave(delta)
+
+
+func _sit(delta: float) -> void:
+	global_transform = _seat.global_transform * Transform3D(Basis(), CarView.SEAT)
+	for i in 2:
+		_legs[i].rotation.x = 1.45
+		_arms[i].rotation.x = 1.1  # hands on the wheel
+	_wave(delta)
+
+
+func _wave(delta: float) -> void:
 	if _emote_left > 0.0:
 		_emote_left -= delta
 		_arms[1].rotation.x = PI * 0.9 + sin(_emote_left * 12.0) * 0.25  # wave an arm as well

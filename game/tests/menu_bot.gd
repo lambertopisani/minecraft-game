@@ -148,6 +148,52 @@ func _named(name: String, from: Node = null) -> Control:
 	return (from if from else main.panel._page).find_child(name, true, false)
 
 
+## Into the blue car, a whole lap with one key, and out again.
+func _race() -> void:
+	var d: Driving = main.driving
+	_check(d._views.size() == 6, "six cars wait in the pit lane")
+	await _look_at(d._views[2].position + Vector3(0, 0.5, 0))
+	_check(main.player.car == 2 and main.hud._wheel.visible, "the aiming dot becomes a steering wheel on a car")
+	await _shoot("car")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_hold(KEY_E, true)
+	await _until(func(): return d.is_on(), "getting in", 5.0)
+	_hold(KEY_E, false)
+	_check(d.view.visible and not main.hud._bar.visible and d.camera.current, "the map and the keys take the place of the blocks")
+	var before: Vector3 = main.player.position
+	_hold(KEY_UP, true)
+	await create_timer(4.0).timeout
+	_check(main.player.position.distance_to(before) > 15.0, "the arrow key drives")
+	await _shoot("driving")
+	await _press_key(KEY_H)
+	_check(main.hud.help_open(), "help works in the car")
+	before = main.player.position
+	await _frames(20)
+	_check(main.player.position == before, "and the car waits meanwhile")
+	await _press_key(KEY_H)
+	Engine.time_scale = 4.0  # the rest of the lap
+	Engine.physics_ticks_per_second = 240
+	await _until(func(): return d.car.laps == 1, "a whole lap with one key", 40.0)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	await create_timer(0.6).timeout
+	await _shoot("lap")
+	_hold(KEY_UP, false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(d.view._out)
+	await _until(func(): return not d.is_on(), "getting out", 5.0)
+	_check(main.player.camera.current and main.hud._bar.visible and main.player.fits(main.player.position), "back on foot next to the car")
+	await _shoot("out-of-the-car")
+
+
+func _hold(key: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = key
+	e.physical_keycode = key
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
 func _star_page() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _click(main.hud._challenges_button)
@@ -492,6 +538,8 @@ func _play() -> void:
 		await _shoot("island-" + landscape)
 		if landscape == Landscapes.PLAIN:
 			await _calm_island()
+		elif landscape == Landscapes.RACE_TRACK:
+			await _race()
 	_check(main.saves.list_islands().size() == 6, "six islands")
 	var open_now: String = main.world_name
 	await _to_islands()

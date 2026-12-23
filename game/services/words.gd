@@ -101,6 +101,10 @@ const SPANISH := {
 		"Juntar cosas para construir (T)",
 	"Fill your basket! Pick flowers, chop trees and dig for stone.":
 		"¡Llena tu canasta! Recoge flores, corta árboles y busca piedras.",
+	"Drive with the arrow keys! The long key stops the car and lets you out.":
+		"¡Maneja con las flechas! La tecla larga frena el coche y te deja salir.",
+	"You drove a whole lap!": "¡Diste una vuelta entera!",
+	"Get out of the car (Space)": "Salir del coche (Espacio)",
 	"Now you have all the blocks!":
 		"¡Ahora tienes todos los bloques!",
 	"Those are used up. Go and find more!":
