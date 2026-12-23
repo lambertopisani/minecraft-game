@@ -1,7 +1,7 @@
 """Runs three copies of the real game: a child's PC, a visitor and a parent's PC.
 
 The parent links the child's PC with a code, lets the visitor in, brings back a
-deleted island, copies an island, pauses play (also over a restart), removes the
+deleted island, copies an island, puts points back to zero, pauses play (also over a restart), removes the
 visitor, and ends play. Every action goes through the real pages and the PIN.
 
     python tools/parent_test.py path/to/godot
@@ -54,6 +54,24 @@ def main():
         press("Tab_copy", cards=[5])
         there = child.ask("look")["sum"]
         check(parent.ask("copied")["sum"] == there, "the copy of the open island is the same as the island")
+
+        child.ask("earn", points=70)
+        visitor.ask("earn", points=40)
+        know = [c.ask("points") for c in (child, visitor)]
+        check(all(k["points"] == {"Child": 70, "Visitor": 40} for k in know), f"both PCs know the points of both {know[0]['points']}")
+        parent.ask("manage", id=shown["id"])
+        press("Tab_points", "Zero_" + know[0]["ids"]["Child"], "Yes", pin="0000")
+        check(child.ask("points")["points"]["Child"] == 70, "a wrong PIN leaves the points alone")
+        parent.ask("manage", id=shown["id"])
+        press("Tab_points", "Zero_" + know[0]["ids"]["Child"], "Yes")
+        check(parent.ask("points")["shown"] == 2, "the parent sees both players")
+        know = [c.ask("points")["points"] for c in (child, visitor)]
+        check(all(k == {"Child": 0, "Visitor": 40} for k in know), f"one child is back to zero, on both PCs {know}")
+        visitor.ask("earn", points=10)
+        child.ask("earn", points=5)
+        press("Tab_points", "ZeroAll", "Yes")
+        know = [c.ask("points")["points"] for c in (child, visitor)]
+        check(all(k == {"Child": 0, "Visitor": 0} for k in know), f"then everybody, and nothing comes back {know}")
 
         press("Tab_stop", "Pause")
         clocks = [c.ask("look") for c in (child, visitor)]

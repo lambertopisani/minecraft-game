@@ -16,8 +16,8 @@ extends RefCounted
 ## 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day,
 ## 5: robots, shared challenges and stars, 6: weather, new blocks and animals,
 ## 7: black, road and chequered blocks, a second shared model,
-## 8: encryption, "time to stop", 9: race cars, 10: races
-const VERSION := 10
+## 8: encryption, "time to stop", 9: race cars, 10: races, 11: points
+const VERSION := 11
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)

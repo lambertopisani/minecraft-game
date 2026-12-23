@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 110,
+  "level": 3,
   "area": "programming",
   "say": {
     "en": "With the wall card, the robot turns when something is in the way.",

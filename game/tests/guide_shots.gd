@@ -212,7 +212,7 @@ func _parents() -> void:
 		cards.append({"name": str(i), "folder": str(i), "maker": "Leo" if i % 2 else "Anna", "open": i == 0, "days": 29 - i,
 			"picture": main.saves.small_picture(main.saves.world_dir(one))})
 	pages._islands = {"here": cards, "bin": cards.slice(1, 3)}
-	for t in ParentPages.TABS:
+	for t in ParentPages.TABS.filter(func(one): return one != "points"):  # see _challenges
 		pages.tab = t
 		pages._state["code"] = "123456" if t == "pcs" else ""
 		pages._state["code_left"] = 90
@@ -236,8 +236,21 @@ func _challenges() -> void:
 	var me: Player = main.player
 	var before := [me.position, me.yaw, me.pitch]
 	_show_others(false)
-	main.panel.challenges.show_all("little", ["paint_heart", "paint_fish"], "", true)
+	main.panel.challenges.show_all("little", ["paint_heart", "paint_fish"], "", true, "", true, 30)
 	await _shoot("challenges")
+	var anna: Dictionary = main.profiles.player(main.profiles.current_id)
+	for p in main.profiles.players:
+		p["earned"] = {"paint_heart": 10, "paint_fish": 20, "build_castle": 30}
+		p["more"] = {main.profiles.pc: 125 if p == anna else 40}
+	PointsView.show_page(main.panel, anna["id"])
+	await _shoot("points")
+	main.panel.parents._manage_here()
+	main.panel.parents.tab = "points"
+	main.panel.parents._show_manage()
+	await _shoot("manage-points")
+	for p in main.profiles.players:
+		p["earned"] = {}
+		p["more"] = {}
 	main.panel.close()
 	for id in ["paint_house", "build_plane"]:
 		main._on_challenge_chosen(id)

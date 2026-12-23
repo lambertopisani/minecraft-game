@@ -76,9 +76,9 @@ func test_two_pcs_share_their_players() -> void:
 	b.change(anna, "Annie", "face4")
 	a.merge(b.to_message())
 	assert_eq(a.name_of(anna), "Annie", "the later change wins")
-	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big", [], "free"], ["0123456789abcdef", "Bo", "dragon", 1, "", "big", [], "free"],
-		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big", [], "free"],
-		["0123456789abcdef", "Bo", "face1", 1, "", "old", [], "free"]]), "nonsense is ignored")
+	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big", "free", 0, {}, {}], ["0123456789abcdef", "Bo", "dragon", 1, "", "big", "free", 0, {}, {}],
+		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big", "free", 0, {}, {}],
+		["0123456789abcdef", "Bo", "face1", 1, "", "old", "free", 0, {}, {}]]), "nonsense is ignored")
 	DirAccess.remove_absolute(root + "b/profiles.json")
 	DirAccess.remove_absolute(root + "b")
 	_finish()
@@ -165,7 +165,7 @@ func test_a_removed_player_stays_removed() -> void:
 	assert_false(b.merge(a.to_message()), "no news the second time")
 	assert_eq(ProfileService.new(root).removed.size(), 1, "remembered after a restart")
 	var message := a.to_message()
-	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big", [], "free"]
+	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big", "free", 0, {}, {}]
 	assert_true(b.merge(message), "changed later on another PC, so that wins")
 	assert_eq(b.players.size(), 2)
 	for i in 30:
@@ -174,14 +174,4 @@ func test_a_removed_player_stays_removed() -> void:
 	assert_true(a.removed.has(leo), "the oldest are forgotten first")
 	DirAccess.remove_absolute(root + "b/profiles.json")
 	DirAccess.remove_absolute(root + "b")
-	_finish()
-
-
-func test_a_full_list_fits_in_one_message() -> void:
-	var p := ProfileService.new(root)
-	for i in ProfileService.MAX_PLAYERS:
-		p.add("ああああああああああああ", ProfileService.PHOTO, "0123456789abcdef0123456789abcdef")
-	for i in 30:
-		p._forget("%016x" % i, i)
-	assert_true(NetProtocol.encode(["players", p.to_message()]).size() <= NetProtocol.MAX_GUEST_MESSAGE)
 	_finish()

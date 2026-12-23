@@ -13,7 +13,7 @@ func test_every_text_is_translated() -> void:
 			"res://ui/parent_pages.gd", "res://services/parent_desk.gd",
 			"res://ui/basket_view.gd", "res://player/collecting.gd",
 			"res://player/driving.gd", "res://ui/drive_view.gd",
-			"res://player/racing.gd", "res://ui/race_view.gd"]:
+			"res://player/racing.gd", "res://player/rewards.gd", "res://ui/points_view.gd", "res://ui/race_view.gd"]:
 		for m in literal.search_all(FileAccess.get_file_as_string(file)):
 			used[m.get_string(1).c_unescape()] = true
 		for m in spoken.search_all(FileAccess.get_file_as_string(file)):

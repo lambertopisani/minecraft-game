@@ -238,6 +238,26 @@ the plane or the race car while the other paints it.
 
 To add a challenge, see [docs/challenges.md](docs/challenges.md).
 
+## Points and cups
+
+Whatever a child does earns points, and points bring cups. The number of jewels on a card says how much a challenge is worth.
+
+| What | Points |
+| --- | --- |
+| Normal, for example a small painting | 10 |
+| Difficult, for example the boat | 20 |
+| Most difficult, for example the castle (for the younger child) | 30 |
+| The same challenge again | half, once a day |
+| Finishing a race / winning it against others | 10 / 15 |
+| Ten minutes of playing | 10, at most 30 a day |
+
+**Example:** Leo paints the heart (10), builds the boat (20) and finishes a race (10). That is 40, and with ten more the bronze cup is Leo's.
+The cups are bronze (50), silver (150) and gold (300), then another gold one every 300.
+
+Points are saved per child and shared between linked PCs. Nothing in the game takes them away. A grown-up can: **Grown-ups > This PC > Points**, or
+from your own PC with **Manage another PC**, for one child or for everybody, with the PIN. Do it while the PCs are playing
+together, because points earned on a PC that has not heard of the reset yet are lost when it does.
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -387,7 +407,7 @@ should have it, and unzip the copy into it, so that `world.json` is directly ins
 
 There are five kinds of automated check.
 
-* **Unit tests** (154 tests: parent controls, encryption, blocks, the basket, race cars, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
+* **Unit tests** (162 tests: points, parent controls, encryption, blocks, the basket, race cars, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every

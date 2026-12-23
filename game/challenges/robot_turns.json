@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 10,
+  "level": 1,
   "area": "programming",
   "say": {
     "en": "This robot moves forward and turns. Take it to the flower.",

@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 120,
+  "level": 3,
   "area": "programming",
   "say": {
     "en": "Build a staircase with the robot: one, two, three.",

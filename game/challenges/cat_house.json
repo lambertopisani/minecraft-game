@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 13,
+  "level": 1,
   "area": "creativity",
   "say": {
     "en": "Build this little house for a cat. Follow the see-through blocks.",

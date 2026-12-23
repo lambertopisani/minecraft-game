@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 2,
+  "level": { "little": 2, "big": 1 },
   "area": "engineering",
   "say": {
     "en": "Build a submarine, layer by layer. The blue blocks are its windows.",

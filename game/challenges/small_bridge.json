@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 120,
+  "level": 2,
   "area": "engineering",
   "say": {
     "en": "Build a bridge over the water, four blocks long!",

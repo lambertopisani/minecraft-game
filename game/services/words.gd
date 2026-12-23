@@ -232,8 +232,23 @@ const SPANISH := {
 		"Muestra un código. Se hace una sola vez, en el PC del niño.",
 	"This PC":
 		"Este PC",
-	"Remove linked PCs and bring back deleted islands.":
-		"Quitar PC vinculados y recuperar islas borradas.",
+	"Remove linked PCs, bring back deleted islands, and put points back to zero.":
+		"Quitar PC vinculados, recuperar islas borradas y poner los puntos a cero.",
+	# Points
+	"Points": "Puntos",
+	"Points and cups": "Puntos y copas",
+	"Your points and your cups!": "¡Tus puntos y tus copas!",
+	"You won a cup!": "¡Ganaste una copa!",
+	"Nobody has played on that PC yet.": "Todavía no ha jugado nadie en ese PC.",
+	"Back to zero": "Poner a cero",
+	"Everybody back to zero": "Poner a todos a cero",
+	"For a new start, for example every month. First it shows who, and then asks for the PIN.":
+		"Para empezar de nuevo, por ejemplo cada mes. Primero muestra a quién y después pide el PIN.",
+	"Put the points of %s back to zero?": "¿Poner a cero los puntos de %s?",
+	"Put everybody's points back to zero?": "¿Poner a cero los puntos de todos?",
+	"Points, cups and stars start again, also on the linked PCs when they next meet. This cannot be undone.":
+		"Los puntos, las copas y las estrellas empiezan de nuevo, también en los PC vinculados cuando se encuentren. No se puede deshacer.",
+	"Back to zero. A new start!": "A cero. ¡A empezar de nuevo!",
 	"Open an island on this PC first.":
 		"Abre antes una isla en este PC.",
 	"1.  On the parent's PC, click Grown-ups, then Manage another PC, then this badge.\n2.  Type this code there:":

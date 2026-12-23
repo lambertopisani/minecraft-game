@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 16,
+  "level": 2,
   "area": "engineering",
   "say": {
     "en": "Build the podium for first, second and third place!",

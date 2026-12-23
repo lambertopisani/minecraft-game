@@ -32,6 +32,7 @@ var animals: AnimalField  # what is drawn of them, also during a visit
 var player: Player
 var collecting: Collecting  # building with only what is in the basket
 var driving: Driving  # the race cars, and the one this player drives
+var rewards: Rewards  # points for who is playing
 var hud: Hud
 var saves: SaveService
 var meta := {}
@@ -125,11 +126,17 @@ func _ready() -> void:
 	driving.prompt.connect(voice.say)
 	driving.racing.prompt.connect(voice.say)
 	hud.add_child(driving.view)
+	rewards = Rewards.new(self)
+	add_child(rewards)
+	rewards.prompt.connect(voice.say)
+	rewards.view.pressed.connect(_show_points)
+	hud.add_child(rewards.view)
 	Words.language = store.language
 	hud.show_language()
 	collecting.view.show_language()
 	driving.view.show_language()
 	driving.racing.view.show_language()
+	rewards.view.show_language()
 	saves.empty_old_recycled()
 	if _arg_value("--name=") != "" and profiles.players.is_empty():
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
@@ -601,6 +608,7 @@ func _process(delta: float) -> void:
 	_update_markers()
 	hud.show_flying(player.flying)
 	driving.tick(delta)
+	rewards.tick(delta)
 	_update_friends()
 	_update_challenges(delta)
 	_autosave += delta
@@ -1108,6 +1116,7 @@ func _switch_language() -> void:
 	collecting.view.show_language()
 	driving.view.show_language()
 	driving.racing.view.show_language()
+	rewards.view.show_language()
 	panel.draw_again()
 
 
@@ -1670,6 +1679,14 @@ func _expect(pos: Vector3i, block: int) -> void:
 	_expected[pos] = block
 
 
+## The page with the points and cups of who is playing.
+func _show_points() -> void:
+	if not _ready_to_play or hud.help_open() or panel.waiting() or panel.is_open() or robots.is_open() or _overview:
+		return
+	PointsView.show_page(panel, profiles.current_id)
+	_update_pause()
+
+
 func _show_challenges() -> void:
 	if not _ready_to_play or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
 		return
@@ -1677,7 +1694,7 @@ func _show_challenges() -> void:
 		return
 	var open := shared if shared else run
 	panel.challenges.show_all(profiles.age_of(profiles.current_id), profiles.stars_of(profiles.current_id),
-		open.challenge["id"] if open else "", _others_here(), "", not _animal_list().is_empty())
+		open.challenge["id"] if open else "", _others_here(), "", not _animal_list().is_empty(), profiles.points_of(profiles.current_id))
 	_update_pause()
 
 
@@ -1899,9 +1916,8 @@ func _won() -> void:
 
 
 func _celebrate(c: Dictionary, last_marks: ChallengeMarks) -> void:
-	profiles.add_star(profiles.current_id, c["id"])
-	_share_players()
-	Hud.celebrate(robots if robots.is_open() else hud, c)
+	var points := rewards.challenge_done(c["id"])
+	Hud.celebrate(robots if robots.is_open() else hud, Hud.STAR, ChallengePicture.new(c), points)
 	voice.say("You did it!")
 	if last_marks:
 		last_marks.celebrate()

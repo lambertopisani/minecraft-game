@@ -34,6 +34,10 @@
 
 ![Challenges (R key)](challenges-en.png)
 
+## Points and cups
+
+![Points and cups](points-en.png)
+
 ## Paint a picture
 
 ![Paint a picture](painting-en.png)
@@ -97,6 +101,10 @@
 ## Manage a PC: copy an island
 
 ![Manage a PC: copy an island](manage-copy-en.png)
+
+## Manage a PC: put points back to zero
+
+![Manage a PC: put points back to zero](manage-points-en.png)
 
 ## Manage a PC: pause or end play
 

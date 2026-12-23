@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 7,
+  "level": 2,
   "area": "engineering",
   "say": {
     "en": "Build a boat, layer by layer. The chimney goes on top.",

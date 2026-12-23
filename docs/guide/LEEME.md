@@ -34,6 +34,10 @@
 
 ![Retos (tecla R)](challenges-es.png)
 
+## Puntos y copas
+
+![Puntos y copas](points-es.png)
+
 ## Pintar un dibujo
 
 ![Pintar un dibujo](painting-es.png)
@@ -97,6 +101,10 @@
 ## Manejar un PC: copiar una isla
 
 ![Manejar un PC: copiar una isla](manage-copy-es.png)
+
+## Manejar un PC: poner los puntos a cero
+
+![Manejar un PC: poner los puntos a cero](manage-points-es.png)
 
 ## Manejar un PC: pausar o terminar el juego
 

@@ -14,7 +14,7 @@ game/challenges/build_boat.json
    ChallengeMarks (see-through blocks)   ChallengeTracker (picture and count)
 ```
 
-Nothing has a clock, a score or a wrong ending. A challenge only looks at what is on the
+Nothing has a clock or a wrong ending. Finishing gives a star and points (see "Level"). A challenge only looks at what is on the
 island, so taking blocks away again is fine.
 
 ## Example: a small flag
@@ -25,6 +25,7 @@ island, so taking blocks away again is fine.
 {
   "age": ["little", "big"],
   "order": 14,
+  "level": { "little": 2, "big": 1 },
   "area": "engineering",
   "say": { "en": "Build a flag!", "es": "¡Haz una bandera!" },
   "goal": {
@@ -42,6 +43,7 @@ letter is a block. A dot is empty. The picture on the card is drawn from this to
 | --- | --- |
 | `age` | `little`, `big` or both. Paintings and models are always shown to everybody. |
 | `order` | The place on its page, lowest first. |
+| `level` | How difficult it is, 1 to 3: a number, or one for `little` and one for `big`. See below. |
 | `area` | `maths`, `science`, `engineering`, `programming`, `creativity` or `together`. |
 | `say` | What the voice says, in both languages. |
 | `together` | `true` if it is for two or more players. |
@@ -72,6 +74,19 @@ This is a setting of each player (lock on "who is playing"). With **free colours
 counts in a model and any paint in a painting. With **follow the leader**, the colour has to
 be the one that is shown. `plane_together` always asks for the colours shown, because
 otherwise nobody could tell which blocks were painted already.
+
+## Level: what it is worth
+
+The first time gives 10 points per level, again gives half of that, once a day.
+
+| Level | Models | Paintings | Others, for example |
+| --- | --- | --- | --- |
+| 1 | up to 45 blocks (older child: 75) | up to 55 squares (older child: all) | three red blocks |
+| 2 | up to 110 blocks (older child: all larger ones) | larger ones | a fence, a robot with a loop |
+| 3 | larger ones | | the robot puzzles that need some thinking |
+
+Points reward effort, so the younger child never gets less than the older one for the same thing.
+Changing a level later does not change points that were earned before.
 
 ## After adding one
 

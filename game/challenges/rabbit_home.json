@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 80,
+  "level": 2,
   "area": "science",
   "say": {
     "en": "Pet a rabbit and take it to the flower!",

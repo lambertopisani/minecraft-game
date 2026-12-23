@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 17,
+  "level": 2,
   "area": "engineering",
   "say": {
     "en": "Build the golden cup for the winners!",

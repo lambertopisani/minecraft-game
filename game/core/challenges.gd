@@ -107,6 +107,8 @@ static func problem(c) -> String:
 		return "age is a list with little, big or both"
 	if not (c.get("order") is float) or not c.get("area") in AREAS:
 		return "order is a number, and area one of " + ", ".join(AREAS)
+	if not _level_ok(c.get("level")):
+		return "level is 1 to %d, or one for little and one for big" % Points.LEVELS
 	for language in Words.NAMES:
 		if not (c["say"].get(language) is String) or c["say"][language] == "":
 			return "nothing to say in " + language
@@ -212,6 +214,12 @@ static func _robot_problem(g: Dictionary) -> String:
 	if g.has("slots") and not _whole(g["slots"], 1, Robot.MAX_SLOTS):
 		return "slots is 1 to %d" % Robot.MAX_SLOTS
 	return ""
+
+
+static func _level_ok(l) -> bool:
+	if l is Dictionary:
+		return l.size() == ProfileService.AGES.size() and ProfileService.AGES.all(func(a): return _whole(l.get(a), 1, Points.LEVELS))
+	return _whole(l, 1, Points.LEVELS)
 
 
 static func _whole(n, least: int, most: int) -> bool:

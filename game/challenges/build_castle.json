@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 10,
+  "level": { "little": 3, "big": 2 },
   "area": "engineering",
   "say": {
     "en": "Build a castle with four towers and a gate. This one is big, so take your time!",

@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 60,
+  "level": 2,
   "area": "maths",
   "say": {
     "en": "Put a fence around a garden four blocks wide and five blocks long.",
