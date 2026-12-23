@@ -283,6 +283,21 @@ func _look_at(at: Vector3) -> void:
 	await _frames(2)
 
 
+## No hill or tree between something on the ground and a child who stands south of it.
+## The flowers grow in other places on every PC, so some are hidden.
+func _in_the_open(at: Vector3i) -> bool:
+	for z in 4:
+		for y in 4:
+			for x in range(-1, 2):
+				if (y > 0 or x == 0) and main.world.get_block(at + Vector3i(x, y, z)) != Blocks.AIR:
+					return false
+	for y in range(4, 8):  # and room to build above that child
+		for x in 6:
+			if main.world.get_block(at + Vector3i(x, y, 2)) != Blocks.AIR:
+				return false
+	return true
+
+
 ## Collecting: picks a flower, chops a trunk, and builds until the basket is empty.
 func _play_basket() -> void:
 	var c: Collecting = main.collecting
@@ -300,7 +315,7 @@ func _play_basket() -> void:
 	_check(c.view._card.visible, "with an empty hand, a picture shows where to look")
 	await _until(func(): return not c.field.shown.is_empty(), "flowers around the player")
 	await _shoot("basket-empty")
-	var flower: Dictionary = c.field.shown.filter(func(f): return Finds.is_flower(f["kind"]))[0]
+	var flower: Dictionary = c.field.shown.filter(func(f): return Finds.is_flower(f["kind"]) and _in_the_open(f["pos"]))[0]
 	var block: int = Finds.KINDS[flower["kind"]]
 	me.flying = true
 	me.position = Vector3(flower["pos"]) + Vector3(0.5, 1.0, 2.5)
