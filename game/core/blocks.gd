@@ -34,6 +34,11 @@ const PALETTE: Array[int] = [
 	RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, WHITE,
 ]
 
+## The bar shows one group at a time, so the pictures can be big. Each entry is
+## the place in PALETTE where a group starts: things from nature and for
+## building, then colours. Keys 1 to 9 reach every block of a group.
+const GROUPS: Array[int] = [0, 9]
+
 ## Each face is [pattern, colour]. Patterns are drawn by TextureAtlas.
 ## solid: you bump into it. opaque: it hides the faces of blocks behind it.
 static var DEFS: Dictionary = {
@@ -89,6 +94,19 @@ static func _ensure_tables() -> void:
 		var d: Dictionary = DEFS.get(id, {})
 		_solid[id] = 1 if d.get("solid", false) else 0
 		_opaque[id] = 1 if d.get("opaque", false) else 0
+
+
+## Number of the group that holds this place in PALETTE.
+static func group_of(index: int) -> int:
+	for g in range(GROUPS.size() - 1, -1, -1):
+		if index >= GROUPS[g]:
+			return g
+	return 0
+
+
+## Where a group ends in PALETTE (one past its last block).
+static func group_end(group: int) -> int:
+	return GROUPS[group + 1] if group + 1 < GROUPS.size() else PALETTE.size()
 
 
 static func is_solid(id: int) -> bool:

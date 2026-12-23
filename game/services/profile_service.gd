@@ -2,11 +2,12 @@ class_name ProfileService
 extends RefCounted
 ## The family's players, in %APPDATA%\KidsBlocks\profiles.json: a name (a first
 ## name or nickname) and a picture each, which is a drawn face or a photo that a
-## grown-up added. Milestone 3 adds more to the same list.
+## grown-up added. Each player is also "little" or "big" (see AGES).
 ##
 ## Paired PCs copy the list and the photos to each other whenever they meet, so
 ## a child can pick their own picture on any of them. Nothing goes anywhere else.
-## When the same player was changed on two PCs, the later change wins.
+## When the same player was changed on two PCs, the later change wins. A removed
+## player is remembered for a while, so another PC does not bring them back.
 ##
 ## Photos are small squares in %APPDATA%\KidsBlocks\photos, named after their
 ## content. Only the pixels are kept, not where or when a photo was taken.
@@ -20,12 +21,19 @@ const PHOTO := "photo"  # the picture of a player who uses their photo
 const PHOTO_SIZE := 160
 const PHOTO_BYTES := PHOTO_SIZE * PHOTO_SIZE * 3
 const MAX_NAME := 12
+## For a "little" player the game also says the names of blocks aloud. New
+## players start as little; a grown-up can change it.
+const AGES: Array[String] = ["little", "big"]
+const REMOVED_TO_KEEP := 20
 
 var path: String
 ## [{"id", "name", "picture": a drawn face or PHOTO, "photo": its file name or "",
-## "changed": seconds}]. A photo stays available while a drawn face is in use.
+## "age": see AGES, "changed": seconds, "island": the island last played on this
+## PC}]. A photo stays available while a drawn face is in use.
 var players: Array[Dictionary] = []
 var current_id := ""
+## Removed players: id -> when (seconds).
+var removed := {}
 
 var _photo_dir: String
 var _round_photos := {}  # file name -> texture
@@ -51,9 +59,13 @@ func _load() -> void:
 				kept["name"] = clean_name(str(one["name"]))
 				kept["photo"] = one["photo"] if _is_photo_name(one.get("photo")) else ""
 				kept["picture"] = one["picture"] if _is_picture(one.get("picture"), kept["photo"]) else PICTURES[0]
+				kept["age"] = one["age"] if str(one.get("age")) in AGES else AGES[0]
 				kept["changed"] = int(one.get("changed", 0))
 				players.append(kept)
 		current_id = str(data.get("current", ""))
+		if data.get("removed") is Dictionary:
+			for id in data["removed"]:
+				removed[id] = int(data["removed"][id])
 		return
 
 
@@ -63,7 +75,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Could not save " + path)
 		return
-	f.store_string(JSON.stringify({"current": current_id, "players": players}, "  "))
+	f.store_string(JSON.stringify({"current": current_id, "players": players, "removed": removed}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -74,6 +86,14 @@ func save() -> void:
 ## The name of whoever is playing now, or "" if nobody typed one yet.
 func current_name() -> String:
 	return name_of(current_id)
+
+
+## Everything about one player, or {} if there is no such player.
+func player(id: String) -> Dictionary:
+	for p in players:
+		if p["id"] == id:
+			return p
+	return {}
 
 
 func name_of(id: String) -> String:
@@ -97,6 +117,59 @@ func photo_of(id: String) -> String:
 	return ""
 
 
+func age_of(id: String) -> String:
+	for p in players:
+		if p["id"] == id:
+			return p["age"]
+	return AGES[0]
+
+
+func set_age(id: String, age: String) -> void:
+	for p in players:
+		if p["id"] == id and age in AGES and p["age"] != age:
+			p["age"] = age
+			_mark_changed(p)
+			save()
+
+
+## The island this player was last on, on this PC. Not sent to other PCs.
+func last_island(id: String) -> String:
+	for p in players:
+		if p["id"] == id:
+			return str(p.get("island", ""))
+	return ""
+
+
+func set_last_island(id: String, island: String) -> void:
+	for p in players:
+		if p["id"] == id and p.get("island", "") != island:
+			p["island"] = island
+			save()
+
+
+## Takes a player off the list, here and (when they next meet) on paired PCs.
+## Islands they made stay.
+func remove(id: String) -> void:
+	for p in players:
+		if p["id"] == id:
+			_forget(id, maxi(int(Time.get_unix_time_from_system()), p["changed"] + 1))
+			save()
+			return
+
+
+func _forget(id: String, when: int) -> void:
+	players = players.filter(func(p): return p["id"] != id)
+	if current_id == id:
+		current_id = ""
+	removed[id] = when
+	while removed.size() > REMOVED_TO_KEEP:
+		var oldest: String = removed.keys()[0]
+		for one in removed:
+			if removed[one] < removed[oldest]:
+				oldest = one
+		removed.erase(oldest)
+
+
 func choose(id: String) -> void:
 	current_id = id
 	save()
@@ -113,7 +186,7 @@ func add(player_name: String, picture: String, photo := "") -> void:
 		return
 	var id := Crypto.new().generate_random_bytes(8).hex_encode()
 	players.append({"id": id, "name": n, "picture": picture, "photo": photo,
-		"changed": int(Time.get_unix_time_from_system())})
+		"age": AGES[0], "changed": int(Time.get_unix_time_from_system())})
 	choose(id)
 
 
@@ -162,11 +235,13 @@ func taken_pictures(id: String) -> Array[String]:
 	return out
 
 
-## The list as sent to a paired PC.
+## The list as sent to a paired PC. A removed player has no name.
 func to_message() -> Array:
 	var out := []
 	for p in players:
-		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"]])
+		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"]])
+	for id in removed:
+		out.append([id, "", "", removed[id], "", ""])
 	return out
 
 
@@ -174,10 +249,15 @@ func to_message() -> Array:
 func merge(list: Array) -> bool:
 	var news := false
 	for one in list:
-		if not (one is Array) or one.size() != 5 or not (one[0] is String) or not (one[1] is String) \
-				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String):
+		if not (one is Array) or one.size() != 6 or not (one[0] is String) or not (one[1] is String) \
+				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String):
 			continue
-		if one[0].length() != 16 or not one[0].is_valid_hex_number() or clean_name(one[1]) == "" \
+		if one[0].length() != 16 or not one[0].is_valid_hex_number():
+			continue
+		if one[1] == "":
+			news = _merge_removed(one[0], one[3]) or news
+			continue
+		if clean_name(one[1]) == "" or not one[5] in AGES or one[3] <= removed.get(one[0], -1) \
 				or (one[4] != "" and not _is_photo_name(one[4])) or not _is_picture(one[2], one[4]):
 			continue
 		var known := false
@@ -188,15 +268,27 @@ func merge(list: Array) -> bool:
 					p["name"] = clean_name(one[1])
 					p["picture"] = one[2]
 					p["photo"] = one[4]
+					p["age"] = one[5]
 					p["changed"] = one[3]
 					news = true
 		if not known and can_add():
 			players.append({"id": one[0], "name": clean_name(one[1]), "picture": one[2],
-				"changed": one[3], "photo": one[4]})
+				"changed": one[3], "photo": one[4], "age": one[5]})
+			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:
 		save()
 	return news
+
+
+func _merge_removed(id: String, when: int) -> bool:
+	if when <= removed.get(id, -1):
+		return false
+	for p in players:
+		if p["id"] == id and p["changed"] >= when:
+			return false
+	_forget(id, when)
+	return removed.has(id)  # false if it was too old to keep
 
 
 # ---------- photos ----------

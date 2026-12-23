@@ -6,9 +6,9 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 2 (playing together).** You can walk or fly around a
-generated island, place and remove blocks, undo mistakes, and the island is
-saved automatically. Up to five PCs on the home network can build on the same
+**Status: Milestone 3 (menus for children).** Each child picks their own
+picture, then an island, and plays: walking or flying, placing and removing
+blocks, undoing mistakes. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
 
 The full plan (technology choice, architecture, security, milestones) is in the
@@ -38,20 +38,32 @@ You need three free tools. Nothing here needs the command line.
 1. Start Godot. In the Project Manager click **Import**, browse to the cloned
    folder, and pick **`game/project.godot`**. Click **Import & Edit**.
    The first import takes up to a minute.
-2. Press **F5** (or the ▶ button at the top right). The island is built in a
-   few seconds and the game starts.
-3. Click in the window to start playing.
+2. Press **F5** (or the ▶ button at the top right).
+3. Click who is playing, then an island, or the green **+** for a new one. It
+   is built in a few seconds.
 
 ### What you see on the screen
 
-![The game screen, with a number and an explanation for each part](docs/images/game-screen.png)
+Every page of the game has a labelled picture: [in English](docs/guide/README.md) and
+[en español](docs/guide/LEEME.md). This is the game itself:
+
+![The game screen, with a number and an explanation for each part](docs/guide/game-en.png)
 
 ### Who is playing
 
 When the game starts, each child clicks their own picture. Somebody new clicks
 the green **+**, types a name (on the keyboard, or by clicking letters) and
 chooses a drawn face. The pencil changes a name or picture later. To switch player
-during the game, press Esc and click your own figure at the top right.
+during the game, press Esc and click your own figure at the top right. Every
+player goes on where they last were on that island, with the block they had.
+
+The **lock** next to the faces is for grown-ups and asks for the PIN. There you say
+whether a player is a younger or an older child, switch the voice on or off, or
+remove a player from the list.
+
+To **remove a player**, click their pencil and then the bin at the bottom left. It asks for
+the PIN and whether you are sure. Paired PCs remove the player too, the next time they
+meet. The islands that player made stay.
 
 To use a photo instead (JPG, PNG or WebP):
 
@@ -72,6 +84,41 @@ that PC appear. Names and photos are only sent to PCs
 you paired, inside your home network. They are not encrypted by the game yet
 (planned for Milestone 5), so your Wi-Fi password is what protects them.
 
+### Islands
+
+![The page with the islands](docs/images/islands.png)
+
+After "who is playing" comes this page. Later it opens with the palm tree button
+at the top left of the game (press Esc first to get the mouse pointer).
+
+- **Click a picture** to play on that island. The picture shows the place where
+  somebody last built, and below it is who made the island. The yellow one is where you were last.
+- **Green +** makes a new island. There is room for six on each PC.
+- **On the right** are islands that are open on other PCs. Click one to visit it.
+- **Your face with the arrow** goes back to "who is playing". So does Esc at the start of the game.
+- **Red button** saves and closes the game.
+
+With six islands, the green + asks which one should go. The child clicks it and
+then *holds* the green tick for two seconds; a quick click does nothing. The
+island that is open cannot be chosen. A deleted island stays in
+`%APPDATA%\KidsBlocks\recycle_bin` for 30 days. A page to bring it back comes
+in Milestone 5. Until then: close the game, move the folder back into `worlds`,
+and remove the `~` and the number from the end of its name.
+
+### The voice
+
+The game says what each page asks, such as "Pick an island!". The yellow speaker says
+it again. For a younger child it also says the name of each block. The
+sentences are recordings inside the game, so they sound the same on every PC and
+nothing has to be installed in Windows. `tools/voices/make_voices.py` made them with a
+computer voice; run it again after changing a sentence.
+
+### Spanish or English
+
+The game starts in Spanish. The **Español** button at the bottom right of "who is
+playing" changes everything it says and shows to English, and back. Each PC
+remembers its own choice. All texts are in `game/services/words.gd`.
+
 ### Controls
 
 | Action | Keys and mouse |
@@ -83,6 +130,7 @@ you paired, inside your home network. They are not encrypted by the game yet
 | Place a block | Left click, or E |
 | Remove a block | Right click, or Q |
 | Choose a block | Click it in the picture bar, keys 1 to 9, or the mouse wheel |
+| Switch between nature blocks and colours | Click the tree or the paint, or 0 |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
 | Let go of the mouse | Esc |
 | Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
@@ -94,11 +142,11 @@ A see-through block shows where your next block will go. Nothing can be
 broken for good: the bottom layer of rock cannot be removed, Undo remembers the
 last 200 changes, and a backup is made every time the island is opened.
 
-### Where the island is saved
+### Where the islands are saved
 
-`%APPDATA%\KidsBlocks\worlds\My_Island\` (paste that into the File Explorer
-address bar). Backups (the newest 10) are in `%APPDATA%\KidsBlocks\backups\`.
-The game saves every minute and when the window is closed. If a save is ever
+`%APPDATA%\KidsBlocks\worlds\` (paste that into the File Explorer
+address bar), one folder for each island. Backups (the newest 10 of each) are in `%APPDATA%\KidsBlocks\backups\`.
+The game saves every minute, and when you leave an island or close the window. If a save is ever
 damaged, the game restores the newest working backup automatically.
 
 ## 3. Play together
@@ -123,15 +171,20 @@ Every PC needs the same version of the game and the same home Wi-Fi.
 3. **On the other PC** press **P**. The host's badge appears, for example a red
    star, with a small lock on it. Click it and type the code.
 
+**A new PC** that nobody has played on yet can get the players first: on the first page
+click **Link PC** (*Vincular PC*) at the bottom left, then the badge, and type the code.
+All players and photos from the other PC then appear, so do not add them again.
+
 A code works for one PC and two minutes, and only while its page stays open. The
 page closes when the PC is paired. For the next PC press **P**, click the
 **lock** and type your PIN again.
 
 ### Every time after that, by the children
 
-- **Host:** just start the game. The island opens by itself. The **door** on the
-  P page closes and opens it.
-- **Visitor:** press **P** and click the badge. Press **P** and click the
+- **Host:** just start the game and pick an island. It opens to the others by itself.
+  The **door** on the P page closes and opens it. Changing to another island sends
+  visitors home, so the game asks first.
+- **Visitor:** click the badge on the page with the islands, or press **P** and click it there. Press **P** and click the
   **house** to go home.
 - Everybody has their own colour, their own Undo, and a heart above their head
   that shows through hills. The little figures at the top right show who is
@@ -168,9 +221,9 @@ again.
 
 ## 5. Tests
 
-There are three kinds of automated check.
+There are four kinds of automated check.
 
-* **Unit tests** (56 tests: blocks, undo, terrain, meshing, aiming, saving,
+* **Unit tests** (66 tests: blocks, undo, terrain, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -179,7 +232,10 @@ There are three kinds of automated check.
   builds and removes 100 blocks, undoes, saves, reloads and checks the
   reloaded island is identical. From a terminal:
   `godot --headless --path game -- --smoke` and look for `SMOKE RESULT: PASS`.
-* **Play-together test**: runs six copies of the game that build on one island,
+* **Menu test**: goes through every menu page with mouse clicks, up to a seventh
+  island. `godot --headless --path game -s res://tests/menu_bot.gd -- --data=<empty folder>`
+  and look for `MENU RESULT: PASS`.
+* **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.
   `python tools/play_together_test.py path\to\godot.exe` (about a minute).
 
@@ -196,8 +252,8 @@ game/
   render/     block textures (painted in code), chunk meshes, world view
   player/     movement, collisions, controls
   net/        shared play: hosting, visiting, finding islands, pairing
-  services/   saving, loading, backups, the list of players
-  ui/         on-screen picture bar, Undo button, loading screen, play-together window
+  services/   saving, loading, backups, recycle bin, the list of players, the voice, translations
+  ui/         on-screen picture bar, Undo button, loading screen, menu pages
   tests/      automated tests and the tiny test runner
   main.gd     starts everything and connects the parts
 docs/         architecture notes and acceptance tests

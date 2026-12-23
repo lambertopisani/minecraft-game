@@ -11,6 +11,8 @@ const path = require('path');
 const PICTURES = [
   { hash: 'picture', file: 'help_picture.png', width: 1280, height: 720, scale: 1.5 },
   { hash: 'button', file: 'help_button.png', width: 164, height: 78, scale: 2 },
+  { hash: 'picture-es', file: 'help_picture_es.png', width: 1280, height: 720, scale: 1.5 },
+  { hash: 'button-es', file: 'help_button_es.png', width: 164, height: 78, scale: 2 },
 ];
 
 (async () => {

@@ -13,7 +13,7 @@ extends RefCounted
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
 
-const VERSION := 2  # 2: players' names and pictures
+const VERSION := 3  # 2: players' names and pictures, 3: ages and removed players
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host
@@ -106,8 +106,9 @@ static func say_bye(peer: ENetMultiplayerPeer, ids: Array) -> void:
 	for i in 3:
 		for link in links:
 			link.send(0, encode(["bye"]), ENetPacketPeer.FLAG_UNSEQUENCED)
-	if peer.host:
-		peer.host.flush()
+		if peer.host:
+			peer.host.flush()  # each copy travels on its own, or all three would be lost at once
+		OS.delay_msec(5)
 	for link in links:
 		link.reset()
 	peer.close()

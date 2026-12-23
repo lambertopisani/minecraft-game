@@ -48,7 +48,7 @@ Automated (run on every push):
 
 - [ ] Unit tests and smoke test, as above.
 - [ ] Play-together test: `PLAY TOGETHER RESULT: PASS`. Covers five players
-      building at once, a sixth turned away, 20 seconds without Wi-Fi, identical
+      building at once, a sixth turned away, a new PC that is linked, 20 seconds without Wi-Fi, identical
       islands at the end, and going home when the host closes.
 
 By hand, with the 2022 laptop as host and the same `.exe` on every PC:
@@ -75,3 +75,34 @@ By hand, with the 2022 laptop as host and the same `.exe` on every PC:
 - [ ] **Offline.** Unplug the router's internet cable (keep the Wi-Fi on):
       playing together still works.
 - [ ] **Kid test.** After one demonstration, each child can visit and go home alone.
+
+## Milestone 3: menus for children
+
+Automated (run on every push):
+
+- [ ] Unit tests, smoke test and play-together test, as above.
+- [ ] Menu test: `MENU RESULT: PASS`. Clicks through every page: new players, six
+      islands, a seventh, the hold-to-confirm, bringing an island back, and
+      removing a player. It fails on a button smaller than 80 pixels.
+
+By hand:
+
+- [ ] **Old island.** The island from before this version is on the first page, with
+      everything that was built.
+- [ ] **Voice.** Starting the game, you hear "¿Quién va a jugar?". The yellow speaker
+      repeats it. For a younger child, choosing a block says its name.
+- [ ] **Language.** The Español button on "who is playing" changes the words and the voice to
+      English and back, and the choice is still there after a restart.
+- [ ] **Kid test.** The 5 year old starts the game, builds and stops (red button) without help.
+- [ ] **Seventh island.** The 5 year old makes a 7th island and chooses which one goes,
+      by pictures only. A quick click on the green tick deletes nothing.
+- [ ] **Own place.** Two children take turns on one PC and island. Each goes on where they were.
+- [ ] **A new PC.** On a PC where nobody has played, Link PC on the first page shows the
+      players of the other PC once the code is typed, without adding anybody.
+- [ ] **Visiting from the menu.** Start the game on a paired PC while the host plays: its
+      badge is on the islands page, and one click goes there.
+- [ ] **Leaving with visitors.** The host picks another island while somebody visits: the
+      game asks first.
+- [ ] **Removing a player.** Remove a test player on one PC. It disappears from a paired PC
+      the next time they meet.
+- [ ] **Speed.** On the 2016 laptop the islands page opens within a second, and F3 stays above 30.

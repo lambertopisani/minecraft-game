@@ -38,7 +38,8 @@ var poses := {}
 var roster := {}
 ## The family's players, shared with every paired PC.
 var profiles: ProfileService
-## True to only compare the lists of players and leave again.
+## True to only compare the lists of players and leave again. With a code, this
+## pairs the two PCs without visiting.
 var list_only := false
 ## Seat number -> name.
 var names := {}
@@ -300,6 +301,9 @@ func _on_list(m: Array) -> void:
 	if not (m[1] is PackedByteArray) or not NetProtocol.same(NetProtocol.hmac(_key, "host", _nonces), m[1]):
 		_finish("not_paired")
 		return
+	if _code != "":  # these two PCs have just met
+		store.remember_island(host_id, NetProtocol.hmac(_key, "token", _nonces), _address, _port)
+		_code = ""
 	_list_open = true
 	_merge_players(m[2])
 	_send(["need", profiles.missing_photos()])

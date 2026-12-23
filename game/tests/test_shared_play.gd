@@ -154,6 +154,17 @@ func test_players_are_shared_between_paired_pcs() -> void:
 	_until(func(): return ended.has("done"), "lists compared")
 	assert_true(_complete(b.profiles, 5) and _complete(host.profiles, 5), "photos copied both ways")
 	assert_eq(host.online_count(), 0, "nobody took a seat")
+	# A new PC can pair with the code the same way, and is paired from then on.
+	var n := _guest("new")
+	n.profiles = ProfileService.new(root + "new")
+	n.list_only = true
+	ended.clear()
+	_join(n, host.open_pairing())
+	_until(func(): return ended.has("done"), "paired without a visit")
+	assert_true(_complete(n.profiles, 5), "it has all players and photos")
+	ended.clear()
+	_join(n)
+	_until(func(): return ended.has("done"), "no code needed the next time")
 	# A PC that is not paired learns nothing.
 	var c := _guest("stranger")
 	c.profiles = ProfileService.new(root + "stranger")
@@ -270,6 +281,44 @@ func test_host_closing_sends_guests_home() -> void:
 	host.stop()
 	_until(func(): return ended.size() == 1, "told")
 	assert_eq(ended[0], "closed")
+	_finish()
+
+
+## Weak Wi-Fi may swallow a whole packet, so the goodbye must not be in just one.
+func test_goodbye_survives_a_lost_packet() -> void:
+	var front := PacketPeerUDP.new()  # stands between the guest and the host
+	assert_eq(front.bind(PORT + 5, "127.0.0.1"), OK)
+	var back := PacketPeerUDP.new()
+	back.bind(0, "127.0.0.1")
+	back.set_dest_address("127.0.0.1", PORT)
+	var pass_on := func(lose: int):
+		while front.get_available_packet_count() > 0:
+			var bytes := front.get_packet()
+			front.set_dest_address("127.0.0.1", front.get_packet_port())
+			back.put_packet(bytes)
+		while back.get_available_packet_count() > 0:
+			var bytes := back.get_packet()
+			if lose > 0:
+				lose -= 1
+			else:
+				front.put_packet(bytes)
+	var g := _guest("a")
+	g.join(g.store, store.device_id, "127.0.0.1", PORT + 5, host.open_pairing())
+	_until(func():
+		pass_on.call(0)
+		return g.state == NetGuest.PLAYING, "joins")
+	for i in 40:  # until everything else has been delivered
+		host.poll(0.0)
+		g.poll(0.0)
+		pass_on.call(0)
+		OS.delay_msec(5)
+	host.stop()
+	OS.delay_msec(30)
+	pass_on.call(1)
+	_until(func(): return ended.size() == 1, "told")
+	assert_eq(ended, ["closed"] as Array[String])
+	front.close()
+	back.close()
 	_finish()
 
 

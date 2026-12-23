@@ -75,3 +75,39 @@ func test_backup_restore_and_pruning() -> void:
 
 func test_missing_world_loads_as_empty() -> void:
 	assert_true(saves.load_world("does not exist").is_empty())
+
+
+func test_islands_are_listed_oldest_first() -> void:
+	var w := _sample_world()
+	saves.save_world(w, "island_b", {"created": "2026-12-23T10:00:00", "made_by": "abc"}, true)
+	saves.save_world(w, "My Island", {"created": "2026-12-16T10:00:00"}, true)  # from before Milestone 3
+	DirAccess.make_dir_recursive_absolute(saves.worlds_dir() + "empty")
+	var list := saves.list_islands()
+	assert_eq(list.map(func(i): return i["name"]), ["My_Island", "island_b"])
+	assert_eq(list[1]["made_by"], "abc")
+	assert_true(saves.world_exists("My_Island"), "the listed name opens it")
+	assert_ne(SaveService.new_name(), SaveService.new_name())
+
+
+func test_island_picture() -> void:
+	saves.save_world(_sample_world(), "W", {}, true)
+	assert_true(saves.picture("W") == null)
+	saves.save_picture("W", Image.create_empty(64, 36, false, Image.FORMAT_RGB8))
+	assert_eq(saves.picture("W").get_size(), Vector2(64, 36))
+
+
+func test_recycle_bin_keeps_islands_for_30_days() -> void:
+	var w := _sample_world()
+	saves.save_world(w, "W", {}, true)
+	saves.backup_world("W")
+	var day := 86400.0
+	assert_eq(saves.recycle("W", 1000 * day), OK)
+	assert_false(saves.world_exists("W"))
+	saves.empty_old_recycled(1029 * day)
+	assert_eq(saves.list_recycled().size(), 1, "still there after 29 days")
+	assert_eq(saves.restore_recycled(saves.list_recycled()[0]["folder"]), OK)
+	assert_eq(saves.load_world("W")["world"].checksum(), w.checksum())
+	saves.recycle("W", 1000 * day)
+	saves.empty_old_recycled(1031 * day)
+	assert_eq(saves.list_recycled().size(), 0, "gone after 31 days")
+	assert_eq(saves.list_backups("W").size(), 0, "and its backups")

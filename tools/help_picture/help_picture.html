@@ -27,6 +27,7 @@ const cap=(cx,cy,l,w=52,h=52,z=28,f='#fff',tc=N)=>R(cx-w/2,cy-h/2,w,h+6,12,dark[
 const mouse=(L='#fff',Rr='#fff',W='#cdd5de',b='#fff')=>`<g stroke="${N}" stroke-width="3"><path d="M-46-10V-28A46 46 0 0 1 0-74V-10Z" fill="${L}"/><path d="M46-10V-28A46 46 0 0 0 0-74V-10Z" fill="${Rr}"/><path d="M-46-10H46V28A46 46 0 0 1-46 28Z" fill="${b}"/>${R(-8,-54,16,30,8,W)}</g>`;
 const close=(x,y)=>`<circle cx="${x}" cy="${y}" r="27" fill="#ef4b4b" stroke="#fff" stroke-width="5"/><path d="M${x-9} ${y-9}l18 18m0-18l-18 18" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`+cap(x-62,y,'H',46,46,26);
 const svg=(w,h,c)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${c}</svg>`;
+const [WHAT,ES]=location.hash.slice(1).split('-');
 const O={
 // Colored keyboard, 1280 x 720
 picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+close(1190,82);
@@ -35,6 +36,7 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  s+=k(0,0,'Esc',C.undo,`<path d="M-10-16L14 4L3 6L9 18L2 21L-4 9L-12 16Z" fill="#fff" stroke="${N}" stroke-width="2"/>`);
  const pal=[cube(),cube('#a06a48','#8b5a3c','#70452c'),cube('#b9b9c4','#9a9aa6','#7d7d89'),cube('#fbeab8','#f2dc9b','#d3bb75'),cube('#e2b57c','#d09a5b','#ac7a40'),cube('#c9995e','#7a5230','#5e3d22'),cube('#5cba62','#3f9e45','#2d7b33'),cube('#d9705a','#c0503c','#99392a'),cube('#7db8f2','#3f8fe0','#2b6fb5')];
  for(let i=0;i<9;i++)s+=k(i+1,0,''+(i+1),C.pick,g(4,0,.85,pal[i]),66,N);
+ s+=k(10,0,'0',C.pick,g(4,0,.85,['#ef4b4b','#ffd93d','#4cd08a','#4c8dff'].map((f,i)=>R(i%2?1:-19,i>1?1:-19,18,18,4,f,`stroke="${N}" stroke-width="2"`)).join('')),66,N);
  s+=e(0,1,103);const o=.5;
  s+=k(1+o,1,'Q',C.rem,remI)+k(2+o,1,'W',C.move,arrow(0))+k(3+o,1,'E',C.add,addI);for(let i=4;i<9;i++)s+=e(i+o,1);
  s+=e(0,2,122);const a=.75;
@@ -47,10 +49,11 @@ picture(){let s=R(50,42,1180,636,32,'#f7fbff',`stroke="${N}" stroke-width="5"`)+
  s+=g(mx-88,my,1,arrow(-90,C.look))+g(mx+88,my,1,arrow(90,C.look));
  const kx=mx-33,ky=386;s+=K(kx,ky,66,'',C.look,g(-5,-6,1,arrow(0)))+[-90,180,90].map((r,i)=>K(kx+(i-1)*u,ky+u,66,'',C.look,g(-5,-6,1,arrow(r)))).join('');
  // legend
- const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()]],wd=[130,130,124,176,164,190,130];let x=88;
+ const L=[['Walk',C.move,arrow(0)],['Look',C.look,eye()],['Add',C.add,addI],['Take away',C.rem,remI],['Jump, fly',C.jump,wing()],['Pick a block',C.pick,yel()],['Undo',C.undo,undoI()]],wd=ES?[134,124,120,130,186,206,146]:[130,130,124,176,164,190,130];let x=88;
+ if(ES)['Andar','Mirar','Poner','Quitar','Saltar, volar','Elegir bloque','Deshacer'].forEach((t,i)=>L[i][0]=t);
  L.forEach((l,i)=>{s+=`<circle cx="${x+24}" cy="592" r="25" fill="${l[1]}"/>`+g(x+24,592,.72,l[2])+T(x+56,600,l[0],22,N,'start');x+=wd[i]+12});
  return svg(1280,720,s)},
 // On-screen Help button, 164 x 78
-button(){return svg(164,78,g(2,1,1,key(0,0,72,68,'#fff')+T(36,48,'H',40)+R(66,12,92,46,14,C.move)+key(0,0,72,68,'#fff')+T(36,48,'H',40)+T(113,44,'Help',26,'#fff')))}};
-document.body.innerHTML=O[location.hash.slice(1)]();
+button(){return svg(164,78,g(2,1,1,key(0,0,72,68,'#fff')+T(36,48,'H',40)+R(66,12,92,46,14,C.move)+key(0,0,72,68,'#fff')+T(36,48,'H',40)+T(113,44,ES?'Ayuda':'Help',ES?24:26,'#fff')))}};
+document.body.innerHTML=O[WHAT]();
 </script>

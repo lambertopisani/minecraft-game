@@ -4,26 +4,42 @@ extends CanvasLayer
 ## bar of blocks, the aiming dot, the Undo and Help buttons, the help picture and
 ## the "click to play" card.
 ##
-## Built in code so it is easy to read and change. Milestone 3 replaces it with
-## the full child-friendly interface.
+## Built in code so it is easy to read and change. Everything a child clicks is
+## at least 80 pixels big.
 
 signal block_selected(index: int)
 signal undo_pressed
 signal help_pressed
 signal together_pressed
+signal islands_pressed
 
-const SLOT := 64
-const HELP_PICTURE := preload("res://ui/help/help_picture.png")
-const HELP_BUTTON := preload("res://ui/help/help_button.png")
+const SLOT := 80
+const HELP_PICTURES := {
+	"en": preload("res://ui/help/help_picture.png"), "es": preload("res://ui/help/help_picture_es.png"),
+}
+const HELP_BUTTONS := {
+	"en": preload("res://ui/help/help_button.png"), "es": preload("res://ui/help/help_button_es.png"),
+}
 const FRIENDS := preload("res://ui/together/friends.svg")
+const ISLAND := preload("res://ui/together/island.svg")
+const MOUSE := preload("res://ui/together/mouse.svg")
+const GROUP_ICONS: Array[Texture2D] = [
+	preload("res://ui/together/nature.svg"), preload("res://ui/together/colours.svg"),
+]
 
 var _loading: Control
 var _loading_bar: ProgressBar
 var _loading_label: Label
 var _bar: HBoxContainer
 var _slots: Array[Panel] = []
+var _group_tabs: Array[Panel] = []
 var _click_card: Control
 var _help: Control
+var _help_picture: TextureRect
+var _help_button: TextureButton
+var _undo_button: Button
+var _islands_button: TextureButton
+var _friends_button: TextureButton
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
@@ -39,32 +55,40 @@ func _ready() -> void:
 	_build_crosshair()
 	_build_undo()
 	_build_click_card()
+	_build_islands_button()
 	_build_help_button()
 	_build_friends_button()
 	_build_help()
 	_fps = Label.new()
-	_fps.position = Vector2(12, 96)
+	_fps.position = Vector2(12, 108)
 	_fps.visible = false
 	_fps.add_theme_font_size_override("font_size", 20)
 	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
 	_fps.add_theme_constant_override("outline_size", 6)
 	add_child(_fps)
 	_fly = Label.new()
-	_fly.text = "~ flying ~"
 	_fly.visible = false
-	_fly.anchor_left = 1.0
-	_fly.anchor_right = 1.0
-	_fly.offset_left = -170
-	_fly.offset_top = 16
+	_fly.position = Vector2(516, 34)
 	_fly.add_theme_font_size_override("font_size", 26)
 	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
 	_fly.add_theme_constant_override("outline_size", 8)
 	add_child(_fly)
+	show_language()
 
 
 func _process(_delta: float) -> void:
 	if _fps.visible:
 		_fps.text = "%d fps\n%s\n%s" % [Engine.get_frames_per_second(), stats_text, net_text]
+
+
+## Puts everything that stays on the screen in the language of the game.
+func show_language() -> void:
+	_fly.text = Words.t("~ flying ~")
+	_undo_button.tooltip_text = Words.t("Undo (Ctrl+Z)")
+	_islands_button.tooltip_text = Words.t("Islands")
+	_friends_button.tooltip_text = Words.t("Play together (P)")
+	_help_button.texture_normal = HELP_BUTTONS[Words.language]
+	_help_picture.texture = HELP_PICTURES[Words.language]
 
 
 # ---------- loading screen ----------
@@ -79,7 +103,6 @@ func _build_loading() -> void:
 	box.position = Vector2(-260, -70)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_loading_label = Label.new()
-	_loading_label.text = "Building your island..."
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_label.add_theme_font_size_override("font_size", 40)
 	_loading_label.add_theme_color_override("font_color", Color("1d3557"))
@@ -95,12 +118,19 @@ func _build_loading() -> void:
 func set_loading(text: String, fraction: float) -> void:
 	_loading.visible = true
 	move_child(_loading, get_child_count() - 1)  # always on top
+	_loading.get_child(0).visible = true
 	_loading_label.text = text
 	_loading_bar.value = fraction * 100.0
 
 
 func hide_loading() -> void:
 	_loading.visible = false
+
+
+## Plain sky behind the menu while no island is open.
+func show_sky() -> void:
+	set_loading("", 0.0)
+	_loading.get_child(0).visible = false
 
 
 # ---------- aiming dot ----------
@@ -137,29 +167,46 @@ func build_bar(icons: Array[Texture2D]) -> void:
 	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_bar.offset_top = -SLOT - 18
 	_bar.offset_bottom = -18
+	for g in GROUP_ICONS.size():
+		_group_tabs.append(_bar_slot(GROUP_ICONS[g], CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, Blocks.GROUPS[g]))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(18, 0)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(gap)
 	for i in icons.size():
-		var slot := Panel.new()
-		slot.custom_minimum_size = Vector2(SLOT, SLOT)
-		slot.add_theme_stylebox_override("panel", _normal_style)
-		var pic := TextureRect.new()
-		pic.texture = icons[i]
-		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pic.offset_left = 9
-		pic.offset_top = 9
-		pic.offset_right = -9
-		pic.offset_bottom = -9
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.add_child(pic)
-		slot.gui_input.connect(_on_slot_input.bind(i))
-		_bar.add_child(slot)
-		_slots.append(slot)
+		_slots.append(_bar_slot(icons[i], CanvasItem.TEXTURE_FILTER_NEAREST, i))
 	add_child(_bar)
 
 
+## One square of the bar. Clicking it chooses the block at `index`; the tab of
+## a group chooses the group's first block.
+func _bar_slot(icon: Texture2D, filter: CanvasItem.TextureFilter, index: int) -> Panel:
+	var slot := Panel.new()
+	slot.custom_minimum_size = Vector2(SLOT, SLOT)
+	slot.add_theme_stylebox_override("panel", _normal_style)
+	var pic := TextureRect.new()
+	pic.texture = icon
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.offset_left = 10
+	pic.offset_top = 10
+	pic.offset_right = -10
+	pic.offset_bottom = -10
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.texture_filter = filter
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(pic)
+	slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	slot.gui_input.connect(_on_slot_input.bind(index))
+	_bar.add_child(slot)
+	return slot
+
+
 func select(index: int) -> void:
+	var group := Blocks.group_of(index)
+	for g in _group_tabs.size():
+		_group_tabs[g].add_theme_stylebox_override("panel", _selected_style if g == group else _normal_style)
 	for i in _slots.size():
+		_slots[i].visible = Blocks.group_of(i) == group
 		_slots[i].add_theme_stylebox_override("panel", _selected_style if i == index else _normal_style)
 
 
@@ -172,9 +219,9 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 
 func _build_undo() -> void:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(84, 72)
-	b.position = Vector2(16, 16)
-	b.tooltip_text = "Undo (Ctrl+Z)"
+	b.custom_minimum_size = Vector2(84, 80)
+	b.position = Vector2(120, 12)
+	_undo_button = b
 	b.focus_mode = Control.FOCUS_NONE
 	var icon := _UndoIcon.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -202,15 +249,17 @@ func _build_click_card() -> void:
 	(_click_card as ColorRect).color = Color(0, 0, 0, 0.35)
 	_click_card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_click_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := Label.new()
-	label.text = "Click to play"
-	label.set_anchors_preset(Control.PRESET_CENTER)
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.grow_vertical = Control.GROW_DIRECTION_BOTH
-	label.add_theme_font_size_override("font_size", 56)
-	label.add_theme_color_override("font_outline_color", Color("1d3557"))
-	label.add_theme_constant_override("outline_size", 12)
-	_click_card.add_child(label)
+	var pic := TextureRect.new()  # a mouse with its left button lit up
+	pic.texture = MOUSE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_preset(Control.PRESET_CENTER)
+	pic.offset_left = -90
+	pic.offset_top = -90
+	pic.offset_right = 90
+	pic.offset_bottom = 90
+	_click_card.add_child(pic)
 	add_child(_click_card)
 
 
@@ -223,15 +272,31 @@ func show_click_card(show_it: bool) -> void:
 ## Added after the "click to play" card, so the button stays bright on top of it.
 func _build_help_button() -> void:
 	var b := TextureButton.new()
-	b.texture_normal = HELP_BUTTON
+	_help_button = b
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	b.position = Vector2(112, 13)
-	b.size = Vector2(164, 78)
+	b.position = Vector2(216, 12)
+	b.size = Vector2(170, 82)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): help_pressed.emit())
+	add_child(b)
+
+
+## Opens the page with all the islands.
+func _build_islands_button() -> void:
+	var b := TextureButton.new()
+	b.texture_normal = ISLAND
+	b.ignore_texture_size = true
+	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.position = Vector2(14, 6)
+	b.size = Vector2(92, 92)
+	_islands_button = b
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func(): islands_pressed.emit())
 	add_child(b)
 
 
@@ -242,9 +307,9 @@ func _build_friends_button() -> void:
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	b.position = Vector2(288, 4)
+	b.position = Vector2(400, 6)
 	b.size = Vector2(92, 92)
-	b.tooltip_text = "Play together (P)"
+	_friends_button = b
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func(): together_pressed.emit())
@@ -259,7 +324,7 @@ func _build_help() -> void:
 	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_help.visible = false
 	var pic := TextureRect.new()
-	pic.texture = HELP_PICTURE
+	_help_picture = pic
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -5,13 +5,20 @@ extends RefCounted
 ## On Windows, user:// is %APPDATA%\KidsBlocks, so a world lives in
 ##   %APPDATA%\KidsBlocks\worlds\<world>\world.json      (seed, player, times)
 ##   %APPDATA%\KidsBlocks\worlds\<world>\chunks\c_X_Z.bin (compressed blocks)
+##   %APPDATA%\KidsBlocks\worlds\<world>\picture.png      (shown in the menu)
 ## and backups in %APPDATA%\KidsBlocks\backups\<world>_<date-time>.zip
+##
+## A deleted island moves to %APPDATA%\KidsBlocks\recycle_bin\<world>~<seconds>
+## and is only erased after 30 days.
 ##
 ## Every file is written to a temporary name first and then renamed, so a power
 ## cut in the middle of a save cannot leave a half-written file behind.
 
 const FORMAT_VERSION := 1
 const BACKUPS_TO_KEEP := 10
+const MAX_ISLANDS := 6  # per PC, so the menu fits on one screen
+const PICTURE_FILE := "picture.png"
+const RECYCLE_DAYS := 30
 
 var root: String
 
@@ -26,6 +33,10 @@ func worlds_dir() -> String:
 
 func backups_dir() -> String:
 	return root + "backups/"
+
+
+func recycle_dir() -> String:
+	return root + "recycle_bin/"
 
 
 static func slug(world_name: String) -> String:
@@ -51,6 +62,92 @@ func list_worlds() -> PackedStringArray:
 		for sub in d.get_directories():
 			names.append(sub)
 	return names
+
+
+## A name for a new island. Children never see it: they know their islands by
+## picture. All names have the same length, so none is the start of another.
+static func new_name() -> String:
+	return "island_" + Crypto.new().generate_random_bytes(6).hex_encode()
+
+
+## Every island on this PC, oldest first, so each keeps its place in the menu:
+## [{"name", "created", "made_by": a player's id or ""}].
+func list_islands() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for folder in list_worlds():
+		if not world_exists(folder):
+			continue
+		var info = JSON.parse_string(_read(world_dir(folder) + "world.json", false).get_string_from_utf8())
+		if not (info is Dictionary):
+			info = {}  # damaged: still listed, because opening it restores a backup
+		out.append({"name": folder, "created": str(info.get("created", "")), "made_by": str(info.get("made_by", ""))})
+	out.sort_custom(func(a, b): return [a["created"], a["name"]] < [b["created"], b["name"]])
+	return out
+
+
+func save_picture(world_name: String, image: Image) -> void:
+	var png := image.save_png_to_buffer()
+	if not png.is_empty():
+		_write_atomic(world_dir(world_name) + PICTURE_FILE, png, false)
+
+
+## The island's picture for the menu, or null if it has none yet.
+func picture(world_name: String) -> Texture2D:
+	var bytes := _read(world_dir(world_name) + PICTURE_FILE, false)
+	var image := Image.new()
+	if bytes.is_empty() or image.load_png_from_buffer(bytes) != OK:
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+# ---------- recycle bin ----------
+
+## Moves an island to the recycle bin. The folder is moved as a whole, so it is
+## always complete in one place or the other.
+func recycle(world_name: String, now := Time.get_unix_time_from_system()) -> Error:
+	var err := DirAccess.make_dir_recursive_absolute(recycle_dir())
+	if err != OK:
+		return err
+	return DirAccess.rename_absolute(world_dir(world_name).trim_suffix("/"),
+		recycle_dir() + "%s~%d" % [slug(world_name), int(now)])
+
+
+## Deleted islands: [{"name", "folder", "deleted": seconds}]. For the grown-ups'
+## page of Milestone 5.
+func list_recycled() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if DirAccess.dir_exists_absolute(recycle_dir()):
+		for folder in DirAccess.get_directories_at(recycle_dir()):
+			var parts := folder.split("~")
+			if parts.size() == 2 and parts[1].is_valid_int():
+				out.append({"name": parts[0], "folder": folder, "deleted": int(parts[1])})
+	return out
+
+
+## Puts a deleted island back.
+func restore_recycled(folder: String) -> Error:
+	var world_name := folder.get_slice("~", 0)
+	if world_exists(world_name):
+		return ERR_ALREADY_EXISTS
+	return DirAccess.rename_absolute(recycle_dir() + folder, world_dir(world_name).trim_suffix("/"))
+
+
+## Erases islands that were deleted more than 30 days ago, with their backups.
+func empty_old_recycled(now := Time.get_unix_time_from_system()) -> void:
+	for one in list_recycled():
+		if now - one["deleted"] > RECYCLE_DAYS * 86400:
+			_erase_folder(recycle_dir() + one["folder"] + "/")
+			if not world_exists(one["name"]):
+				_prune_backups(one["name"], 0)
+
+
+func _erase_folder(path: String) -> void:
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path + f)
+	for sub in DirAccess.get_directories_at(path):
+		_erase_folder(path + sub + "/")
+	DirAccess.remove_absolute(path.trim_suffix("/"))
 
 
 ## Writes changed chunks (or all of them) and the world's settings.
