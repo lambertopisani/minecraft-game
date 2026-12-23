@@ -142,7 +142,9 @@ func _obey(o: Dictionary) -> void:
 				main._close_robot()
 		"collect":  # takes a block away, builds with it, and tries once more
 			var c: Collecting = main.collecting
-			main.player.position.x += 4.0 * (main.guest.my_slot if main.visiting else 0)  # each at their own spot
+			# Each at their own spot in the middle of the track. Where they got out of their cars, two may
+			# stand on the same block, and only one can have it.
+			main.player.position = Vector3(108.5 + 8.0 * (main.guest.my_slot if main.visiting else 0), 40, 128.5)
 			if not c.on:
 				c.toggle()
 			main.player.flying = true
@@ -165,7 +167,7 @@ func _obey(o: Dictionary) -> void:
 			await create_timer(0.5).timeout
 			counts.append(c.basket.count(got))
 			c.toggle()
-			_say("collect", {"counts": counts, "spots": hash(c.field._spots)})
+			_say("collect", {"counts": counts, "spots": hash(c.field._spots), "took": "%s at %s" % [Blocks.display_name(got), ground]})
 		"race":  # the host opens an island with a race track
 			await main._open_island("race", Landscapes.RACE_TRACK)
 			_say("race")
