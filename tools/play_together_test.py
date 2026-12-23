@@ -23,7 +23,7 @@ import threading
 import time
 
 GAME = pathlib.Path(__file__).resolve().parent.parent / "game"
-PORT, FIND_PORT, BAD_WIFI_PORT = 24780, 24781, 24782
+PORT, FIND_PORT, BAD_WIFI_PORT = 24780, 24781, 24790
 BLACKOUT_SECONDS = 20
 
 
@@ -65,12 +65,12 @@ class BadWifi(threading.Thread):
 class Copy:
     """One running copy of the game."""
 
-    def __init__(self, godot, folder, name, new=False):
+    def __init__(self, godot, folder, name, new=False, bot="play_together_bot"):
         self.name, self.folder, self.heard = name, folder / name, []
-        self.folder.mkdir()
-        self.log = open(folder / f"{name}.log", "w")
+        self.folder.mkdir(exist_ok=True)
+        self.log = open(folder / f"{name}.log", "a")
         self.process = subprocess.Popen(
-            [godot, "--headless", "--path", str(GAME), "-s", "res://tests/play_together_bot.gd", "--",
+            [godot, "--headless", "--path", str(GAME), "-s", f"res://tests/{bot}.gd", "--",
              *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=self._listen, daemon=True).start()
@@ -105,7 +105,8 @@ class Copy:
     def errors(self):
         self.log.flush()
         text = pathlib.Path(self.log.name).read_text()
-        return [l for l in text.splitlines() if "ERROR" in l]
+        # A late packet of a connection that has ended looks like a bad greeting (-0x7700).
+        return [l for l in text.splitlines() if "ERROR" in l and "TLS handshake error: -30464" not in l]
 
 
 def check(ok, what):

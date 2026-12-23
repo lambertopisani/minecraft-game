@@ -29,7 +29,8 @@ SPEED = 0.9
 def spoken():
     """The sentences given to _ask(), voice.say() and prompt.emit(), the names of the blocks and animals, and the landscapes."""
     out = []
-    for path in ["main.gd", "ui/together_panel.gd", "ui/island_pages.gd", "ui/challenge_pages.gd", "ui/robot_panel.gd", "player/collecting.gd"]:
+    for path in ["main.gd", "ui/together_panel.gd", "ui/island_pages.gd", "ui/challenge_pages.gd", "ui/robot_panel.gd",
+                 "services/parent_desk.gd", "player/collecting.gd"]:
         out += re.findall(r'(?:_ask|voice\.say|prompt\.emit)\("([^"]+)"\)', (GAME / path).read_text(encoding="utf8"))
     for path in ["core/blocks.gd", "core/animals.gd"]:
         out += re.findall(r'\{"name": "([^"]+)"', (GAME / path).read_text(encoding="utf8"))

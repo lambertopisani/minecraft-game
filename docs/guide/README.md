@@ -50,6 +50,10 @@
 
 ![Play together (P key)](friends-en.png)
 
+## Grown-ups
+
+![Grown-ups](adults-en.png)
+
 ## Grown-ups: link a new PC
 
 ![Grown-ups: link a new PC](link-en.png)
@@ -57,6 +61,38 @@
 ## Grown-ups: the code for another PC
 
 ![Grown-ups: the code for another PC](code-en.png)
+
+## On the child's PC: the code for a parent's PC
+
+![On the child's PC: the code for a parent's PC](parent-code-en.png)
+
+## On the parent's PC: which PC do you want to manage?
+
+![On the parent's PC: which PC do you want to manage?](choose-pc-en.png)
+
+## Manage a PC: linked PCs
+
+![Manage a PC: linked PCs](manage-pcs-en.png)
+
+## Manage a PC: bring back a deleted island
+
+![Manage a PC: bring back a deleted island](manage-bin-en.png)
+
+## Manage a PC: copy an island
+
+![Manage a PC: copy an island](manage-copy-en.png)
+
+## Manage a PC: pause or end play
+
+![Manage a PC: pause or end play](manage-stop-en.png)
+
+## What children see: the clock
+
+![What children see: the clock](clock-en.png)
+
+## What children see: the island sleeps
+
+![What children see: the island sleeps](paused-en.png)
 
 ## Grown-ups: settings of a player
 

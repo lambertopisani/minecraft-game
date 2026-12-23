@@ -40,3 +40,6 @@ jobs:
 
       - name: Play together (seven copies of the game)
         run: python3 tools/play_together_test.py ./godot
+
+      - name: Parent controls (three copies of the game)
+        run: python3 tools/parent_test.py ./godot

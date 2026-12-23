@@ -69,6 +69,8 @@ var profiles: ProfileService  # who plays on this PC
 var finder: IslandFinder
 var panel: TogetherPanel
 var host: NetHost  # set while this island is open to visitors
+var desk: ParentDesk  # what a parent can do to this PC
+var parent_host: ParentHost  # lets a parent's PC do so
 var guest: NetGuest  # set while joining or visiting another island
 var visiting := false
 var _linking := false  # a grown-up is linking this PC with another one
@@ -86,6 +88,8 @@ var _after_leaving := Callable()  # what to do once friends may be sent home
 var _quitting := false
 var _game_port := NetProtocol.GAME_PORT
 var _find_port := NetProtocol.FIND_PORT
+var _parent_port := NetProtocol.PARENT_PORT
+var _parent_find_port := NetProtocol.PARENT_FIND_PORT
 
 
 func _ready() -> void:
@@ -123,13 +127,16 @@ func _ready() -> void:
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
 	if _arg_value("--port=") != "":
 		_game_port = int(_arg_value("--port="))
+		_parent_port = _game_port + 2
 	if _arg_value("--find-port=") != "":
 		_find_port = int(_arg_value("--find-port="))
+		_parent_find_port = _find_port + 2
 	_make_together()
 	await _start()
 
 
 func _start() -> void:
+	store.identity()  # made the first time, which takes a moment
 	atlas = TextureAtlas.build()
 	_make_markers()
 	var icons: Array[Texture2D] = []
@@ -391,6 +398,8 @@ func _set_playing(on: bool) -> void:
 
 ## The child just clicked to get here, so the next click can already build.
 func _grab_mouse() -> void:
+	if desk.is_frozen():
+		return
 	var focused := get_window().has_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if focused else Input.MOUSE_MODE_VISIBLE
 	player.wait_for_release = true
@@ -569,7 +578,7 @@ func _marker(size: float, color: Color) -> MeshInstance3D:
 
 
 func _process(delta: float) -> void:
-	if not _ready_to_play:
+	if not _ready_to_play or desk.is_frozen():
 		return
 	_live(delta)
 	collecting.tick(delta, profiles.current_id, run != null or shared != null, selected, player.position)
@@ -667,7 +676,7 @@ func _update_markers() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _menu_ready or panel.waiting():
+	if not _menu_ready or panel.waiting() or desk.page.covers():
 		return
 	if panel.is_open():
 		if panel.mode() == "islands" and not _ready_to_play:
@@ -773,7 +782,7 @@ func _toggle_help() -> void:
 ## The player stands still while a picture or window covers the game, and
 ## afterwards the mouse goes back to what it was doing before.
 func _update_pause() -> void:
-	var pause := hud.help_open() or panel.is_open() or panel.waiting() or robots.is_open() or _overview != null
+	var pause := hud.help_open() or panel.is_open() or panel.waiting() or robots.is_open() or _overview != null or desk.is_frozen()
 	if pause == _paused:
 		return
 	_paused = pause
@@ -786,6 +795,20 @@ func _update_pause() -> void:
 		Input.mouse_mode = _mouse_before
 		if player:
 			player.wait_for_release = true
+
+
+## A grown-up paused play: everything is saved and stands still.
+func freeze() -> void:
+	if home_open and _ready_to_play:
+		_take_picture()
+		save_now()
+	if _ready_to_play:
+		_close_robot()
+		_end_overview()
+		hud.show_help(false)
+		_hide_panel()
+		panel.show_play_buttons(true)
+	_update_pause()
 
 
 ## step: which way to go on when a block is never in a basket (0 = do not choose it).
@@ -931,7 +954,7 @@ func _make_together() -> void:
 		_go_home())
 	panel.stop_waiting_pressed.connect(_on_stop_waiting)
 	panel.emote_pressed.connect(_emote)
-	panel.grown_ups_pressed.connect(_ask_pin.bind("grown_ups"))
+	panel.grown_ups_pressed.connect(panel.parents.show_menu)
 	panel.pin_entered.connect(_on_pin)
 	panel.code_entered.connect(_on_code)
 	panel.new_code_pressed.connect(func(): if host: host.open_pairing())
@@ -946,6 +969,14 @@ func _make_together() -> void:
 	robots.closed.connect(_close_robot)
 	robots.solved.connect(_on_robot_solved)
 	robots.moved.connect(_on_robot_moved)
+	desk = ParentDesk.new(self)
+	add_child(desk)
+	parent_host = ParentHost.new()
+	parent_host.setup(store, desk, _parent_port, _parent_find_port)
+	add_child(parent_host)
+	panel.parents.setup(self, _parent_find_port)
+	add_child(panel.parents)
+	parent_host.parent_linked.connect(panel.parents.on_parent_linked)
 
 
 # --- who is playing ---
@@ -1122,9 +1153,8 @@ func _toggle_together() -> void:
 
 
 func _show_together() -> void:
+	_end_code()
 	panel.show_main(store.device_id, host != null, guest.host_id if visiting else "")
-	if host:
-		host.close_pairing()
 	if not visiting:
 		finder.start()
 		_show_found_islands()
@@ -1133,7 +1163,7 @@ func _show_together() -> void:
 
 ## Back to the game, or to the islands if none is open yet.
 func _close_panel() -> void:
-	if _linking:
+	if _linking or (panel.parents.is_open() and not _ready_to_play):
 		_linking = false
 		_ask_who_plays()
 		return
@@ -1144,11 +1174,16 @@ func _close_panel() -> void:
 
 func _hide_panel() -> void:
 	_linking = false
+	_end_code()
 	panel.close()
 	finder.stop()
-	if host:
-		host.close_pairing()
 	_update_pause()
+
+
+## A code on the screen ends with its page. One that a parent's PC asked for goes on.
+func _end_code() -> void:
+	if host and panel.mode() == "grown_ups":
+		host.close_pairing()
 
 
 func _show_found_islands() -> void:
@@ -1200,6 +1235,7 @@ func _open_door() -> bool:
 	h.device_paired.connect(_on_paired)
 	add_child(h)
 	host = h
+	desk.tell(host)
 	if not store.hosting:
 		store.hosting = true
 		store.save()
@@ -1243,6 +1279,11 @@ func _on_pin(pin: String) -> void:
 	if _after_pin == "settings":
 		panel.show_settings(_settings_for, voice.on)
 		return
+	if _after_pin == "resume":
+		desk.resume()
+		return
+	if panel.parents.on_pin(_after_pin, pin):
+		return
 	if _after_pin == "door":
 		_on_door()
 		return
@@ -1268,6 +1309,8 @@ func _on_address(address: String) -> void:
 		store.save()
 	if _linking:
 		_show_link()
+	elif panel.mode() == "choose_pc":
+		panel.parents.show_choose()
 	else:
 		_show_together()
 
@@ -1360,6 +1403,7 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	guest.robots_received.connect(_show_robots)
 	guest.challenge_received.connect(_on_shared_challenge)
 	guest.challenge_done.connect(func(id): if shared and shared.challenge["id"] == id: _shared_done())
+	guest.stop_received.connect(desk.on_host_stop)
 	guest.petted.connect(func(animal): animals.show_heart(animal))
 	add_child(guest)
 	panel.show_waiting(true)

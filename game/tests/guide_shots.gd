@@ -117,8 +117,51 @@ func _pages() -> void:
 	await _shoot("code")
 	panel.show_settings(main.profiles.players[1]["id"], true)
 	await _shoot("settings")
+	await _parents()
 	panel.close()
 	await _challenges()
+
+
+## The pages for managing PCs, with a made-up PC of a child.
+func _parents() -> void:
+	var pages: ParentPages = main.panel.parents
+	pages.show_menu()
+	await _shoot("adults")
+	pages._open_code()
+	main.parent_host.code = "123456"
+	await _shoot("parent-code")
+	main.panel.close()
+	main.store.managed = {FRIEND: {"address": "192.168.1.20", "port": 1}}
+	pages.finder.found = {FRIEND: {"version": NetProtocol.VERSION}, "cd" + FRIEND.substr(2): {"version": NetProtocol.VERSION}}
+	pages.show_choose()
+	pages.finder.stop()
+	await _shoot("choose-pc")
+	main.store.managed = {}
+	pages._id = FRIEND
+	pages._state = {"open": true, "code": "", "code_left": 0, "stopping": "", "left": 0, "frozen": false, "pcs": [
+		{"id": "cd" + FRIEND.substr(2), "name": "Leo", "parent": false}, {"id": main.store.device_id, "name": "", "parent": true}]}
+	var cards := []
+	for i in 6:
+		var one: String = main.saves.list_islands()[0]["name"]
+		cards.append({"name": str(i), "folder": str(i), "maker": "Leo" if i % 2 else "Anna", "open": i == 0, "days": 29 - i,
+			"picture": main.saves.small_picture(main.saves.world_dir(one))})
+	pages._islands = {"here": cards, "bin": cards.slice(1, 3)}
+	for t in ParentPages.TABS:
+		pages.tab = t
+		pages._state["code"] = "123456" if t == "pcs" else ""
+		pages._state["code_left"] = 90
+		pages._show_manage()
+		await _shoot("manage-" + t)
+	pages._id = ""
+	main.panel.close()
+	main.desk.stop_seconds = 120.0
+	main.desk.stopping = "pause"
+	main.desk._left = 83.0
+	await _shoot("clock")
+	main.desk.frozen = true
+	await _shoot("paused")
+	main.desk.frozen = false
+	main.desk.stopping = ""
 
 
 ## The page with the challenges, a painting, a model and a robot puzzle. Clears

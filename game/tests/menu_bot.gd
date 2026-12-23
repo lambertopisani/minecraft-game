@@ -209,6 +209,68 @@ func _play_challenges() -> void:
 	_check(not main.robots.is_open() and _playing(), "back to the game after the robot")
 
 
+func _pin() -> void:
+	for d in "1234":
+		await _press_key(OS.find_keycode_from_string(d))
+
+
+## The pages for grown-ups about this PC and others, up to a pause.
+func _play_parents() -> void:
+	main.store.allow("ab12cd34".repeat(4), PackedByteArray([1]))
+	main.store.saw("ab12cd34".repeat(4), "Leo")
+	main._show_players()
+	await _click(_button_named(Words.t("Grown-ups")))
+	_check(main.panel.mode() == "adults", "the first page leads to the pages for grown-ups")
+	await _shoot("adults")
+	await _click(_named("Here"))
+	await _shoot("this-pc")
+	await _click(_named("Remove_" + "ab12cd34".repeat(4)))
+	_check(main.panel.mode() == "sure", "removing a PC asks first")
+	await _shoot("remove-pc")
+	await _click(_named("Yes"))
+	await _pin()
+	_check(main.store.allowed.is_empty() and main.panel.mode() == "manage", "and then for the PIN")
+	await _click(_named("Tab_bin"))
+	await _shoot("deleted-islands")
+	var bin: Array = main.saves.list_recycled()
+	await _click(_cards()[0])
+	_check(main.panel.mode() == "swap", "with six islands, one has to go for one that comes back")
+	await _shoot("swap")
+	await _click(_cards()[-1] if not _cards()[-1].disabled else _cards()[0])
+	await _pin()
+	_check(main.saves.list_islands().size() == 6 and main.saves.list_recycled().size() == bin.size() \
+		and main.saves.list_recycled() != bin, "the deleted island is back")
+	await _click(_named("Back"))
+	await _click(_named("Manage"))
+	_check(main.panel.mode() == "choose_pc", "another PC can be chosen")
+	await _shoot("choose-pc")
+	await _click(_named("Back"))
+	await _click(_named("Allow"))
+	await _pin()
+	_check(main.panel.mode() == "show_code" and main.parent_host.code != "", "this PC shows a code for a parent's PC")
+	await _shoot("parent-code")
+	await _click(_icon("close"))
+	await _frames(3)
+	_check(main.parent_host.code == "" and not main.parent_host.is_listening(), "which ends with the page")
+	_check(_playing(), "back to the game")
+	main.desk.stop_seconds = 1.0
+	main.desk._begin_stop("pause")
+	await _shoot("clock")
+	await _until(func(): return main.desk.is_frozen(), "the pause")
+	await _shoot("paused")
+	await _press_key(KEY_P)
+	_check(main.desk.page.covers() and not main.panel.is_open(), "keys do nothing during a pause")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(main.desk.page._lock)
+	_check(main.panel.mode() == "pin" and not main.desk.page.covers(), "the lock asks for the PIN")
+	await _click(_icon("close"))
+	await _frames(2)
+	_check(main.desk.page.covers(), "without it, the pause goes on")
+	await _click(main.desk.page._lock)
+	await _pin()
+	_check(_playing() and not main.desk.is_frozen() and not main.store.paused, "with it, the game goes on")
+
+
 ## Turns the player until something is in the middle of the screen.
 func _look_at(at: Vector3) -> void:
 	var way: Vector3 = at - main.player.eye_position()
@@ -266,6 +328,8 @@ func _play_basket() -> void:
 	_check(c.basket.count(block) == 4 and Blocks.PALETTE[main.selected] == block, "a flower gives four blocks of its colour, ready to use")
 	await _shoot("basket-picked")
 	var at := Vector3i(me.position.floor()) + Vector3i(0, 4, 0)
+	while range(6).any(func(i): return range(3).any(func(up): return main.world.get_block(at + Vector3i(i, up, 0)) != Blocks.AIR)):
+		at.y += 1  # above the trees
 	for i in 6:
 		main._on_place(at + Vector3i(i, 0, 0))
 	_check(c.basket.count(block) == 0 and main.world.get_block(at + Vector3i(3, 0, 0)) == block
@@ -505,6 +569,7 @@ func _play() -> void:
 	await _play_basket()
 	main.panel.islands.show_leave([1, 2])
 	await _shoot("leave")
+	await _play_parents()
 	main.panel.show_grown_ups(main.store.device_id, PackedStringArray(["192.168.1.20"]), 2)
 	main.panel.set_code("123456", 90)
 	await _shoot("grown-ups")

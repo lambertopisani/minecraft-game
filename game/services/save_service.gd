@@ -7,6 +7,7 @@ extends RefCounted
 ##   %APPDATA%\KidsBlocks\worlds\<world>\chunks\c_X_Z.bin (compressed blocks)
 ##   %APPDATA%\KidsBlocks\worlds\<world>\picture.png      (shown in the menu)
 ## and backups in %APPDATA%\KidsBlocks\backups\<world>_<date-time>.zip
+## Copies that a parent fetched from other PCs are in ...\KidsBlocks\from_other_pcs
 ##
 ## A deleted island moves to %APPDATA%\KidsBlocks\recycle_bin\<world>~<seconds>
 ## and is only erased after 30 days.
@@ -101,6 +102,16 @@ func picture(world_name: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+## The same as a small JPG to send to a parent's PC, or empty if there is none.
+func small_picture(folder: String) -> PackedByteArray:
+	var bytes := _read(folder + PICTURE_FILE, false)
+	var image := Image.new()
+	if bytes.is_empty() or image.load_png_from_buffer(bytes) != OK:
+		return PackedByteArray()
+	image.resize(320, 180, Image.INTERPOLATE_LANCZOS)
+	return image.save_jpg_to_buffer(0.8)
+
+
 # ---------- recycle bin ----------
 
 ## Moves an island to the recycle bin. The folder is moved as a whole, so it is
@@ -113,8 +124,8 @@ func recycle(world_name: String, now := Time.get_unix_time_from_system()) -> Err
 		recycle_dir() + "%s~%d" % [slug(world_name), int(now)])
 
 
-## Deleted islands: [{"name", "folder", "deleted": seconds}]. For the grown-ups'
-## page of Milestone 5.
+## Deleted islands: [{"name", "folder", "deleted": seconds}]. For the page for
+## grown-ups, see ParentDesk.
 func list_recycled() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if DirAccess.dir_exists_absolute(recycle_dir()):
@@ -123,6 +134,26 @@ func list_recycled() -> Array[Dictionary]:
 			if parts.size() == 2 and parts[1].is_valid_int():
 				out.append({"name": parts[0], "folder": folder, "deleted": int(parts[1])})
 	return out
+
+
+## The id of the player who made a deleted island, or "".
+func recycled_maker(folder: String) -> String:
+	var info = JSON.parse_string(_read(recycle_dir() + folder + "/world.json", false).get_string_from_utf8())
+	return str(info.get("made_by", "")) if info is Dictionary else ""
+
+
+## Puts a deleted island back. If there is no room, `instead` goes to the bin.
+func trade_recycled(folder: String, instead: String) -> Error:
+	if world_exists(folder.get_slice("~", 0)):
+		return ERR_ALREADY_EXISTS
+	var now := Time.get_unix_time_from_system()
+	var err := recycle(instead, now)
+	if err != OK:
+		return err
+	err = restore_recycled(folder)
+	if err != OK:
+		restore_recycled("%s~%d" % [slug(instead), int(now)])
+	return err
 
 
 ## Puts a deleted island back.
@@ -212,16 +243,55 @@ func backup_world(world_name: String, keep := BACKUPS_TO_KEEP) -> String:
 	DirAccess.make_dir_recursive_absolute(backups_dir())
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var path := backups_dir() + "%s_%s_%d.zip" % [slug(world_name), stamp, Time.get_ticks_msec() % 1000]
+	if not _zip_world(dir, path):
+		return ""
+	_prune_backups(world_name, keep)
+	return path
+
+
+## An island as one zip, for a parent's PC. Empty if it failed.
+func pack_world(world_name: String) -> PackedByteArray:
+	var path := root + "for_parent.zip"
+	var bytes := PackedByteArray()
+	if world_exists(world_name) and _zip_world(world_dir(world_name), path):
+		bytes = FileAccess.get_file_as_bytes(path)
+	DirAccess.remove_absolute(path)
+	return bytes
+
+
+func copies_dir() -> String:
+	return root + "from_other_pcs/"
+
+
+## Keeps an island of another PC, after checking that it can be opened. These
+## copies are never erased by the game. Returns the path, or "" if it is damaged.
+func keep_copy(world_name: String, bytes: PackedByteArray) -> String:
+	if DirAccess.make_dir_recursive_absolute(copies_dir()) != OK:
+		return ""
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var path := copies_dir() + "%s_%s.zip" % [slug(world_name), stamp]
+	if _write_atomic(path, bytes, false) != OK:
+		return ""
+	var zip := ZIPReader.new()
+	if zip.open(path) == OK:
+		var info = JSON.parse_string(zip.read_file("world.json").get_string_from_utf8()) if zip.file_exists("world.json") else null
+		var chunks := Array(zip.get_files()).filter(func(f): return f.begins_with("chunks/") and f.ends_with(".bin")).size()
+		zip.close()
+		if info is Dictionary and chunks > 0 and chunks == int(info.get("chunks_x", 0)) * int(info.get("chunks_z", 0)):
+			return path
+	DirAccess.remove_absolute(path)
+	return ""
+
+
+func _zip_world(dir: String, path: String) -> bool:
 	var zip := ZIPPacker.new()
 	if zip.open(path) != OK:
-		return ""
+		return false
 	for rel in _files_under(dir, ""):
 		zip.start_file(rel)
 		zip.write_file(FileAccess.get_file_as_bytes(dir + rel))
 		zip.close_file()
-	zip.close()
-	_prune_backups(world_name, keep)
-	return path
+	return zip.close() == OK
 
 
 func list_backups(world_name: String) -> PackedStringArray:

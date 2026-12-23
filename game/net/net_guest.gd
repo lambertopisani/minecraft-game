@@ -25,6 +25,8 @@ signal robots_received(state: PackedFloat32Array)
 ## Everybody does this challenge now. id "" means it was stopped.
 signal challenge_received(id: String, anchor: Vector3i)
 signal challenge_done(id: String)
+## A grown-up lets play end in this many seconds (-1: no longer), or paused the island.
+signal stop_received(seconds: int, frozen: bool)
 
 enum { IDLE, CONNECTING, PLAYING, WAITING }
 
@@ -65,6 +67,7 @@ var _peer: ENetMultiplayerPeer
 var _address := ""
 var _port := 0
 var _code := ""
+var _certificate := ""  # of the host; "" until we know it
 var _key := PackedByteArray()
 var _nonces := PackedByteArray()
 var _loading := false
@@ -86,6 +89,7 @@ func join(p_store: PairingStore, p_host_id: String, address: String, port: int, 
 	_address = address
 	_port = port
 	_code = code
+	_certificate = store.certificate_of(host_id)
 	_connect()
 
 
@@ -210,7 +214,7 @@ func _connect() -> void:
 	_connected = false
 	_peer = ENetMultiplayerPeer.new()
 	_peer.set_bind_ip("0.0.0.0")
-	if _peer.create_client(_address, _port) != OK:
+	if _peer.create_client(_address, _port) != OK or NetProtocol.encrypt_guest(_peer, _certificate) != OK:
 		_on_trouble()
 
 
@@ -262,7 +266,8 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if state == CONNECTING and m.size() >= 2:
 				_on_hello(m)
 		"refused":
-			_finish(str(m[1]) if m.size() == 2 else "unreachable")
+			if _certificate != "":  # before that, anybody could say so
+				_finish(str(m[1]) if m.size() == 2 else "unreachable")
 		"welcome":
 			if state == CONNECTING and m.size() == 8:
 				_on_welcome(m)
@@ -317,6 +322,9 @@ func _on_packet(bytes: PackedByteArray) -> void:
 					if not roster.has(slot):
 						poses.erase(slot)
 				roster_changed.emit()
+		"stop":
+			if state == PLAYING and m.size() == 3 and m[1] is int and m[2] is bool:
+				stop_received.emit(m[1], m[2])
 		"emote":
 			if m.size() == 3 and m[1] is int and m[2] is int and m[2] >= 0 and m[2] < NetProtocol.EMOTES.size():
 				emote_received.emit(m[1], m[2])
@@ -330,15 +338,25 @@ func _on_hello(m: Array) -> void:
 	if not (m[1] is int) or m[1] != NetProtocol.VERSION:
 		_finish("version")
 		return
-	if m.size() != 4 or not (m[2] is String) or not (m[3] is PackedByteArray):
+	if m.size() != 5 or not (m[2] is String) or not (m[3] is PackedByteArray):
 		_finish("unreachable")
 		return
 	if m[2] != host_id:
 		_finish("not_paired")  # another PC now has this address
 		return
+	if _certificate == "":
+		# The first time with this PC, or the first time since the game encrypts.
+		# Connect again, now only to the owner of this certificate. The login
+		# below then proves that it belongs to the PC we were linked with.
+		if NetProtocol.read_certificate(m[4]) == null:
+			_finish("unreachable")
+			return
+		_certificate = m[4]
+		_connect()
+		return
 	NetProtocol.never_hold_back(_peer.get_peer(1))
 	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
-	_nonces = m[3] + nonce
+	_nonces = m[3] + nonce + NetProtocol.fingerprint(_certificate)
 	_key = NetProtocol.key_from_code(_code, _nonces) if _code != "" else store.island_token(host_id)
 	if _key.is_empty():
 		_finish("not_paired")
@@ -352,7 +370,7 @@ func _on_list(m: Array) -> void:
 		_finish("not_paired")
 		return
 	if _code != "":  # these two PCs have just met
-		store.remember_island(host_id, NetProtocol.hmac(_key, "token", _nonces), _address, _port)
+		store.remember_island(host_id, NetProtocol.hmac(_key, "token", _nonces), _address, _port, _certificate)
 		_code = ""
 	_list_open = true
 	_merge_players(m[2])
@@ -392,7 +410,7 @@ func _on_welcome(m: Array) -> void:
 		_finish("unreachable")
 		return
 	var token := NetProtocol.hmac(_key, "token", _nonces) if _code != "" else _key
-	store.remember_island(host_id, token, _address, _port)
+	store.remember_island(host_id, token, _address, _port, _certificate)
 	_code = ""
 	my_slot = m[2]
 	state = PLAYING

@@ -234,6 +234,106 @@ func test_code_works_once_and_pairing_is_remembered() -> void:
 	_finish()
 
 
+## PCs that were linked before the game encrypted have a token but no certificate.
+func test_pcs_linked_before_encryption_need_no_new_code() -> void:
+	var token := Crypto.new().generate_random_bytes(32)
+	var g := _guest("a")
+	store.allow(g.store.device_id, token)
+	g.store.remember_island(store.device_id, token, "127.0.0.1", PORT, "")
+	_join(g)
+	_until(func(): return g.state == NetGuest.PLAYING, "joins with its old token")
+	assert_eq(PairingStore.new(root + "a").certificate_of(store.device_id), store.tls_certificate, "and knows the certificate now")
+	assert_eq(g.store.island_token(store.device_id), token)
+	_finish()
+
+
+## Somebody else on the network who took over the address of the host.
+func test_an_impostor_learns_and_gets_nothing() -> void:
+	var g := _pair("a")
+	g.leave()
+	_until(func(): return host.guests.is_empty(), "leaves")
+	host.stop()
+	store.tls_key = ""  # the same id, but another certificate
+	host.start(world, cmds, store, PORT, FIND)
+	var again := _guest("a")
+	_join(again)
+	_until(func(): return ended.size() == 1, "gives up")
+	assert_eq(ended[0], "unreachable")
+	assert_eq(host.guests.size(), 0)
+	_finish()
+
+
+## What travels over the Wi-Fi cannot be read there.
+func test_messages_are_encrypted() -> void:
+	var front := PacketPeerUDP.new()
+	assert_eq(front.bind(PORT + 5, "127.0.0.1"), OK)
+	var back := PacketPeerUDP.new()
+	back.bind(0, "127.0.0.1")
+	back.set_dest_address("127.0.0.1", PORT)
+	var heard := [PackedByteArray()]
+	var pass_on := func():
+		while front.get_available_packet_count() > 0:
+			var bytes := front.get_packet()
+			heard[0].append_array(bytes)
+			back.set_meta("port", front.get_packet_port())
+			back.put_packet(bytes)
+		while back.get_available_packet_count() > 0:
+			var bytes := back.get_packet()
+			heard[0].append_array(bytes)
+			front.set_dest_address("127.0.0.1", back.get_meta("port"))
+			front.put_packet(bytes)
+	var g := _guest("a")
+	g.my_name = "Secretname"
+	g.join(g.store, store.device_id, "127.0.0.1", PORT + 5, host.open_pairing())
+	_until(func():
+		pass_on.call()
+		return host.names().get(1) == "Secretname", "the name arrives")
+	assert_true(heard[0].size() > 2000)
+	for word in ["Secretname", "welcome", "login", g.store.device_id]:
+		assert_eq(heard[0].hex_encode().find(word.to_utf8_buffer().hex_encode()), -1, word + " can be read")
+	front.close()
+	back.close()
+	_finish()
+
+
+func test_a_removed_pc_goes_home_and_needs_a_new_code() -> void:
+	var g := _pair("a")
+	g.my_name = "Leo"
+	_until(func(): return store.allowed[g.store.device_id]["name"] == "Leo", "the host remembers who plays there")
+	store.remove_pc(g.store.device_id)
+	host.turn_away(g.store.device_id)
+	_until(func(): return ended.size() == 1, "told")
+	assert_eq(ended[0], "not_paired")
+	_join(g)
+	_until(func(): return ended.size() == 2, "refused")
+	assert_eq(ended[1], "not_paired")
+	_finish()
+
+
+func test_a_paused_island_does_not_change() -> void:
+	var g := _pair("a")
+	var told := []
+	g.stop_received.connect(func(seconds, frozen): told.append([seconds, frozen]))
+	host.tell_stop(120, false)
+	host.tell_stop(0, true)
+	_until(func(): return told == [[120, false], [0, true]], "the visitor hears it")
+	g.request_place(Vector3i(10, 11, 8), Blocks.RED)
+	g.request_emote(1)
+	var waved := []
+	host.emote_received.connect(func(_s, _e): waved.append(true))
+	_until(func(): return not waved.is_empty(), "the message after it")
+	assert_eq(world.get_block(Vector3i(10, 11, 8)), Blocks.AIR)
+	var late := []
+	var b := _guest("b")
+	b.stop_received.connect(func(seconds, frozen): late.append([seconds, frozen]))
+	_join(b, host.open_pairing())
+	_until(func(): return late == [[0, true]], "somebody who comes later hears it too")
+	host.tell_stop(-1, false)
+	g.request_place(Vector3i(10, 11, 8), Blocks.RED)
+	_until(func(): return world.get_block(Vector3i(10, 11, 8)) == Blocks.RED, "and then it goes on")
+	_finish()
+
+
 func test_sixth_player_is_told_the_island_is_full() -> void:
 	for i in NetProtocol.MAX_GUESTS:
 		_pair("g%d" % i)
@@ -300,10 +400,23 @@ func test_parked_guest_leaves_after_a_while() -> void:
 
 func test_host_closing_sends_guests_home() -> void:
 	_pair("a")
-	host.stop()
+	_stop_host()
 	_until(func(): return ended.size() == 1, "told")
 	assert_eq(ended[0], "closed")
 	_finish()
+
+
+## The host waits until its visitors have gone, so it needs to run beside them.
+func _stop_host(meanwhile := Callable()) -> void:
+	var t := Thread.new()
+	t.start(host.stop)
+	while t.is_alive():
+		if meanwhile.is_valid():
+			meanwhile.call()
+		for g in guests:
+			g.poll(0.005)
+		OS.delay_msec(5)
+	t.wait_to_finish()
 
 
 ## Weak Wi-Fi may swallow a whole packet, so the goodbye must not be in just one.
@@ -334,10 +447,7 @@ func test_goodbye_survives_a_lost_packet() -> void:
 		g.poll(0.0)
 		pass_on.call(0)
 		OS.delay_msec(5)
-	host.stop()
-	OS.delay_msec(30)
-	pass_on.call(1)
-	_until(func(): return ended.size() == 1, "told")
+	_stop_host(pass_on.bind(1))
 	assert_eq(ended, ["closed"] as Array[String])
 	front.close()
 	back.close()
@@ -388,7 +498,7 @@ func test_grown_up_pin() -> void:
 ## The safety promise: the game has no way to reach the internet.
 func test_no_internet_code_anywhere() -> void:
 	var banned := ["HTTPClient", "HTTPRequest", "UPNP", "WebSocket", "StreamPeerTCP", "TCPServer", "WebRTC", "OS.shell_open"]
-	var own_network := ["net_protocol.gd", "net_host.gd", "net_guest.gd", "island_finder.gd"]
+	var own_network := ["net_protocol.gd", "net_host.gd", "net_guest.gd", "island_finder.gd", "parent_host.gd", "parent_link.gd"]
 	for dir in ["core", "render", "player", "services", "ui", "net", "."]:
 		for f in DirAccess.get_files_at("res://" + dir):
 			if not f.ends_with(".gd"):

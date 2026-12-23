@@ -22,6 +22,7 @@ module.exports = [
       [594, 112, { en: '<b>Pencil.</b> Change the name, the face or the photo, or remove the player (see the next page).', es: '<b>Lápiz.</b> Cambia el nombre, la cara o la foto, o quita al jugador (mira la página siguiente).' }],
       [712, 280, { en: '<b>Green plus.</b> Add a new player.', es: '<b>Más verde.</b> Añadir un jugador nuevo.' }],
       [1150, 234, { en: '<b>Speaker.</b> Says the question again.', es: '<b>Altavoz.</b> Repite la pregunta.' }],
+      [1000, 388, { en: '<b>Grown-ups.</b> Asks for the PIN. From there you can link PCs, bring back deleted islands, and pause play on a child\'s PC.', es: '<b>Adultos.</b> Pide el PIN. Desde ahí puedes vincular PC, recuperar islas borradas y pausar el juego en el PC de un niño.' }],
       [1000, 482, { en: '<b>Link PC (grown-ups).</b> Link this PC with another one and bring its players here.', es: '<b>Vincular PC (adultos).</b> Vincula este PC con otro y trae aquí sus jugadores.' }],
       [1000, 576, { en: '<b>Language.</b> Spanish or English.', es: '<b>Idioma.</b> Español o inglés.' }],
       [1150, 146, { en: '<b>Red cross.</b> Closes this page.', es: '<b>Cruz roja.</b> Cierra esta página.' }],
@@ -154,8 +155,19 @@ module.exports = [
       [440, 345, { en: '<b>Door.</b> Green and open: friends can visit your island. Click it to open or close.', es: '<b>Puerta.</b> Verde y abierta: los amigos pueden visitar tu isla. Haz clic para abrir o cerrar.' }],
       [625, 428, { en: '<b>An open island.</b> Click it to visit. The small figures show how many are playing.', es: '<b>Una isla abierta.</b> Haz clic para visitarla. Las figuras pequeñas muestran cuántos juegan.' }],
       [819, 428, { en: '<b>With a lock:</b> not linked yet. A grown-up clicks it and types the code from that PC, only once.', es: '<b>Con candado:</b> aún sin vincular. Un adulto hace clic y escribe el código de ese PC, una sola vez.' }],
-      [1094, 512, { en: '<b>Grown-ups.</b> Asks for the PIN and shows the code for another PC.', es: '<b>Adultos.</b> Pide el PIN y muestra el código para otro PC.' }],
+      [1094, 512, { en: '<b>Grown-ups.</b> Asks for the PIN and opens the page for grown-ups (see the next page).', es: '<b>Adultos.</b> Pide el PIN y abre la página para adultos (mira la página siguiente).' }],
       [1150, 146, { en: '<b>Red cross.</b> Back to the game.', es: '<b>Cruz roja.</b> Volver al juego.' }],
+    ],
+  },
+  {
+    id: 'adults',
+    title: { en: 'Grown-ups', es: 'Adultos' },
+    points: [
+      [88, 162, { en: '<b>Let another PC visit.</b> Shows the code for a PC that wants to play on this island.', es: '<b>Dejar que otro PC visite.</b> Muestra el código para un PC que quiere jugar en esta isla.' }],
+      [652, 162, { en: "<b>Manage another PC.</b> Click this on the parent's PC. Pause play, copy islands and more, on a child's PC.", es: '<b>Manejar otro PC.</b> Haz clic aquí en el PC de los padres. Pausar el juego, copiar islas y más, en el PC de un niño.' }],
+      [88, 418, { en: "<b>Let a parent's PC manage this one.</b> Click this on the child's PC, only once. It shows a code for the parent's PC.", es: '<b>Dejar que el PC de los padres maneje este.</b> Haz clic aquí en el PC del niño, una sola vez. Muestra un código para el PC de los padres.' }],
+      [652, 418, { en: '<b>This PC.</b> Remove linked PCs and bring back deleted islands, right here.', es: '<b>Este PC.</b> Quitar PC vinculados y recuperar islas borradas, aquí mismo.' }],
+      [null, null, { en: 'To get here: Grown-ups on "who is playing", or the lock in the P window. It asks for the PIN of this PC.', es: 'Para llegar aquí: Adultos en "quién va a jugar", o el candado en la ventana de P. Pide el PIN de este PC.' }],
     ],
   },
   {
@@ -165,7 +177,7 @@ module.exports = [
       [356, 300, { en: '<b>The other PC.</b> Click its badge and type the code that it shows. Its players and photos then appear here.', es: '<b>El otro PC.</b> Haz clic en su dibujo y escribe el código que muestra. Sus jugadores y fotos aparecen aquí.' }],
       [320, 630, { en: '<b>Only if no badge appears:</b> type the address that the other PC shows, then click the button next to it.', es: '<b>Solo si no sale ningún dibujo:</b> escribe la dirección que muestra el otro PC y haz clic en el botón de al lado.' }],
       [1150, 146, { en: '<b>Red cross.</b> Back without linking.', es: '<b>Cruz roja.</b> Volver sin vincular.' }],
-      [null, null, { en: 'The other PC must have an island open and show its code (see the next page).', es: 'El otro PC debe tener una isla abierta y mostrar su código (mira la página siguiente).' }],
+      [null, null, { en: 'The other PC must have an island open and show its code: Grown-ups, then Let another PC visit (see the next page).', es: 'El otro PC debe tener una isla abierta y mostrar su código: Adultos y luego Dejar que otro PC visite (mira la página siguiente).' }],
     ],
   },
   {
@@ -176,6 +188,77 @@ module.exports = [
       [620, 318, { en: '<b>The code.</b> Type it on the other PC. It works for one PC and two minutes, while this page is open.', es: '<b>El código.</b> Escríbelo en el otro PC. Sirve para un PC y dos minutos, con esta página abierta.' }],
       [1005, 380, { en: '<b>New code.</b> When the time is up.', es: '<b>Código nuevo.</b> Cuando se acaba el tiempo.' }],
       [320, 630, { en: '<b>Address.</b> Only needed when the other PC does not find this one. You type it there, not here.', es: '<b>Dirección.</b> Solo hace falta si el otro PC no encuentra este. Se escribe allí, no aquí.' }],
+    ],
+  },
+  {
+    id: 'parent-code',
+    title: { en: "On the child's PC: the code for a parent's PC", es: 'En el PC del niño: el código para el PC de los padres' },
+    points: [
+      [122, 200, { en: "<b>This PC's badge.</b> Look for it on the parent's PC.", es: '<b>El dibujo de este PC.</b> Búscalo en el PC de los padres.' }],
+      [640, 364, { en: "<b>The code.</b> Type it on the parent's PC. It works for one PC and two minutes, while this page is open.", es: '<b>El código.</b> Escríbelo en el PC de los padres. Sirve para un PC y dos minutos, con esta página abierta.' }],
+      [900, 330, { en: '<b>New code.</b> When the time is up.', es: '<b>Código nuevo.</b> Cuando se acaba el tiempo.' }],
+      [null, null, { en: 'Windows may ask about the firewall now. Tick only private networks and allow it.', es: 'Puede que Windows pregunte ahora por el firewall. Marca solo las redes privadas y permítelo.' }],
+    ],
+  },
+  {
+    id: 'choose-pc',
+    title: { en: "On the parent's PC: which PC do you want to manage?", es: 'En el PC de los padres: ¿qué PC quieres manejar?' },
+    points: [
+      [171, 205, { en: "<b>Ready.</b> Already linked. Click it and type the PIN of the child's PC.", es: '<b>Listo.</b> Ya está vinculado. Haz clic y escribe el PIN del PC del niño.' }],
+      [360, 205, { en: "<b>New.</b> Click it and type the code that the child's PC shows, only once.", es: '<b>Nuevo.</b> Haz clic y escribe el código que muestra el PC del niño, una sola vez.' }],
+      [790, 578, { en: '<b>Only if no badge appears:</b> type the address that the other PC shows, then click the button.', es: '<b>Solo si no sale ningún dibujo:</b> escribe la dirección que muestra el otro PC y haz clic en el botón.' }],
+      [null, null, { en: "The game must be running on the child's PC.", es: 'El juego tiene que estar abierto en el PC del niño.' }],
+    ],
+  },
+  {
+    id: 'manage-pcs',
+    title: { en: 'Manage a PC: linked PCs', es: 'Manejar un PC: PC vinculados' },
+    points: [
+      [77, 165, { en: '<b>Four pages.</b> Linked PCs, deleted islands, copy an island, stop play.', es: '<b>Cuatro páginas.</b> PC vinculados, islas borradas, copiar una isla y parar el juego.' }],
+      [552, 285, { en: "<b>Remove.</b> That PC can no longer visit the child's island. It needs a new code to come back.", es: '<b>Quitar.</b> Ese PC ya no puede visitar la isla del niño. Para volver necesita un código nuevo.' }],
+      [1060, 410, { en: "<b>Let a new PC in.</b> A button shows this code. Type it on the new PC. The badge at the top is the child's PC.", es: '<b>Dejar entrar un PC nuevo.</b> Un botón muestra este código. Escríbelo en el PC nuevo. El dibujo de arriba es el PC del niño.' }],
+      [null, null, { en: "Every action asks for the PIN of the child's PC again.", es: 'Cada acción vuelve a pedir el PIN del PC del niño.' }],
+    ],
+  },
+  {
+    id: 'manage-bin',
+    title: { en: 'Manage a PC: bring back a deleted island', es: 'Manejar un PC: recuperar una isla borrada' },
+    points: [
+      [81, 284, { en: '<b>A deleted island.</b> Click it to bring it back. The name is who made it.', es: '<b>Una isla borrada.</b> Haz clic para recuperarla. El nombre es de quien la hizo.' }],
+      [272, 450, { en: '<b>Days left.</b> After 30 days a deleted island is gone for good.', es: '<b>Días que quedan.</b> A los 30 días una isla borrada desaparece para siempre.' }],
+      [null, null, { en: 'With six islands already, you choose one that goes to the bin instead. You can bring that one back too.', es: 'Si ya hay seis islas, eliges una que va a la papelera en su lugar. Esa también se puede recuperar.' }],
+    ],
+  },
+  {
+    id: 'manage-copy',
+    title: { en: 'Manage a PC: copy an island', es: 'Manejar un PC: copiar una isla' },
+    points: [
+      [81, 284, { en: "<b>An island.</b> Click it to save a copy on the parent's PC. The children can go on playing.", es: '<b>Una isla.</b> Haz clic para guardar una copia en el PC de los padres. Los niños pueden seguir jugando.' }],
+      [null, null, { en: 'The copy is a zip file. The page shows where it is.', es: 'La copia es un archivo zip. La página muestra dónde está.' }],
+    ],
+  },
+  {
+    id: 'manage-stop',
+    title: { en: 'Manage a PC: pause or end play', es: 'Manejar un PC: pausar o terminar el juego' },
+    points: [
+      [112, 337, { en: '<b>Pause.</b> After 2 minutes the island is saved and sleeps until you wake it up, here or with the PIN on that PC. Starting the game again does not wake it.', es: '<b>Pausar.</b> A los 2 minutos la isla se guarda y duerme hasta que la despiertes, aquí o con el PIN en ese PC. Abrir el juego otra vez no la despierta.' }],
+      [652, 337, { en: '<b>End.</b> After 2 minutes the island is saved and the game closes. Children can start it again.', es: '<b>Terminar.</b> A los 2 minutos la isla se guarda y el juego se cierra. Los niños pueden abrirlo otra vez.' }],
+      [null, null, { en: 'You can still cancel while the clock is running.', es: 'Mientras corre el reloj, todavía puedes cancelar.' }],
+    ],
+  },
+  {
+    id: 'clock',
+    title: { en: 'What children see: the clock', es: 'Lo que ven los niños: el reloj' },
+    points: [
+      [544, 130, { en: '<b>The clock.</b> The game says "Two more minutes, then it is time to stop", and the orange part gets smaller. They can go on building until then.', es: '<b>El reloj.</b> El juego avisa de que quedan dos minutos y la parte naranja se hace pequeña. Hasta entonces pueden seguir construyendo.' }],
+    ],
+  },
+  {
+    id: 'paused',
+    title: { en: 'What children see: the island sleeps', es: 'Lo que ven los niños: la isla duerme' },
+    points: [
+      [1150, 590, { en: '<b>Lock (grown-ups).</b> The PIN of this PC wakes the island up.', es: '<b>Candado (adultos).</b> El PIN de este PC despierta la isla.' }],
+      [null, null, { en: 'Everything is saved. Somebody visiting from another PC sees a house here instead, to go back to their own island.', es: 'Todo está guardado. Quien visita desde otro PC ve aquí una casa, para volver a su propia isla.' }],
     ],
   },
   {

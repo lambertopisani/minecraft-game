@@ -8,17 +8,20 @@ extends RefCounted
 ## message can only ever contain plain data, not code.
 ##
 ## Guest to host: login, name, players, need, photo, done, pose, place, remove, paint, canvas, undo, pet, emote, robot, challenge, alive, bye
-## Host to guest: hello, welcome, refused, blocks, state, nature, petted, robots, challenge, challenge_done, roster, players, need, photo, emote, bye
+## Host to guest: hello, welcome, refused, stop, blocks, state, nature, petted, robots, challenge, challenge_done, roster, players, need, photo, emote, bye
 ##
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
 
 ## 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day,
 ## 5: robots, shared challenges and stars, 6: weather, new blocks and animals,
-## 7: black, road and chequered blocks, a second shared model
-const VERSION := 7
+## 7: black, road and chequered blocks, a second shared model,
+## 8: encryption, "time to stop"
+const VERSION := 8
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
+const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)
+const PARENT_FIND_PORT := 24683  # "may I manage you?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host
 const MAX_GUESTS := MAX_PLAYERS - 1
 ## Guests only send tiny messages; anything bigger is not our game.
@@ -77,8 +80,17 @@ static func my_addresses() -> PackedStringArray:
 # random-looking token afterwards). Neither side ever sends the secret: each
 # sends a fingerprint of it mixed with fresh random numbers from both PCs.
 
+# The numbers also include the fingerprint of the host's certificate, so a proof
+# is worth nothing on a connection that somebody else has the key to.
+
 static func hmac(key: PackedByteArray, text: String, nonces: PackedByteArray) -> PackedByteArray:
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, key, text.to_utf8_buffer() + nonces)
+
+
+## Six digits for linking two PCs.
+static func new_code() -> String:
+	var random := Crypto.new().generate_random_bytes(8).decode_u64(0) & 0x7FFFFFFFFFFFFFFF
+	return "%06d" % (random % 1000000)
 
 
 static func key_from_code(code: String, nonces: PackedByteArray) -> PackedByteArray:
@@ -89,6 +101,56 @@ static func same(a: PackedByteArray, b: PackedByteArray) -> bool:
 	return a.size() == b.size() and Crypto.new().constant_time_compare(a, b)
 
 
+# ---------- encryption ----------
+# Every connection is encrypted (DTLS, built into Godot). Each PC makes its own
+# certificate. A PC gets to know the certificate of another one when they are
+# linked, and from then on only talks to the PC that has the key to it.
+
+const TLS_NAME := "block-island"
+const MAX_CERTIFICATE := 4096
+
+
+## Call right after create_server().
+static func encrypt_host(peer: ENetMultiplayerPeer, store: PairingStore) -> Error:
+	var mine := store.identity()
+	return peer.host.dtls_server_setup(TLSOptions.server(mine[0], mine[1]))
+
+
+## Call right after create_client(). Without a certificate the connection is only
+## good for asking for it.
+static func encrypt_guest(peer: ENetMultiplayerPeer, certificate: String) -> Error:
+	if certificate == "":
+		return peer.host.dtls_client_setup(TLS_NAME, TLSOptions.client_unsafe())
+	return peer.host.dtls_client_setup(TLS_NAME, TLSOptions.client(read_certificate(certificate), TLS_NAME))
+
+
+## Null if this is not a certificate.
+static func read_certificate(text) -> X509Certificate:
+	if not (text is String) or text.length() > MAX_CERTIFICATE or not text.begins_with("-----BEGIN CERTIFICATE-----"):
+		return null
+	var c := X509Certificate.new()
+	return c if c.load_from_string(text) == OK else null
+
+
+static func fingerprint(certificate: String) -> PackedByteArray:
+	return certificate.sha256_buffer()
+
+
+## Answers PCs that ask "is anybody there?" with the port to connect to.
+static func answer_searches(socket: PacketPeerUDP, device_id: String, port: int, players: int) -> void:
+	for i in 20:  # never let a flood of questions slow the game down
+		if socket.get_available_packet_count() == 0:
+			return
+		var bytes := socket.get_packet()
+		var address := socket.get_packet_ip()
+		if bytes.size() > 64 or not is_home_address(address):
+			continue
+		var m := decode(bytes)
+		if m.size() == 3 and m[0] == FIND_MAGIC and m[1] is String and m[1] == "ask":
+			socket.set_dest_address(address, socket.get_packet_port())
+			socket.put_packet(encode([FIND_MAGIC, "here", VERSION, device_id, port, players]))
+
+
 ## ENet drops part of the "may get lost" messages when the delay wobbles, as it
 ## does on Wi-Fi. Ours are tiny, so always send them.
 static func never_hold_back(link: ENetPacketPeer) -> void:
@@ -97,22 +159,28 @@ static func never_hold_back(link: ENetPacketPeer) -> void:
 
 # ---------- saying goodbye ----------
 
-## Says "bye" and closes without waiting. ENet's own hang-up would throw away
-## a message that is still on its way, so the links are cut silently instead.
-## Three copies, because on Wi-Fi one may get lost.
-static func say_bye(peer: ENetMultiplayerPeer, ids: Array) -> void:
+## Says "bye" and closes. When an encrypted connection ends, whatever is still on
+## its way is lost with it. So the bye is repeated, because Wi-Fi may lose one, and
+## `patience` is how long to wait until the others have hung up by themselves.
+static func say_bye(peer: ENetMultiplayerPeer, ids: Array, patience := 0) -> void:
 	var links: Array[ENetPacketPeer] = []
 	for id in ids:
 		var link := peer.get_peer(id)
 		if link and link.get_state() == ENetPacketPeer.STATE_CONNECTED:
 			links.append(link)
-	for i in 3:
-		for link in links:
+	var here := func(l: ENetPacketPeer): return l.is_active() and l.get_state() == ENetPacketPeer.STATE_CONNECTED
+	var end := Time.get_ticks_msec() + patience
+	var said := 0
+	while said < 3 or (Time.get_ticks_msec() < end and links.any(here)):
+		for link in links.filter(here):
 			link.send(0, encode(["bye"]), ENetPacketPeer.FLAG_UNSEQUENCED)
+		said += 1
 		if peer.host:
-			peer.host.flush()  # each copy travels on its own, or all three would be lost at once
+			peer.host.flush()  # each copy travels on its own, or all would be lost at once
 		OS.delay_msec(5)
-	for link in links:
+		if patience > 0:
+			peer.poll()
+	for link in links.filter(here):
 		link.reset()
 	peer.close()
 

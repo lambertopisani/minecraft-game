@@ -6,7 +6,7 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 4: race track, an island just for building, and the basket (collecting things to build with).** Each child picks their own
+**Status: Milestone 5: a parent manages the children's islands from their own PC, and the PCs encrypt what they send each other.** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
 blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
@@ -81,8 +81,7 @@ in `%APPDATA%\KidsBlocks\photos` and does not touch your original.
 For the copying, the other PC's island must be open. On a PC
 that has never been paired, or while the host is off, only the players made on
 that PC appear. Names and photos are only sent to PCs
-you paired, inside your home network. They are not encrypted by the game yet
-(planned for Milestone 5), so your Wi-Fi password is what protects them.
+you paired, inside your home network, and they are encrypted on the way.
 
 ### Islands
 
@@ -102,9 +101,8 @@ at the top left of the game (press Esc first to get the mouse pointer).
 With six islands, the green + asks which one should go. The child clicks it and
 then *holds* the green tick for two seconds; a quick click does nothing. The
 island that is open cannot be chosen. A deleted island stays in
-`%APPDATA%\KidsBlocks\recycle_bin` for 30 days. A page to bring it back comes
-in Milestone 5. Until then: close the game, move the folder back into `worlds`,
-and remove the `~` and the number from the end of its name.
+recycle bin for 30 days. To bring it back: **Grown-ups > This PC > Deleted islands**, or
+[from your own PC](#4-manage-the-kids-islands-from-your-own-pc).
 
 ### The voice
 
@@ -268,8 +266,8 @@ own island waits safely at home.
 Every PC needs the same version of the game and the same home Wi-Fi.
 
 1. **On the host** (usually the 2022 laptop) press **P**, then click the
-   **lock** ("Grown-ups"). Choose a 4-digit PIN the first time. A page with a
-   six-digit code appears.
+   **lock** ("Grown-ups"). Choose a 4-digit PIN the first time. Then click
+   **Let another PC visit**. A page with a six-digit code appears.
 2. **Windows asks about the firewall** the first time. Tick **Private networks**
    only, and click **Allow access**. (A child's account may ask for an
    administrator password.) Only the host needs this.
@@ -282,7 +280,7 @@ All players and photos from the other PC then appear, so do not add them again.
 
 A code works for one PC and two minutes, and only while its page stays open. The
 page closes when the PC is paired. For the next PC press **P**, click the
-**lock** and type your PIN again.
+**lock**, type your PIN again and click **Let another PC visit**.
 
 ### Every time after that, by the children
 
@@ -305,14 +303,50 @@ page closes when the PC is paired. For the next PC press **P**, click the
    Island is allowed in *Windows Security > Firewall > Allow an app*. Another
    antivirus with its own firewall may need the same permission.
 3. Some routers block searching. On the host, the lock page shows the PC's
-   address, such as `192.168.1.20`. On the visitor, open the lock page, type
+   address, such as `192.168.1.20`. On the visitor, open the **Link PC** page, type
    that address and click **Look there too**.
 
 Forgot the PIN? Close the game and delete `together.json` in
 `%APPDATA%\KidsBlocks`. Islands are not touched, but that PC must be paired
-again.
+again, also with your own PC. If it was paused, it is not any more.
 
-## 4. Make an .exe for the kids' laptops
+## 4. Manage the kids' islands from your own PC
+
+![The page to pause or end play](docs/guide/manage-stop-en.png)
+
+**The idea:** the islands stay on the children's PC. Your PC only asks that PC to do something, over
+your home network and never over the internet. That PC checks its own PIN every time. So nobody can do anything
+with your PC alone, and there is never a second copy that gets out of step.
+
+### Once, for each PC of the children
+
+1. **On the child's PC:** on "who is playing" click **Grown-ups**, type the PIN, then click
+   **Let a parent's PC manage this one**. It shows a six-digit code. If Windows asks about the
+   firewall, tick **Private networks** only.
+2. **On your PC:** **Grown-ups**, your PIN, **Manage another PC**. Click the badge of the child's PC and
+   type the code.
+
+### Every time after that
+
+On your PC: **Grown-ups > Manage another PC**, then the badge. The game must be running on the child's PC, but
+it does not matter which page is open there. **Every action asks for the PIN of the child's PC.**
+
+| Page | What it does |
+| --- | --- |
+| Linked PCs | Lets a new PC in with a code, or removes one. A removed PC needs a new code to come back. |
+| Deleted islands | Brings an island back within 30 days. With six islands already, you choose one that goes to the bin instead. |
+| Copy an island | Saves a copy on your PC as a zip file. The children can go on playing. |
+| Stop play | **Pause** or **End**, after a clock of two minutes that the children see and hear. The island is saved first. |
+
+**Pause or End?** After *End* the game closes, and a child can start it again. After *Pause* the island
+sleeps until you wake it up, from your PC or with the PIN on that PC, also when somebody starts the game again.
+For example, for dinner: *Pause*, and afterwards *Go on playing*.
+
+The copies are in `%APPDATA%\KidsBlocks\from_other_pcs` on your PC. The game never deletes them. There is no page to
+put one back yet. By hand: close the game, make a new folder in `%APPDATA%\KidsBlocks\worlds` on the PC that
+should have it, and unzip the copy into it, so that `world.json` is directly inside.
+
+## 5. Make an .exe for the kids' laptops
 
 1. In Godot: **Project > Export...**. The first time, Godot says export
    templates are missing: click **Manage Export Templates > Download and
@@ -324,11 +358,11 @@ again.
    first time: click **More info > Run anyway**. (The warning appears because
    the file is not code-signed; a proper installer comes in Milestone 6.)
 
-## 5. Tests
+## 6. Tests
 
-There are four kinds of automated check.
+There are five kinds of automated check.
 
-* **Unit tests** (121 tests: blocks, the basket, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
+* **Unit tests** (135 tests: parent controls, encryption, blocks, the basket, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
   double-click `tests/run_tests.tscn`, then press **F6** (Run Current Scene).
   A window says "All tests passed" in green, and the Output panel lists every
@@ -343,6 +377,8 @@ There are four kinds of automated check.
 * **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.
   `python tools/play_together_test.py path\to\godot.exe` (about a minute).
+* **Parent test**: runs three copies (a child, a friend who visits, and a parent) and does all four actions
+  over the network. `python tools/parent_test.py path\to\godot.exe`
 
 All run automatically on GitHub for every push (see the Actions tab).
 

@@ -72,9 +72,49 @@ from then on prove they know it without sending it. The host also ignores
 addresses outside home networks, checks every message, and limits how fast
 each visitor can send.
 
-**Known limit.** Messages are not encrypted yet. Someone already on the home
-Wi-Fi who records the pairing itself could work out the secret from the short
-code. Encryption (DTLS) is planned for Milestone 5.
+**Encryption.** Everything after "is anybody there?" is encrypted with DTLS, the UDP version of what
+web shops use. There is no company that signs certificates here, so each PC makes its own (`together.json`):
+
+```
+First time                                      Every time after that
+Visitor connects, gets the certificate          Visitor accepts only the certificate it knows
+Both prove they know the code *and*      -->    Both prove they know the shared secret
+the same certificate
+```
+
+A PC in the middle would have another certificate, so its proof does not fit. PCs that were
+linked before there was encryption keep their secret and learn the certificate the first time they meet, without a new code.
+
+**What remains.** The search for islands (badge, number of players, version) is not encrypted. While a
+code is on the screen, somebody who is on the home Wi-Fi *and* gets between the two PCs could try to work out the six
+digits; that is why a code lasts two minutes. Listening alone is not enough. Links from
+before encryption are as safe as the day they were made: remove and link again to be sure.
+
+## Parent controls
+
+```
+ Parent's PC                                    Child's PC (keeps the islands)
+ -----------                                    ------------------------------
+ ui/parent_pages.gd: "pause", PIN
+   |
+ ParentLink  ------ do: action + PIN ------>  ParentHost: linked parent?
+   (UDP 24682, encrypted)                       |
+                                              ParentDesk: PIN right? then do it
+                                                |-- SaveService (bin, copies)
+                                                |-- PairingStore (linked PCs)
+                                                `-- countdown, saving, freezing
+   <------------ did: result ---------------
+```
+
+| What | How | Why |
+| --- | --- | --- |
+| Own connection | UDP 24682, search on 24683, apart from the game | A parent can pause play while no island is open, and does not take one of the five seats. |
+| Listening | Only when a parent's PC is linked, or its code is on the screen | A PC nobody manages opens nothing. |
+| The PIN | Of the child's PC, checked there for every action. Five wrong tries, then half a minute rest | A child at the parent's PC cannot do anything, and the parent's PC never stores the PIN. |
+| "This PC" | The same `ParentDesk` without the network | One set of rules. |
+| Pause | Kept in `together.json`; changes from visitors are ignored while frozen | Starting the game again does not get around it. |
+| Bringing back a seventh island | Swaps it with one the parent chooses | Never more than six, and nothing is lost. |
+| Copies | A zip in `from_other_pcs`, opened and checked before "saved" is said | A damaged backup is worse than none. |
 
 ## Animals, day and night
 
