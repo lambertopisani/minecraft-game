@@ -23,6 +23,10 @@ var world: VoxelWorld
 var commands: WorldCommands
 var atlas: TextureAtlas
 var view: WorldView
+var clock := DayClock.new()
+var sky: DaySky
+var herd: AnimalHerd  # only for this PC's own island
+var animals: AnimalField  # what is drawn of them, also during a visit
 var player: Player
 var hud: Hud
 var saves: SaveService
@@ -33,6 +37,7 @@ var voice := Voice.new()
 var selected := 0
 var smoke := false
 var timings := {}
+var _tint := Color.WHITE  # what the time of day last coloured everything with
 var _ghost: MeshInstance3D
 var _highlight: MeshInstance3D
 var _autosave := 0.0
@@ -72,7 +77,9 @@ func _ready() -> void:
 	if smoke:
 		world_name = SMOKE_WORLD
 	get_tree().auto_accept_quit = false
-	_make_environment()
+	sky = DaySky.new()
+	add_child(sky)
+	sky.setup(MARKER_LAYER)
 	hud = Hud.new()
 	add_child(hud)
 	# "--data=folder", "--port=" and "--find-port=" let tests run several copies
@@ -161,12 +168,35 @@ func _open_home() -> void:
 	# Everybody has their own place. "player" is where whoever played last was.
 	if not _go_to_my_place():
 		_go_to(meta.get("player", {}))
+	_wake_nature(start)
 	profiles.set_last_island(profiles.current_id, world_name)
 	hud.stats_text = "island %.1f s, meshes %.1f s, %d CPU threads" % [
 		timings["world_ms"] / 1000.0, timings["mesh_ms"] / 1000.0, OS.get_processor_count()]
 	if saves.picture(world_name) == null:
 		_take_picture()
 	hud.hide_loading()
+
+
+## The animals of this island and its time of day. An island from before there were
+## animals gets them now.
+func _wake_nature(start: Vector3) -> void:
+	var time = meta.get("time")
+	clock.time = fposmod(time, 1.0) if time is float and is_finite(time) else DayClock.MORNING
+	herd = AnimalHerd.new(world, 12345 if smoke else 0)
+	herd.player_at = _player_at
+	if meta.get("animals") is Array:
+		herd.from_list(meta["animals"])
+	else:
+		herd.populate(start)
+	animals.show_state(herd.state())
+	_show_time()
+
+
+## Where the player in this seat is, or null.
+func _player_at(slot: int):
+	if slot == 0:
+		return player.position
+	return host.guest_position(slot) if host else null
 
 
 func _here() -> Dictionary:
@@ -300,6 +330,7 @@ func _leave_island() -> void:
 			save_now()
 		_close_door()
 		home_open = false
+		herd = null
 	if guest:
 		guest.leave()
 		guest.queue_free()
@@ -349,10 +380,16 @@ func _take_picture() -> void:
 	camera.cull_mask &= ~MARKER_LAYER
 	box.add_child(camera)
 	add_child(box)
+	_colour_everything(Color.WHITE)  # pictures are always taken by day
+	var now := clock.time
+	clock.time = DayClock.SUNSET / 2.0
+	sky.show_time(clock)
 	camera.look_at_from_position(eye, at)
 	camera.force_update_transform()
 	RenderingServer.force_draw(false)
 	var image := box.get_texture().get_image()
+	clock.time = now
+	_show_time()
 	box.queue_free()
 	if image and not image.is_empty():
 		image.convert(Image.FORMAT_RGB8)
@@ -367,6 +404,11 @@ func _show_island(island: VoxelWorld) -> void:
 	view = WorldView.new()
 	add_child(view)
 	view.setup(world, atlas)
+	if animals:
+		animals.queue_free()
+	animals = AnimalField.new()
+	add_child(animals)
+	_colour_everything(sky.tint)
 	view.progress.connect(func(done, total): hud.set_loading(Words.t("Building your island..."), 0.4 + 0.6 * done / max(total, 1)))
 	await view.build_all()
 	if player == null:
@@ -429,25 +471,13 @@ func _recover_from_backup() -> Dictionary:
 	return {}
 
 
-func _make_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("8fd3ff")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE
-	env.fog_enabled = true
-	env.fog_light_color = Color("a9ddff")
-	env.fog_density = 0.0035
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-
 func _make_player() -> void:
 	player = Player.new()
 	add_child(player)
 	player.place_requested.connect(_on_place)
 	player.remove_requested.connect(_on_remove)
+	player.pet_requested.connect(_on_pet)
+	player.find_animal = func(eye, direction, reach): return animals.aimed_at(eye, direction, reach)
 
 
 ## Middle of the island, on top of the ground (searching outwards for dry land).
@@ -486,6 +516,7 @@ func _marker(size: float, color: Color) -> MeshInstance3D:
 func _process(delta: float) -> void:
 	if not _ready_to_play:
 		return
+	_live(delta)
 	_update_markers()
 	hud.show_flying(player.flying)
 	_update_friends()
@@ -495,8 +526,54 @@ func _process(delta: float) -> void:
 		save_now()
 
 
+## Time passes, and the animals of this PC's own island live. During a visit the
+## other PC says where they are; the clock only fills in between its messages.
+func _live(delta: float) -> void:
+	clock.advance(delta)
+	if herd and herd.tick(delta, clock.daylight()):
+		animals.show_state(herd.state())
+	_show_time()
+
+
+func _show_time() -> void:
+	sky.show_time(clock)
+	var at := player.position.floor()
+	sky.follow(player.eye_position(), minf(world.surface_y(int(at.x), int(at.z)) + 1.0, player.position.y) if clock.daylight() < 0.2 else 0.0)
+	if not sky.tint.is_equal_approx(_tint):
+		_colour_everything(sky.tint)
+
+
+func _colour_everything(tint: Color) -> void:
+	_tint = tint
+	view.set_tint(tint)
+	animals.material.albedo_color = tint
+	for slot in avatars:
+		avatars[slot].set_tint(tint)
+
+
+func _on_pet(animal: int) -> void:
+	if profiles.age_of(profiles.current_id) == "little":
+		voice.say(Animals.display_name(animals.views[animal].kind))
+	if visiting:
+		guest.request_pet(animal)
+	else:
+		_pet(0, animal)
+
+
+## The host decides, because visitors may be too far away.
+func _pet(slot: int, animal: int) -> void:
+	if herd == null or animal < 0 or animal >= herd.animals.size() \
+			or not NetHost.near_enough(_player_at(slot), herd.animals[animal]["pos"]):
+		return
+	herd.pet(animal, slot)
+	animals.show_heart(animal)
+	if host:
+		host.send_petted(animal)
+
+
 func _update_markers() -> void:
-	var t := player.target
+	hud.show_pet(player.animal >= 0)
+	var t := player.target if player.animal < 0 else {}
 	_highlight.visible = not t.is_empty()
 	_ghost.visible = false
 	if t.is_empty():
@@ -660,6 +737,9 @@ func save_now() -> Error:
 		for slot in host.guests:
 			host._remember_place(host.guests[slot])
 		meta["guests"] = host.last_places
+	if herd:
+		meta["animals"] = herd.to_list()
+		meta["time"] = clock.time
 	return saves.save_world(world, world_name, meta)
 
 
@@ -962,6 +1042,8 @@ func _open_door() -> bool:
 	h.spawn_point = _spawn_point()
 	h.host_pose = my_pose
 	h.my_name = profiles.current_name()
+	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array()]
+	h.pet_wanted.connect(_pet)
 	h.profiles = profiles
 	h.players_changed.connect(_on_players_changed)
 	h.last_places = meta.get("guests", {})
@@ -1128,6 +1210,8 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	guest.ended.connect(_on_visit_ended)
 	guest.roster_changed.connect(_on_roster_changed)
 	guest.emote_received.connect(_on_emote)
+	guest.nature_received.connect(_on_nature)
+	guest.petted.connect(func(animal): animals.show_heart(animal))
 	add_child(guest)
 	panel.show_waiting(true)
 	_update_pause()
@@ -1140,6 +1224,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 		save_now()
 	_close_door()
 	home_open = false
+	herd = null
 	visiting = true
 	_set_playing(false)
 	_go_home_reason = ""
@@ -1161,6 +1246,12 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 	_grab_mouse()
 	if _go_home_reason != "":
 		_on_visit_ended(_go_home_reason)
+
+
+func _on_nature(time: float, state: PackedFloat32Array) -> void:
+	if visiting and _ready_to_play:
+		clock.time = time
+		animals.show_state(state)
 
 
 func _on_connection_lost() -> void:
@@ -1264,6 +1355,7 @@ func _on_roster_changed() -> void:
 		if not avatars.has(slot):
 			var a := Avatar.new()
 			a.setup(NetProtocol.COLORS[slot])
+			a.set_tint(_tint)
 			a.visible = false  # until its first position arrives
 			add_child(a)
 			avatars[slot] = a

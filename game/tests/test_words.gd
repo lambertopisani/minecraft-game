@@ -18,6 +18,9 @@ func test_every_text_is_translated() -> void:
 	used.merge(said)
 	for id in Blocks.PALETTE:
 		said[Blocks.display_name(id)] = true
+	for kind in Animals.KINDS.size():
+		said[Animals.display_name(kind)] = true
+		used[Animals.display_name(kind)] = true
 	for language in Words.NAMES:
 		Words.language = language
 		for text in said:

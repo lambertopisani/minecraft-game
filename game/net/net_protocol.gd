@@ -7,13 +7,13 @@ extends RefCounted
 ## turned into bytes by Godot. Objects are never encoded or decoded, so a
 ## message can only ever contain plain data, not code.
 ##
-## Guest to host: login, name, players, need, photo, done, pose, place, remove, undo, emote, alive, bye
-## Host to guest: hello, welcome, refused, blocks, state, roster, players, need, photo, emote, bye
+## Guest to host: login, name, players, need, photo, done, pose, place, remove, undo, pet, emote, alive, bye
+## Host to guest: hello, welcome, refused, blocks, state, nature, petted, roster, players, need, photo, emote, bye
 ##
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
 
-const VERSION := 3  # 2: players' names and pictures, 3: ages and removed players
+const VERSION := 4  # 2: players' names and pictures, 3: ages and removed players, 4: animals and time of day
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const MAX_PLAYERS := 5  # including the host

@@ -151,6 +151,13 @@ const SPANISH := {
 		"Sirve para un PC, durante %d segundos más",
 	"This code has ended. Click New code.":
 		"Este código ya no sirve. Haz clic en Código nuevo.",
+	# The animals
+	"Sheep": "La oveja",
+	"Cow": "La vaca",
+	"Pig": "El cerdito",
+	"Chicken": "La gallina",
+	"Rabbit": "El conejo",
+	"Duck": "El pato",
 	# The blocks
 	"Bottom rock": "Roca del fondo",
 	"Grass": "La hierba",

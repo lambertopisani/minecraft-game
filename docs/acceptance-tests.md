@@ -106,3 +106,21 @@ By hand:
 - [ ] **Removing a player.** Remove a test player on one PC. It disappears from a paired PC
       the next time they meet.
 - [ ] **Speed.** On the 2016 laptop the islands page opens within a second, and F3 stays above 30.
+
+## Milestone 4, first part: animals, day and night
+
+Automated (run on every push):
+
+- [ ] Unit tests cover animals (safe places, sleeping, following, steps and walls, saving) and the clock.
+- [ ] Play-together test: five PCs see the same animals and time, and the heart of a petted animal.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **Old island.** Everything that was built is still there, and there are animals now.
+- [ ] **Petting.** The 5 year old finds an animal, pets it and brings it home without help.
+- [ ] **Building near animals.** Holding the mouse button to build still works when one walks by.
+- [ ] **Night.** Play for 12 minutes: it gets dark slowly, animals sleep, building is still easy to see,
+      and nobody finds it scary. Five minutes later it is day.
+- [ ] **Together.** Two PCs see the same animal in the same place. A visitor pets it and it follows the visitor.
+- [ ] **Saving.** Close the game and open the island again: a moved animal is where it was left.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30, by day and by night.

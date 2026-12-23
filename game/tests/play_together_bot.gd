@@ -85,7 +85,7 @@ func _obey(o: Dictionary) -> void:
 				seen += 1 if main.avatars[slot].visible else 0
 			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "placed": _placed,
 				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
-				"slowest_ms": int(_slowest * 1000), "position": var_to_str(main.player.position)})
+				"slowest_ms": int(_slowest * 1000), "animals": main.animals.views.size(), "time": main.clock.time, "hearts": _hearts(), "position": var_to_str(main.player.position)})
 		"menu":  # as at the start of the game, before an island is open
 			main._leave_island()
 			main.world_name = ""
@@ -101,10 +101,19 @@ func _obey(o: Dictionary) -> void:
 			while main.panel.waiting():
 				await process_frame
 			_say("link", {"page": main.panel.mode(), "players": main.profiles.players.map(func(p): return p["name"])})
+		"pet":  # stand next to the first animal and pet it
+			main.player.flying = true
+			main.player.position = main.animals.views[0].position + Vector3(0, 1, 2)
+			await create_timer(0.5).timeout
+			main._on_pet(0)
 		"undo":
 			main._undo()
 		"close":
 			main._on_door()
+
+
+func _hearts() -> int:
+	return main.animals.views.filter(func(v): return v._heart_left > 0.0).size()
 
 
 ## Wanders about and builds or removes a block near the player, like a very

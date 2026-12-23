@@ -21,6 +21,7 @@ var _marker: Sprite3D
 var _sleep: Sprite3D
 var _name: Label3D
 var _body_materials: Array[StandardMaterial3D] = []
+var _colours: Array[Color] = []  # of those materials, by day
 
 
 func setup(color: Color) -> void:
@@ -82,6 +83,7 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, color: Color) -> void:
 	mat.albedo_color = color
 	box.material = mat
 	_body_materials.append(mat)
+	_colours.append(color)
 	m.mesh = box
 	m.position = at
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -120,6 +122,12 @@ func set_away(away: bool) -> void:
 	for mat in _body_materials:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if away else BaseMaterial3D.TRANSPARENCY_DISABLED
 		mat.albedo_color.a = 0.45 if away else 1.0
+
+
+## Colours the figure for the time of day. Its name and heart stay bright.
+func set_tint(tint: Color) -> void:
+	for i in _body_materials.size():
+		_body_materials[i].albedo_color = Color(_colours[i] * tint, _body_materials[i].albedo_color.a)
 
 
 func show_emote(texture: Texture2D) -> void:

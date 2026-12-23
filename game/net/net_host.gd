@@ -8,6 +8,8 @@ extends Node
 
 signal roster_changed
 signal emote_received(slot: int, emote: int)
+## A visitor is near this animal and wants to pet it.
+signal pet_wanted(slot: int, animal: int)
 ## Another PC knew players that this one did not.
 signal players_changed
 ## A new PC was paired with the code.
@@ -27,6 +29,8 @@ var commands: WorldCommands
 var store: PairingStore
 ## Returns the host player's pose: [position, yaw, pitch, flying].
 var host_pose: Callable
+## Returns the time of day and the animals: [DayClock.time, AnimalHerd.state()].
+var nature: Callable
 ## The family's players, shared with every paired PC.
 var profiles: ProfileService
 ## The name of the player on this PC.
@@ -52,6 +56,7 @@ var _connections := {}  # network id -> {"since", "nonce", "slot"}
 var _code_until := 0
 var _code_misses := 0
 var _state_timer := 0.0
+var _nature_next := false  # animals are slower than players: every second time will do
 var _changes := PackedInt32Array()
 
 
@@ -381,6 +386,9 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				commands.apply(WorldCommands.remove(m[1]), slot)
 		"undo":
 			commands.undo(slot)
+		"pet":
+			if m.size() == 2 and m[1] is int:
+				pet_wanted.emit(slot, m[1])
 		"players":
 			_on_players(m)
 			if profiles and not profiles.missing_photos().is_empty():
@@ -415,8 +423,11 @@ func _on_pose(g: Dictionary, m: Array) -> void:
 ## Guests can only change blocks near themselves. A few blocks of slack,
 ## because their last known position is slightly old.
 func _in_reach(g: Dictionary, cell: Vector3i) -> bool:
-	var eye: Vector3 = g["position"] + Vector3(0, Player.EYE_HEIGHT, 0)
-	return eye.distance_to(Vector3(cell) + Vector3.ONE * 0.5) <= Player.REACH + 4.0
+	return near_enough(g["position"], Vector3(cell) + Vector3.ONE * 0.5)
+
+
+static func near_enough(feet: Vector3, thing: Vector3) -> bool:
+	return (feet + Vector3(0, Player.EYE_HEIGHT, 0)).distance_to(thing) <= Player.REACH + 4.0
 
 
 func _guest_in_the_way(cell: Vector3i) -> bool:
@@ -465,10 +476,23 @@ func _send_state() -> void:
 		var g: Dictionary = guests[slot]
 		_add_pose(s, slot, g["position"], g["yaw"], g["pitch"], g["flying"])
 	_send_all(["state", s], false)
+	_nature_next = not _nature_next
+	if _nature_next and nature.is_valid():
+		_send_all(["nature"] + nature.call(), false)
 
 
 func _add_pose(s: PackedFloat32Array, slot: int, p: Vector3, yaw: float, pitch: float, flying: bool) -> void:
 	s.append_array(PackedFloat32Array([slot, p.x, p.y, p.z, yaw, pitch, 1.0 if flying else 0.0]))
+
+
+## Everybody sees the heart.
+func send_petted(animal: int) -> void:
+	_send_all(["petted", animal])
+
+
+## Where the player in this seat is, or null if nobody is there.
+func guest_position(slot: int):
+	return guests[slot]["position"] if guests.has(slot) and guests[slot]["online"] else null
 
 
 ## Who is here: seat number -> true if connected, false if parked.
