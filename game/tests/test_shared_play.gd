@@ -477,6 +477,12 @@ func test_the_others_knock() -> void:
 	assert_false(finder.found[other.device_id]["sharing"])
 	assert_eq(host.knocked_at, 0)
 	var question := NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock?", NetProtocol.VERSION, FIND])
+	finder._udp.set_dest_address("127.0.0.1", FIND)
+	finder._udp.put_packet(question)
+	for i in 40:
+		host.poll(0.005)
+		OS.delay_msec(5)
+	assert_eq(host.knocked_at, 0, "its own knock does not count")
 	finder._udp.set_dest_address("127.0.0.1", PORT + 21)
 	finder._udp.put_packet(question)
 	_until(func(): return host.knocked_at > 0, "the knock arrives")

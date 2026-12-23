@@ -59,7 +59,9 @@ class Home:
         return ["ip", "netns", "exec", f"{NET}-{name}"]
 
     def firewall(self, name, on):
-        run(*self.inside(name), "iptables", "-A" if on else "-D", "INPUT", "-p", "udp", "--dport", f"{PORT}:{FIND_PORT}", "-j", "DROP")
+        """Like the one of Windows: what a PC sends to itself still gets through."""
+        own = f"192.168.77.{10 + self.names.index(name)}"
+        run(*self.inside(name), "iptables", "-A" if on else "-D", "INPUT", "!", "-s", own, "-p", "udp", "--dport", f"{PORT}:{FIND_PORT}", "-j", "DROP")
 
 
 def until(ask, good, seconds):

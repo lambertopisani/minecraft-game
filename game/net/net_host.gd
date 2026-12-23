@@ -751,11 +751,14 @@ func _answer_searches() -> void:
 			[world != null, pairing_code != "", _rev]):
 		var m: Array = one[0]
 		if m[1] == "knock":
+			# The question goes to the whole network, so this PC hears its own knock too.
+			if m.size() == 4 and m[3] is String and m[3] == store.device_id:
+				continue
 			knocked_at = Time.get_ticks_msec()
 		elif m[1] == "knock?" and m.size() == 4 and m[3] is int and m[3] > 1024 and m[3] < 65536 and _knocker:
 			# From another port than the answers: a strict firewall only lets those in.
 			_knocker.set_dest_address(one[1], m[3])
-			_knocker.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock", NetProtocol.VERSION]))
+			_knocker.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock", NetProtocol.VERSION, store.device_id]))
 
 
 ## What other PCs show of this island has changed.
