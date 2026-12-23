@@ -117,6 +117,8 @@ func _paint(tile: int, pattern: String, base: Color) -> void:
 					c = base.darkened(0.25) if rng.randf() < 0.3 else base.lightened(jitter)
 					if y < 3 + (x * 7 % 5) / 2:
 						c = Color("f4f9ff")
+				"chequered":
+					c = base if (x / 4 + y / 4) % 2 == 0 else Color("35353f")
 				"planks":
 					c = base.darkened(0.2) if y % 4 == 3 else base.lightened(jitter * 0.5)
 					if y % 4 != 3 and x == (4 if (y / 4) % 2 == 0 else 11):

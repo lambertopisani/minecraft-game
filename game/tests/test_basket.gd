@@ -82,11 +82,22 @@ func test_a_block_that_never_arrives_comes_back() -> void:
 
 
 func test_every_block_can_be_collected_somehow() -> void:
+	var in_nature := {}
+	for landscape in Landscapes.ALL:
+		var land := VoxelWorld.new(16, 16)
+		TerrainGen.generate(land, 4242, landscape)
+		for chunk in land.chunks:
+			for id in Blocks.COUNT:
+				if not in_nature.has(id) and chunk.data.has(id):
+					in_nature[id] = true
+		for block in BasketView.FROM:
+			if BasketView.FROM[block] == landscape:
+				assert_true(land.chunks.any(func(c): return c.data.has(block)), "%s on %s" % [Blocks.display_name(block), landscape])
 	for block in Blocks.PALETTE:
 		if not Basket.holds(block):
 			assert_true(Basket.NEVER_HELD.has(block))
 			continue
-		assert_true(Finds.KINDS.has(block) or Basket.gives(block)[0] == block, Blocks.display_name(block))
+		assert_true(Finds.KINDS.has(block) or in_nature.has(block), Blocks.display_name(block))
 	for block in Finds.KINDS:
 		assert_true(Basket.holds(block), "something to pick that no basket holds")
 

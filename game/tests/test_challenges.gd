@@ -233,7 +233,7 @@ func test_every_child_gets_all_pictures_and_models() -> void:
 		assert_eq(little, Challenges.on_page(page, "big"))
 		assert_true(little.size() >= 14, page)
 	for name in ["plane", "submarine", "control_tower", "runway", "helicopter", "rocket", "boat", "train",
-			"truck", "castle", "bridge", "robot"]:
+			"truck", "castle", "bridge", "robot", "race_car"]:
 		assert_false(Challenges.get_one("build_" + name).is_empty(), name)
 		assert_false(Challenges.get_one("paint_" + name).is_empty(), name)
 
@@ -326,3 +326,11 @@ func test_robot_on_the_island() -> void:
 	assert_eq(robot.side, 1)
 	commands.undo()
 	assert_eq(world.get_block(Vector3i(30, 11, 25)), Blocks.AIR, "Undo takes its blocks back")
+
+
+func test_an_island_without_animals_has_no_animal_challenges() -> void:
+	for age in ProfileService.AGES:
+		var all := Challenges.on_page("more", age)
+		var calm := Challenges.on_page("more", age, false)
+		assert_true(calm.size() < all.size() and calm.size() > 5, age)
+		assert_false(calm.any(func(c): return c["goal"]["type"] in ["pet", "bring"]), age)

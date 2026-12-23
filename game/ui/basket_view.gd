@@ -15,6 +15,7 @@ const INK := Color("1d3557")
 const FROM := {
 	Blocks.SAND: Landscapes.BEACH, Blocks.PALM: Landscapes.BEACH, Blocks.SNOW: Landscapes.SNOW,
 	Blocks.ICE: Landscapes.SNOW, Blocks.PINE: Landscapes.SNOW, Blocks.CACTUS: Landscapes.DESERT,
+	Blocks.ROAD: Landscapes.RACE_TRACK, Blocks.CHEQUERED: Landscapes.RACE_TRACK,
 }
 
 var _hud: Hud

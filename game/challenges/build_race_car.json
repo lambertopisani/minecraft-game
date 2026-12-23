@@ -1,0 +1,26 @@
+{
+  "age": ["little", "big"],
+  "order": 14,
+  "area": "engineering",
+  "say": {
+    "en": "Build a race car! Start with the wheels.",
+    "es": "¡Haz un coche de carreras! Empieza por las ruedas."
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "K": "black",
+      "W": "white",
+      "S": "stone",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow"
+    },
+    "layers": [
+      ["..KK....KK..", "W.S..RRRS...", "W.S.RRRRRRR.", "WRRRRRRRRRR.", "W.S.RRRRRRR.", "W.S..RRRS...", "..KK....KK.."],
+      ["..KK....KK..", "............", "....RRRRRR..", "...RBYRRRRR.", "....RRRRRR..", "............", "..KK....KK.."],
+      ["............", "............", "............", "......RRR.K.", "............", "............", "............"],
+      ["............", "..........WW", "..........WW", "..........WW", "..........WW", "..........WW", "............"]
+    ]
+  }
+}

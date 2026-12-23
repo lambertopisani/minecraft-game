@@ -1,0 +1,20 @@
+{
+  "age": ["little", "big"],
+  "order": 17,
+  "area": "creativity",
+  "say": {
+    "en": "Paint the race car!",
+    "es": "¡Pinta el coche de carreras!"
+  },
+  "goal": {
+    "type": "paint",
+    "colours": {
+      "K": "black",
+      "R": "red",
+      "B": "blue",
+      "Y": "yellow",
+      "O": "orange"
+    },
+    "picture": ["BB..........", "BB...YY.....", "RR..YYYY....", "RRRRRRRRR...", "RRRRRRRRRRR.", "RKKRROORRKKR", "KKKKRRRRKKKK", "KKKK....KKKK", ".KK......KK."]
+  }
+}

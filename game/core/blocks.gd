@@ -30,20 +30,24 @@ const ICE := 20
 const CACTUS := 21
 const PALM := 22
 const PINE := 23
+const BLACK := 24
+const ROAD := 25
+const CHEQUERED := 26
 
-const COUNT := 24
+const COUNT := 27
 
 ## Order of blocks in the picture bar at the bottom of the screen.
 const PALETTE: Array[int] = [
 	GRASS, DIRT, STONE, SAND, PLANKS, LOG, LEAVES, BRICK, WATER,
-	RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, WHITE,
-	SNOW, ICE, CACTUS, PALM, PINE,
+	RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, WHITE, BLACK,
+	SNOW, ICE, CACTUS, PALM, PINE, ROAD, CHEQUERED,
 ]
 
 ## The bar shows one group at a time, so the pictures can be big. Each entry is
 ## the place in PALETTE where a group starts: things from nature and for
-## building, then colours, then things from the snow, the beach and the desert. Keys 1 to 9 reach every block of a group.
-const GROUPS: Array[int] = [0, 9, 17]
+## building, then colours, then things from the snow, the beach, the desert
+## and the race track. Keys 1 to 9 reach every block of a group.
+const GROUPS: Array[int] = [0, 9, 18]
 const COLOURS := 1  # the group to paint with
 
 ## Each face is [pattern, colour]. Patterns are drawn by TextureAtlas.
@@ -95,6 +99,12 @@ static var DEFS: Dictionary = {
 		"top": ["palm", Color("7cc04b")], "side": ["palm", Color("7cc04b")], "bottom": ["palm", Color("7cc04b")]},
 	PINE: {"name": "Pine branches", "solid": true, "opaque": true, "breakable": true,
 		"top": ["snow", Color("f4f9ff")], "side": ["pine", Color("2f7358")], "bottom": ["leaves", Color("2f7358")]},
+	BLACK: {"name": "Black", "solid": true, "opaque": true, "breakable": true,
+		"top": ["soft", Color("35353f")], "side": ["soft", Color("35353f")], "bottom": ["soft", Color("35353f")]},
+	ROAD: {"name": "Road", "solid": true, "opaque": true, "breakable": true,
+		"top": ["speckle", Color("5b5c68")], "side": ["speckle", Color("5b5c68")], "bottom": ["speckle", Color("5b5c68")]},
+	CHEQUERED: {"name": "Chequered", "solid": true, "opaque": true, "breakable": true,
+		"top": ["chequered", Color("f5f5f0")], "side": ["chequered", Color("f5f5f0")], "bottom": ["chequered", Color("f5f5f0")]},
 }
 
 # Fast lookup tables, built once from DEFS (index = block id).

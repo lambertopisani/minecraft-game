@@ -41,8 +41,9 @@ static func page_of(c: Dictionary) -> String:
 
 ## What is on one of those pages for a "little" or a "big" player, in order.
 ## Everybody gets all pictures and all models; only the rest differs by age.
-static func on_page(page: String, age: String) -> Array:
-	return for_age(age).filter(func(c): return page_of(c) == page)
+## Without animals on the island, the ones that need them are left out.
+static func on_page(page: String, age: String, animals_here := true) -> Array:
+	return for_age(age).filter(func(c): return page_of(c) == page and (animals_here or not c["goal"]["type"] in ["pet", "bring"]))
 
 
 static func for_age(age: String) -> Array:

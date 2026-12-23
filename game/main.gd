@@ -40,6 +40,7 @@ var voice := Voice.new()
 var selected := 0
 var smoke := false
 var timings := {}
+var _calm := false  # this PC's island has no night, weather or animals
 var _tint := Color.WHITE  # what the time of day last coloured everything with
 var _ghost: MeshInstance3D
 var _highlight: MeshInstance3D
@@ -210,6 +211,9 @@ func _open_home(landscape: String) -> void:
 func _wake_nature(start: Vector3) -> void:
 	var time = meta.get("time")
 	clock.time = fposmod(time, 1.0) if time is float and is_finite(time) else DayClock.MORNING
+	_calm = Landscapes.is_calm(Landscapes.of(meta))
+	if _calm:
+		clock.time = DayClock.SUNSET / 2.0  # and there it stays
 	weather = Weather.new(Landscapes.of(meta), meta.get("weather"))
 	herd = AnimalHerd.new(world, 12345 if smoke else 0)
 	herd.player_at = _player_at
@@ -527,10 +531,14 @@ func _make_player() -> void:
 	player.find_animal = func(eye, direction, reach): return animals.aimed_at(eye, direction, reach)
 
 
-## Middle of the island, on top of the ground (searching outwards for dry land).
+## Middle of the island, on top of the ground (searching outwards for dry land), or
+## the pit lane of a race track.
 func _spawn_point() -> Vector3:
 	var cx := world.size_x() / 2
 	var cz := world.size_z() / 2
+	if Landscapes.of(meta) == Landscapes.RACE_TRACK:
+		var at := RaceTrack.start(world)
+		return Vector3(at.x + 0.5, world.surface_y(at.x, at.y) + 1.0, at.y + 0.5)
 	for r in range(0, 64, 2):
 		for p in [Vector2i(cx + r, cz), Vector2i(cx - r, cz), Vector2i(cx, cz + r), Vector2i(cx, cz - r)]:
 			var y := world.surface_y(p.x, p.y)
@@ -578,8 +586,9 @@ func _process(delta: float) -> void:
 ## Time passes, and the animals of this PC's own island live. During a visit the
 ## other PC says where they are; the clock only fills in between its messages.
 func _live(delta: float) -> void:
-	clock.advance(delta)
-	if herd:
+	if visiting or not _calm:
+		clock.advance(delta)
+	if herd and not _calm:
 		weather.advance(delta)
 	weather.glide(delta)
 	if herd and herd.tick(delta, clock.daylight()):
@@ -1572,7 +1581,7 @@ func _show_challenges() -> void:
 		return
 	var open := shared if shared else run
 	panel.challenges.show_all(profiles.age_of(profiles.current_id), profiles.stars_of(profiles.current_id),
-		open.challenge["id"] if open else "", _others_here())
+		open.challenge["id"] if open else "", _others_here(), "", not _animal_list().is_empty())
 	_update_pause()
 
 
@@ -1648,7 +1657,7 @@ func _begin_marks() -> void:
 		marks.queue_free()
 		marks = null
 	if run:
-		run.free = not profiles.copies_colours(profiles.current_id)
+		run.free = run.goal.get("own_colours", false) or not profiles.copies_colours(profiles.current_id)
 		run.check()
 		marks = ChallengeMarks.new(run)
 		add_child(marks)

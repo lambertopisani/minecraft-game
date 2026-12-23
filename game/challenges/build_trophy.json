@@ -1,0 +1,27 @@
+{
+  "age": ["little", "big"],
+  "order": 17,
+  "area": "engineering",
+  "say": {
+    "en": "Build the golden cup for the winners!",
+    "es": "¡Haz la copa dorada para los ganadores!"
+  },
+  "goal": {
+    "type": "build",
+    "colours": {
+      "K": "black",
+      "Y": "yellow",
+      "R": "red"
+    },
+    "layers": [
+      ["..KKKKK..", "..KKKKK..", "..KKKKK..", "..KKKKK..", "..KKKKK.."],
+      [".........", "...KKK...", "...KKK...", "...KKK...", "........."],
+      [".........", ".........", "....Y....", ".........", "........."],
+      [".........", ".........", "....Y....", ".........", "........."],
+      [".........", "...YYY...", "...YYY...", "...YYY...", "........."],
+      ["..YYYYY..", "..Y...Y..", "YYY...YYY", "..Y...Y..", "..YYYYY.."],
+      ["..YYYYY..", "..Y...Y..", "Y.Y...Y.Y", "..Y...Y..", "..YYRYY.."],
+      ["..YYYYY..", "..Y...Y..", "YYY...YYY", "..Y...Y..", "..YYYYY.."]
+    ]
+  }
+}

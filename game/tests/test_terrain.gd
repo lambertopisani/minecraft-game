@@ -48,6 +48,8 @@ func test_landscapes() -> void:
 		Landscapes.BEACH: [Blocks.SAND, Blocks.GRASS, Blocks.PALM, Blocks.WATER],
 		Landscapes.SNOW: [Blocks.SNOW, Blocks.PINE, Blocks.ICE, Blocks.WATER],
 		Landscapes.DESERT: [Blocks.SAND, Blocks.CACTUS, Blocks.GRASS, Blocks.PALM, Blocks.WATER],
+		Landscapes.RACE_TRACK: [Blocks.GRASS, Blocks.ROAD, Blocks.RED, Blocks.WHITE, Blocks.CHEQUERED, Blocks.LEAVES, Blocks.WATER],
+		Landscapes.PLAIN: [Blocks.GRASS, Blocks.LEAVES, Blocks.WATER],
 	}
 	for landscape in Landscapes.ALL:
 		for seed_value in [3, 2026]:
@@ -66,3 +68,31 @@ func test_landscapes() -> void:
 			for block in needs[landscape]:
 				assert_true(tops.has(block), "%s %d has %s" % [landscape, seed_value, Blocks.display_name(block)])
 			assert_true(dry > 5000, "%s %d has room to build: %d" % [landscape, seed_value, dry])
+
+
+## Cars will drive here later: one closed loop, level, wide enough, with nothing in the way.
+func test_the_race_track_can_be_driven() -> void:
+	var line := RaceTrack.line()
+	assert_true(line.size() > 600, "long enough: %d" % line.size())
+	for seed_value in [3, 2026]:
+		var w := VoxelWorld.new(16, 16)
+		TerrainGen.generate(w, seed_value, Landscapes.RACE_TRACK)
+		var m := Vector2(RaceTrack.middle(w))
+		var wrong := 0
+		for i in line.size():
+			var here := line[i]
+			var next := line[(i + 1) % line.size()]
+			assert_true(here.distance_to(next) < 1.0, "no gap at %d" % i)
+			var side := (next - here).normalized().orthogonal()
+			for off in range(-4, 5):
+				var p := here + side * off + m
+				wrong += int(not w.get_block_xyz(roundi(p.x), RaceTrack.HEIGHT, roundi(p.y)) in [Blocks.ROAD, Blocks.CHEQUERED, Blocks.WHITE, Blocks.RED])
+				for up in range(1, 6):
+					wrong += int(w.get_block_xyz(roundi(p.x), RaceTrack.HEIGHT + up, roundi(p.y)) != Blocks.AIR)
+		assert_eq(wrong, 0, "seed %d" % seed_value)
+		var start := RaceTrack.start(w)
+		assert_eq(w.surface_y(start.x, start.y), RaceTrack.HEIGHT, "a new player stands on the ground")
+	# No two parts of the road touch each other.
+	for i in range(0, line.size(), 4):
+		for j in range(i + 60, line.size() - maxi(0, 60 - i), 4):
+			assert_true(line[i].distance_to(line[j]) > 2.0 * RaceTrack.KERB + 2.0, "%s and %s" % [line[i], line[j]])

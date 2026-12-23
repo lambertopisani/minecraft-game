@@ -15,6 +15,7 @@ const GROUND: Array[int] = [Blocks.GRASS, Blocks.SAND, Blocks.SNOW]
 ## What each kind gives. A flower gives blocks of its colour.
 const KINDS: Array[int] = [
 	Blocks.RED, Blocks.ORANGE, Blocks.YELLOW, Blocks.GREEN, Blocks.BLUE, Blocks.PURPLE, Blocks.PINK, Blocks.WHITE,
+	Blocks.BLACK,
 	Blocks.BRICK, Blocks.PLANKS,
 ]
 

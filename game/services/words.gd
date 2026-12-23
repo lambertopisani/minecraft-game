@@ -29,10 +29,16 @@ const SPANISH := {
 		"¡Vamos a hacer una isla con nieve!",
 	"Let's make a desert island!":
 		"¡Vamos a hacer una isla con desierto!",
+	"Let's make a race track island!":
+		"¡Vamos a hacer una isla con pista de carreras!",
+	"Let's make an island just for building!":
+		"¡Vamos a hacer una isla solo para construir!",
 	# The landscapes ("Snow" is also a block)
 	"Meadow": "El prado",
 	"Beach": "La playa",
 	"Desert": "El desierto",
+	"Race track": "La pista de carreras",
+	"Just building": "Solo construir",
 	"The island could not be moved to the recycle bin. Nothing was deleted.":
 		"No se pudo mover la isla a la papelera. No se borró nada.",
 	"Choose a photo":
@@ -233,11 +239,14 @@ const SPANISH := {
 	"Purple": "El color morado",
 	"Pink": "El color rosa",
 	"White": "El color blanco",
+	"Black": "El color negro",
 	"Snow": "La nieve",
 	"Ice": "El hielo",
 	"Cactus": "El cactus",
 	"Palm leaves": "Las hojas de la palmera",
 	"Pine branches": "Las ramas del pino",
+	"Road": "La carretera",
+	"Chequered": "Los cuadros de la meta",
 }
 
 

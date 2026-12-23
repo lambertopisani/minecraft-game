@@ -286,6 +286,20 @@ func _play_basket() -> void:
 		and c.basket.count(block) == 1, "building freely leaves the basket alone")
 
 
+## The island only for building: no animals and no challenges with them, and it stays day.
+func _calm_island() -> void:
+	var time: float = main.clock.time
+	main.weather.left = 0.0
+	await _frames(30)
+	_check(main.clock.time == time and main.clock.daylight() == 1.0, "it stays day")
+	_check(main.weather.kind == Weather.CLEAR, "and no clouds come")
+	_check(main.animals.views.is_empty(), "nobody lives there")
+	await _star_page()
+	await _click(_named("Tab_more"))
+	_check(_named("pet_three") == null and _named("robot_straight") != null, "no challenges with animals")
+	await _click(_icon("close"))
+
+
 func _play() -> void:
 	await _until(func(): return main._menu_ready, "the menu")
 	var said: Voice = main.voice
@@ -343,7 +357,7 @@ func _play() -> void:
 	await _press_key(KEY_3)
 	_check(Blocks.PALETTE[main.selected] == Blocks.YELLOW, "3 is the third colour")
 	await _press_key(KEY_9)
-	_check(Blocks.PALETTE[main.selected] == Blocks.YELLOW, "there is no ninth colour")
+	_check(Blocks.PALETTE[main.selected] == Blocks.BLACK, "9 is the last colour")
 	await _shoot("colours")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _click(main.hud._group_tabs[0])
@@ -396,8 +410,9 @@ func _play() -> void:
 		await _new_island(landscape)
 		await _until(func(): return _playing() and main.home_open, "island %d" % (i + 2))
 		_check(main.meta["landscape"] == landscape, "island %d: %s" % [i + 2, landscape])
-		if i < 3:
-			await _shoot("island-" + landscape)
+		await _shoot("island-" + landscape)
+		if landscape == Landscapes.PLAIN:
+			await _calm_island()
 	_check(main.saves.list_islands().size() == 6, "six islands")
 	var open_now: String = main.world_name
 	await _to_islands()
