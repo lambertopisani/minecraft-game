@@ -26,6 +26,10 @@
 
 ![What will the new island be like?](landscapes-en.png)
 
+## The eight ways to play
+
+![The eight ways to play](modes-en.png)
+
 ## The game screen
 
 ![The game screen](game-en.png)
@@ -49,6 +53,10 @@
 ## Build a model
 
 ![Build a model](model-en.png)
+
+## Animals and numbers
+
+![Animals and numbers](animals-en.png)
 
 ## The robot
 
