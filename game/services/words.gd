@@ -13,6 +13,24 @@ static var language := "es"
 static var extra := {}
 
 const SPANISH := {
+	"%s is on the list twice. See Grown-ups, Settings of the game.":
+		"%s está dos veces en la lista. Mira en Adultos, Ajustes del juego.",
+	"%s is on the list twice, each with their own minutes and limit. Is it the same child?":
+		"%s está dos veces en la lista, cada vez con sus minutos y su límite. ¿Es el mismo niño?",
+	"Make it one":
+		"Unir en uno",
+	"Make one player of these two?":
+		"¿Unir estos dos jugadores en uno?",
+	"Points and today's minutes are added up, and the lower limit stays. Also on the linked PCs, when they next meet. This cannot be undone.":
+		"Se suman los puntos y los minutos de hoy, y queda el límite más bajo. También en los PC vinculados, cuando se encuentren. No se puede deshacer.",
+	"Keep both":
+		"Dejar los dos",
+	"%s is already on the list. Is it you?":
+		"%s ya está en la lista. ¿Eres tú?",
+	"No, I am somebody else":
+		"No, soy otra persona",
+	"Do you already play on another PC? Link this PC first. Then you are on the list.":
+		"¿Ya juegas en otro PC? Vincula primero este PC. Así ya estarás en la lista.",
 	"Version %d":
 		"Versión %d",
 	"Versions of the game":
@@ -507,8 +525,10 @@ const SPANISH := {
 		"Tiempo de juego al día",
 	"Choose for each child":
 		"Elegir para cada niño",
-	"Today: %d min":
-		"Hoy: %d min",
+	"Played today: %d min":
+		"Ha jugado hoy: %d min",
+	"Played today: %d min\nStill left: %d min":
+		"Ha jugado hoy: %d min\nLe quedan: %d min",
 	"Off":
 		"No",
 	"Somebody else plays":

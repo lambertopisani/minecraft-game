@@ -10,7 +10,7 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "versions"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "join", "versions"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel

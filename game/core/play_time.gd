@@ -47,13 +47,35 @@ func set_limit(minutes: int, on: String) -> void:
 	var could_play := left(on) != 0
 	limit = minutes
 	limit_when = maxi(int(Time.get_unix_time_from_system()), limit_when + 1)
-	if could_play and limit > 0:
-		extra = clampi(used(on) + WARNING - limit * 60, extra, DAY)
+	if could_play:
+		at_least(WARNING, on)
 
 
 func give_more(on: String) -> void:
 	_start(on)
 	extra = clampi(used(on) - limit * 60, extra, DAY - MORE) + MORE  # counts from now, also after the limit went down
+
+
+## At least so many seconds are left on that day.
+func at_least(seconds: int, on: String) -> void:
+	_start(on)
+	if limit > 0:
+		extra = clampi(used(on) + seconds - limit * 60, extra, DAY)
+
+
+## The same child was on the list twice: both times count, and the lower limit.
+func join(other: PlayTime, on: String) -> void:
+	var could_play := left(on) != 0
+	_start(on)
+	if other.day == on:
+		for pc in other.pcs:
+			played(pc, other.pcs[pc], on)
+		extra = maxi(extra, other.extra)
+	if other.limit > 0 and (limit == 0 or other.limit < limit):
+		limit = other.limit
+	limit_when = maxi(int(Time.get_unix_time_from_system()), maxi(limit_when, other.limit_when) + 1)
+	if could_play:
+		at_least(WARNING, on)
 
 
 func _start(on: String) -> void:

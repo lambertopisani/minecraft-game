@@ -76,6 +76,7 @@ var desk: ParentDesk  # what a parent can do to this PC
 var parent_host: ParentHost  # lets a parent's PC do so
 var guest: NetGuest  # set while joining or visiting another island
 var visiting := false
+var _told_twins := false
 var _linking := false  # a grown-up is linking this PC with another one
 var _link: NetGuest  # set while doing so
 var _code := ""  # typed to link this PC
@@ -126,7 +127,9 @@ func _ready() -> void:
 	profiles = ProfileService.new(data if data != "" else "user://")
 	voice.on = store.voice
 	add_child(voice)
-	collecting = Collecting.new(BasketService.new(data if data != "" else "user://"), hud,
+	var baskets := BasketService.new(data if data != "" else "user://")
+	baskets.joined = profiles.joined
+	collecting = Collecting.new(baskets, hud,
 		func(): return profiles.players.map(func(p): return p["id"]))
 	add_child(collecting)
 	collecting.prompt.connect(voice.say)
@@ -1004,6 +1007,7 @@ func _make_together() -> void:
 	panel.player_chosen.connect(_on_player_chosen)
 	panel.name_edit_pressed.connect(_edit_player)
 	panel.name_entered.connect(_on_name_entered)
+	panel.other_child_pressed.connect(func(): panel.show_pictures("", "", profiles.taken_pictures("")))
 	panel.picture_chosen.connect(_on_picture_chosen)
 	panel.color_chosen.connect(_on_color_chosen)
 	panel.add_photo_pressed.connect(func(id):
@@ -1065,6 +1069,7 @@ func _show_players() -> void:
 		return
 	_look_at_versions()
 	panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
+	_tell_about_twins()
 	_update_pause()
 
 
@@ -1097,9 +1102,18 @@ func _start_newer() -> void:
 func _on_players_changed() -> void:
 	if panel.mode() == "players":
 		panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
+		_tell_about_twins()
 	if host:
 		host.send_players()
 	_tell_my_name()
+
+
+func _tell_about_twins() -> void:
+	var twins := profiles.twins()
+	if twins.is_empty() or _told_twins:
+		return
+	_told_twins = true  # once each time the game starts
+	panel.toast("friends", Words.t("%s is on the list twice. See Grown-ups, Settings of the game.") % profiles.name_of(twins[0]), 12.0)
 
 
 ## id "" means a new player.
@@ -1110,6 +1124,10 @@ func _edit_player(id: String) -> void:
 
 func _on_name_entered(id: String, text: String) -> void:
 	_new_name = text
+	var same := profiles.with_name(text) if id == "" else []
+	if not same.is_empty():
+		panel.show_same_name(same.slice(0, 4), text)
+		return
 	panel.show_pictures(id, profiles.picture_of(id), profiles.taken_pictures(id))
 
 

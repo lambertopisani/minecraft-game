@@ -300,7 +300,9 @@ Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of pl
 | When they arrive | A change makes this PC visit every PC it sees at once (`Sharing.spread`), and removing a PC does so too | Nobody needs to open a page there. |
 | Who may stop play | A linked PC, with the PIN of the PC that stops. Only pause, end and go on; everything else needs a parent's PC | One click for all, without more power for a child's PC. |
 | A PC without a PIN | Does it | The PIN was asked for on the sending PC. |
-| Play time | `PlayTime` per player: seconds per PC for today, the highest number per PC counts. Sent every two minutes, when it is up and when the child changes | Adding up over PCs, in any order, without counting twice. |
+| Play time | `PlayTime` per player: seconds per PC for today, the highest number per PC counts. Sent every two minutes, when it is up, when the child changes or does nothing for a minute; the page for grown-ups fetches it | Adding up over PCs, in any order, without counting twice. |
+| A limit from another PC | The child's PC adds what is missing to a whole warning (`ParentDesk._warn_before_a_new_limit`) | The other PC may not know the latest minutes. |
+| The same child twice | `ProfileService.join`: the one with more points stays, the other is removed, and the removal says who stays | No other message, so older versions still understand it: they only see a removed player. |
 | Time is up | Only the child on this PC stops; the island goes on for visitors | It is a limit per child, not per island. |
 | Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
 | Network version | 13 | In a race, old and new cars would not be equally fast. |

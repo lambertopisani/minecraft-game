@@ -30,6 +30,7 @@ signal player_chosen(id: String)
 ## id "" stands for a new player.
 signal name_edit_pressed(id: String)
 signal name_entered(id: String, text: String)
+signal other_child_pressed
 signal picture_chosen(id: String, picture: String)
 signal color_chosen(id: String, color: int)
 signal add_photo_pressed(id: String)
@@ -493,6 +494,27 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 		grid.add_child(looking)
 
 
+## Somebody new typed a name that is on the list. Mostly it is the same child, on another PC or in
+## another Windows account. Twice on the list would mean two times and two limits.
+func show_same_name(ids: Array, text: String) -> void:
+	_new_page("same_name", Words.t("%s is already on the list. Is it you?") % text)
+	_ask("Who is playing?")
+	var x := PAGE.x / 2 - 110.0 * ids.size()
+	for i in ids.size():
+		var b := _card_button(Color("fff3c4"), func(): player_chosen.emit(ids[i]))
+		b.name = "Same_%d" % i
+		b.position = Vector2(x + 220 * i + 10, 130)
+		var pic := _icon(_portrait(profiles.player(ids[i])), 104)
+		pic.position = Vector2(48, 6)
+		b.add_child(pic)
+		b.add_child(_name_label(profiles.name_of(ids[i]), Vector2(4, 112), Vector2(192, 40)))
+		_page.add_child(b)
+	var no := _text_button(Words.t("No, I am somebody else"), Vector2(420, 90), func(): other_child_pressed.emit())
+	no.name = "SomebodyElse"
+	no.position = Vector2(PAGE.x / 2 - 210, 400)
+	_page.add_child(no)
+
+
 func _name_label(text: String, at: Vector2, area: Vector2, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -692,6 +714,9 @@ func show_name(id: String, old_name: String) -> void:
 	_add_language_button(func(): show_name(id, _typed))
 	if id == "":
 		_add_link_button(Vector2(22, PAGE.y - 104))
+		if profiles.players.is_empty():
+			_text(Words.t("Do you already play on another PC? Link this PC first. Then you are on the list."), 20,
+				Vector2(150, PAGE.y - 58), Vector2(800, 50), HORIZONTAL_ALIGNMENT_LEFT)
 	else:
 		var bin := _picture_button(ICONS["bin"], Vector2(96, 96), func(): remove_pressed.emit(id))
 		bin.position = Vector2(36, PAGE.y - 148)
