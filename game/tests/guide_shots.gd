@@ -158,6 +158,7 @@ func _pages() -> void:
 	panel.close()
 	main.hud.hide_loading()
 	main.hud.show_click_card(false)
+	panel.show_language()
 	panel.set_players({0: true, 1: true, 2: true}, 0, {0: "Papa", 1: "Anna", 2: "Leo"},
 		{0: NetProtocol.COLORS[0], 1: NetProtocol.COLORS[1], 2: NetProtocol.COLORS[2]})
 	await _shoot("game")

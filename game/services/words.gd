@@ -413,6 +413,16 @@ const SPANISH := {
 		"Solo tú ves esta isla.",
 	"Open the game on both PCs, on the same Wi-Fi (not a guest network).":
 		"Abre el juego en los dos PCs, con la misma Wi-Fi (no una red de invitados).",
+	"Hello!":
+		"¡Hola!",
+	"I love it!":
+		"¡Me encanta!",
+	"Come to me!":
+		"¡Ven conmigo!",
+	"Look at this!":
+		"¡Mira esto!",
+	"Well done!":
+		"¡Muy bien!",
 	"Pick your colour!":
 		"¡Elige tu color!",
 	"Play together":

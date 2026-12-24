@@ -282,7 +282,7 @@ together, because points earned on a PC that has not heard of the reset yet are 
 | Let go of the mouse | Esc |
 | Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
 | Play together: open your island or visit another | P, or the friends button |
-| Send a picture to the others (wave, heart, come here, look, thumbs up) | X C V B N, or click it |
+| Send a picture to the others: hello (X), I love it (C), come to me (V), look at this (B), well done (N) | Press the key, or click it |
 | Show speed (frames per second) | F3 |
 
 A see-through block shows where your next block will go. Nothing can be

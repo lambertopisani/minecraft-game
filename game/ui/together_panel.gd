@@ -93,6 +93,7 @@ var parents := ParentPages.new(self)
 var _shade: ColorRect
 var _page: Panel
 var _emotes: VBoxContainer
+var _emote_words: Array[Label] = []
 var _seats: HBoxContainer
 var _toast: PanelContainer
 var _toast_icon: TextureRect
@@ -887,10 +888,25 @@ func _build_emotes() -> void:
 		key.position = Vector2(-26, 22)
 		_outline(key, 24)
 		b.add_child(key)
+		var word := Label.new()
+		word.position = Vector2(-216, 24)
+		word.size = Vector2(180, 32)
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_outline(word, 22)
+		b.add_child(word)
+		_emote_words.append(word)
 		_emotes.add_child(b)
+	show_language()
 	_emotes.visible = false
 	add_child(_emotes)
 	move_child(_emotes, 0)
+
+
+## What each picture says to the others, next to its key.
+func show_language() -> void:
+	var words := [Words.t("Hello!"), Words.t("I love it!"), Words.t("Come to me!"), Words.t("Look at this!"), Words.t("Well done!")]
+	for i in _emote_words.size():
+		_emote_words[i].text = words[i]
 
 
 func _build_seats() -> void:

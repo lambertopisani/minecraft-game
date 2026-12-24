@@ -1114,6 +1114,7 @@ func _switch_language() -> void:
 	driving.view.show_language()
 	driving.racing.view.show_language()
 	rewards.view.show_language()
+	panel.show_language()
 	panel.draw_again()
 
 
