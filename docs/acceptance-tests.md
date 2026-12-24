@@ -38,8 +38,8 @@ By hand, on **both** laptops, using the exported `.exe`:
 - [ ] **Backups.** Open `%APPDATA%\KidsBlocks\backups`: there is a zip for
       each time the game was opened (at most 10).
 - [ ] **Offline.** Turn Wi-Fi off and start the game: it works the same.
-- [ ] **Kid test.** The 7 year old can play for 10 minutes with only a
-      demonstration of the controls. Note what the 5 year old struggles with;
+- [ ] **Kid test.** The older child can play for 10 minutes with only a
+      demonstration of the controls. Note what the younger child struggles with;
       that list drives Milestone 3.
 
 ## Milestone 2: playing together
@@ -93,8 +93,8 @@ By hand:
       repeats it. For a younger child, choosing a block says its name.
 - [ ] **Language.** The Español button on "who is playing" changes the words and the voice to
       English and back, and the choice is still there after a restart.
-- [ ] **Kid test.** The 5 year old starts the game, builds and stops (red button) without help.
-- [ ] **Seventh island.** The 5 year old makes a 7th island and chooses which one goes,
+- [ ] **Kid test.** The younger child starts the game, builds and stops (red button) without help.
+- [ ] **Seventh island.** The younger child makes a 7th island and chooses which one goes,
       by pictures only. A quick click on the green tick deletes nothing.
 - [ ] **Own place.** Two children take turns on one PC and island. Each goes on where they were.
 - [ ] **A new PC.** On a PC where nobody has played, Link PC on the first page shows the
@@ -117,7 +117,7 @@ Automated (run on every push):
 By hand, with the new `.exe` on every PC (older versions cannot play with it):
 
 - [ ] **Old island.** Everything that was built is still there, and there are animals now.
-- [ ] **Petting.** The 5 year old finds an animal, pets it and brings it home without help.
+- [ ] **Petting.** The younger child finds an animal, pets it and brings it home without help.
 - [ ] **Building near animals.** Holding the mouse button to build still works when one walks by.
 - [ ] **Night.** Play for 12 minutes: it gets dark slowly, animals sleep, building is still easy to see,
       and nobody finds it scary. Five minutes later it is day.
@@ -136,8 +136,8 @@ Automated (run on every push):
 
 By hand, with the new `.exe` on every PC (older versions cannot play with it):
 
-- [ ] **Painting.** The 5 year old opens the star, picks a picture and paints it without help.
-- [ ] **Model.** The 7 year old builds the plane layer by layer, and finds the eye button.
+- [ ] **Painting.** The younger child opens the star, picks a picture and paints it without help.
+- [ ] **Model.** The older child builds the plane layer by layer, and finds the eye button.
 - [ ] **Anything for anyone.** Each child opens one painting and one model.
 - [ ] **Large models.** With the castle, the eye button shows all of it.
 - [ ] **Colours.** With *Follow the leader* on, a wrong colour does not count and can be painted over.
@@ -157,7 +157,7 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 
 - [ ] **Window.** The game starts maximized, with the taskbar and the title bar visible.
 - [ ] **Old island.** It looks as it did, with everything that was built.
-- [ ] **Picking.** The 5 year old makes a snow island without help.
+- [ ] **Picking.** The younger child makes a snow island without help.
 - [ ] **Weather.** Within about ten minutes on a meadow it rains, and then there is a rainbow opposite the sun. Inside a house it stays dry.
 - [ ] **Together.** On two PCs the rain starts at the same time.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30, maximized, on each landscape, while it rains or snows.
@@ -173,7 +173,7 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 
 - [ ] **Old island.** It looks as it did, with everything that was built.
 - [ ] **Race track.** Walk once around the track, climb the grandstand, and take a block away and put it back with Undo.
-- [ ] **Race car.** The 7 year old builds the race car. The 5 year old paints the helmet, and their own team's car.
+- [ ] **Race car.** The older child builds the race car. The younger child paints the helmet, and their own team's car.
 - [ ] **Together.** On two PCs, one builds the race car and the other paints it. Both get the star.
 - [ ] **Just building.** After 12 minutes it is still day, with no rain and no animals. A visitor sees the same.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 at the start line of the race track, maximized.
@@ -189,7 +189,7 @@ Automated (run on every push):
 By hand, with the new `.exe` on every PC:
 
 - [ ] **Old race track.** An island with a race track from before has six cars, and everything that was built.
-- [ ] **Alone.** The 5 year old gets in, steers a lap and gets out without help.
+- [ ] **Alone.** The younger child gets in, steers a lap and gets out without help.
 - [ ] **Race for fun.** Two PCs, key 1. Both get a star, and nobody a place.
 - [ ] **Race with a winner.** Two PCs, key 2. The lights turn green at the same time, and both see the same podium.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 while driving a whole lap, maximized.
@@ -205,7 +205,7 @@ Automated (run on every push):
 By hand:
 
 - [ ] **Old island.** With the basket white, everything is as before.
-- [ ] **Collecting.** The 5 year old turns the basket on, picks a flower and builds with it without help.
+- [ ] **Collecting.** The younger child turns the basket on, picks a flower and builds with it without help.
 - [ ] **Used up.** The child understands the picture that shows where to find more.
 - [ ] **Two ways.** On one island, one child collects while the other has all blocks.
 - [ ] **Going along.** Take away snow on a snow island, and place it on a meadow.
