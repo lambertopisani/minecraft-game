@@ -166,6 +166,8 @@ def main():
         subprocess.run(f'"{first}" /S /D={kid_exe.parent}', check=True, timeout=120)
         check(kid_exe.exists() and installed_version() == "1", f"the child's PC has version {installed_version()}")
         check(len(before) == 256 and islands(data) == before, "installing leaves the islands alone")
+        credits = kid_exe.parent / "Credits and licenses.txt"
+        check(credits.exists() and "Godot Engine contributors" in credits.read_text(encoding="utf-8"), "the credits and licenses are next to the game")
         link_file = pathlib.Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Block Island.lnk"
         check(link_file.exists(), "the game is in the start menu")
 
@@ -206,6 +208,7 @@ def main():
 
         subprocess.run([str(kid_exe.parent / "Uninstall.exe"), "/S"], check=True, timeout=60)
         check(until(lambda: not kid_exe.exists() and installed_version() is None, 60), "removing the game removes the program")
+        check(until(lambda: not credits.exists(), 10), "and the credits")
         check(islands(data) == before, "and keeps the islands")
     finally:
         close(dad_exe)

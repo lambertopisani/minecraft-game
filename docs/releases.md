@@ -10,6 +10,8 @@
 
    It needs Godot 4.8 with the export templates, `makensis` (`apt install nsis`, or [NSIS](https://nsis.sourceforge.io/) on Windows) and `openssl`.
    It stops if the version is not newer than those in the folder, or if the key does not fit `PUBLIC_KEY`.
+   Next to the installer it leaves a `.zip` with the installer and `Credits and licenses.txt`. **Give friends the zip**, never the `.exe` alone:
+   the licences of Godot and its parts ask for their text in every copy. The checksum it prints goes into the install manual for friends.
 4. Run it on one PC. The others get it from there (see the README).
 
 ## The secret key
