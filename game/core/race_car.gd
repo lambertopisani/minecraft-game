@@ -2,7 +2,7 @@ class_name RaceCar
 extends RefCounted
 ## Driving one car: speed, steering, bumps and laps. All the steering is up to the child.
 ##
-## Made for a five year old, so nothing can go wrong. There are no crashes: a car
+## Made for young children, so nothing can go wrong. There are no crashes: a car
 ## slides along walls, climbs steps of one block, floats on water, and gently pushes itself
 ## away from other cars. Whoever is stuck for a moment is put back on the road.
 ##
