@@ -82,6 +82,21 @@ For the copying, the game must be open on both PCs; no island has to be shared. 
 that was never linked, only the players made on that PC appear. Names and photos are only sent to PCs
 you linked, inside your home network, and they are encrypted on the way.
 
+### The eight ways to play
+
+Every page of the [guide](docs/guide/README.md) for one of these says the same three things: the goal, how to play and the points.
+
+| | The goal | Points |
+| --- | --- | --- |
+| Free building | Make anything you want | 10 for every 10 minutes of playing, up to 30 a day |
+| The basket (T) | Collect things and build with them | The same |
+| Paint a picture (R) | Fill all the squares with colour | 10 or 20 |
+| Build a model (R) | Finish the plane, the castle or the truck | 10, 20 or 30 |
+| Animals and numbers (R) | Find, count and make small things | 10 or 20 |
+| The robot (R) | Give it the right steps | 10, 20 or 30 |
+| Play together (P) | Build on one island, and win as a team | 10 or 20 each |
+| Races | Drive all the laps and reach the finish | 10, or 15 for winning against others |
+
 ### Islands
 
 ![The page with the islands](docs/images/islands.png)

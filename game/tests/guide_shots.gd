@@ -293,6 +293,7 @@ func _challenges() -> void:
 			for y in box.size.y:
 				for z in box.size.z:
 					main.world.set_block(Vector3i(box.position) + Vector3i(x, y, z), Blocks.AIR)
+	await _pet_challenge()
 	main._on_challenge_chosen("robot_turns")
 	for card in ["forward", "forward", "turn_right"]:
 		main.robots.add(card)
@@ -306,6 +307,30 @@ func _challenges() -> void:
 	me._apply_look()
 	main._select(0)
 	main.hud.show_click_card(false)
+
+
+## Three animals in a row, and the challenge to pet them.
+func _pet_challenge() -> void:
+	var me: Player = main.player
+	var herd: AnimalHerd = main.herd
+	var before := herd.to_list()
+	me.position = Vector3(128.5, main.world.surface_y(128, 128) + 1, 128.5)
+	main._on_challenge_chosen("pet_three")
+	main.hud.show_click_card(false)
+	herd.animals.clear()
+	for one in [[Animals.SHEEP, -2.4], [Animals.PIG, 0.0], [Animals.RABBIT, 2.4]]:
+		herd.add(one[0], me.position + Vector3(one[1], 0, -4.4), PI)
+	for a in herd.animals:
+		a["wait"] = 10000.0
+	me.yaw = 0.0
+	me.pitch = -0.2
+	me._apply_look()
+	main.animals.visible = true
+	await _shoot("animals")
+	main.animals.visible = false
+	main._stop_challenge()
+	main.hud.show_challenge(null, false)
+	herd.from_list(before)
 
 
 ## A child who has collected a few things looks at a flower.

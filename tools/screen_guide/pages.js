@@ -1,6 +1,60 @@
 // Every page of the guide: where each number goes on the 1280 x 720 picture, and
 // what it says in each language. Numbers follow the order of the list. A point
 // without a place becomes a yellow note.
+// The eight ways to play: the goal, how to play, and how to win or earn points. Each is
+// shown above the picture of its own page (play: ...), and all of them on the page "modes".
+// What things are worth is in game/core/points.gd.
+const PLAY = {
+  free: {
+    name: { en: 'Free building', es: 'Construir libre' },
+    goal: { en: 'Make anything you want. You cannot lose.', es: 'Crear lo que tú quieras. No se puede perder.' },
+    how: { en: 'Walk with <k>W</k> <k>A</k> <k>S</k> <k>D</k>, look with the mouse, jump with <k>Space</k>. <b>Left click</b> places a block, <b>right click</b> takes it away. <k>F</k> to fly.', es: 'Camina con <k>W</k> <k>A</k> <k>S</k> <k>D</k>, mira con el ratón y salta con <k>Espacio</k>. El <b>clic izquierdo</b> pone un bloque y el <b>derecho</b> lo quita. <k>F</k> para volar.' },
+    points: { en: '<b>10</b> for every 10 minutes of playing, up to 30 a day.', es: '<b>10</b> por cada 10 minutos de juego, hasta 30 al día.' },
+  },
+  basket: {
+    name: { en: 'The basket', es: 'La canasta' },
+    goal: { en: 'Collect things and build with them.', es: 'Juntar cosas y construir con ellas.' },
+    how: { en: '<k>T</k> to start or stop. <b>Left click</b> picks up flowers, firewood and bricks, and places blocks. <b>Right click</b> takes a block away and puts it in the basket.', es: '<k>T</k> para empezar o terminar. El <b>clic izquierdo</b> recoge flores, leña y ladrillos, y pone bloques. El <b>derecho</b> quita un bloque y lo guarda en la canasta.' },
+    points: { en: 'As in free building: <b>10</b> for every 10 minutes, up to 30 a day. Collecting itself gives none.', es: 'Como al construir libre: <b>10</b> por cada 10 minutos, hasta 30 al día. Juntar cosas no da puntos.' },
+  },
+  paint: {
+    name: { en: 'Paint a picture', es: 'Pintar un dibujo' },
+    goal: { en: 'Fill all the squares of the picture with colour.', es: 'Llenar de color todos los cuadros del dibujo.' },
+    how: { en: '<k>R</k>, the page with the heart, and pick a picture. Choose a colour with <k>1</k> to <k>9</k> or the wheel, and paint with <b>left click</b>. <k>G</k> to see all of it.', es: '<k>R</k>, la página del corazón, y elige un dibujo. Elige un color con <k>1</k> a <k>9</k> o la rueda y pinta con el <b>clic izquierdo</b>. <k>G</k> para verlo entero.' },
+    points: { en: 'You win when every square is painted: a star and <b>10 or 20</b>.', es: 'Ganas cuando todos los cuadros están pintados: una estrella y <b>10 o 20</b>.' },
+  },
+  model: {
+    name: { en: 'Build a model', es: 'Construir un modelo' },
+    goal: { en: 'Finish the plane, the castle or the truck.', es: 'Terminar el avión, el castillo o el camión.' },
+    how: { en: '<k>R</k>, the page with the plane, and pick a model. Fill in the see-through blocks with <b>left click</b>, layer by layer. <k>G</k> to see all of it.', es: '<k>R</k>, la página del avión, y elige un modelo. Llena los bloques transparentes con el <b>clic izquierdo</b>, capa por capa. <k>G</k> para verlo entero.' },
+    points: { en: 'You win with the last block: a star and <b>10, 20 or 30</b>. Harder ones give more.', es: 'Ganas con el último bloque: una estrella y <b>10, 20 o 30</b>. Los más difíciles dan más.' },
+  },
+  more: {
+    name: { en: 'Animals and numbers', es: 'Animales y números' },
+    goal: { en: 'Find, count and make small things.', es: 'Buscar, contar y hacer cosas pequeñas.' },
+    how: { en: '<k>R</k>, the page with the animals, and pick a challenge. Walk with <k>W</k> <k>A</k> <k>S</k> <k>D</k>. <b>Left click</b> pets an animal or places a block.', es: '<k>R</k>, la página de los animales, y elige un reto. Camina con <k>W</k> <k>A</k> <k>S</k> <k>D</k>. El <b>clic izquierdo</b> acaricia un animal o pone un bloque.' },
+    points: { en: 'You win when all the little circles are full: a star and <b>10 or 20</b>.', es: 'Ganas cuando todos los circulitos están llenos: una estrella y <b>10 o 20</b>.' },
+  },
+  robot: {
+    name: { en: 'The robot', es: 'El robot' },
+    goal: { en: 'Give the robot the right steps, to reach the flower or to build.', es: 'Darle al robot los pasos correctos, para llegar a la flor o construir.' },
+    how: { en: '<k>R</k>, the page with the animals, and pick a card with a robot. <b>Click</b> the cards in order, then the green button.', es: '<k>R</k>, la página de los animales, y elige una tarjeta con un robot. Haz <b>clic</b> en las tarjetas en orden y luego en el botón verde.' },
+    points: { en: 'You win when the robot has done it: a star and <b>10, 20 or 30</b>. Try as often as you like.', es: 'Ganas cuando el robot lo logra: una estrella y <b>10, 20 o 30</b>. Prueba las veces que quieras.' },
+  },
+  together: {
+    name: { en: 'Play together', es: 'Jugar juntos' },
+    goal: { en: 'Build on one island, and win as a team.', es: 'Construir en la misma isla y ganar en equipo.' },
+    how: { en: '<k>P</k>: one shares the island, the others click its picture. Greet with <k>X</k> <k>C</k> <k>V</k> <k>B</k> <k>N</k>. With <k>R</k>, pick a card with two figures.', es: '<k>P</k>: uno comparte su isla y los demás hacen clic en su dibujo. Saluda con <k>X</k> <k>C</k> <k>V</k> <k>B</k> <k>N</k>. Con <k>R</k>, elige una tarjeta con dos figuras.' },
+    points: { en: 'You all win when it is done: a star and <b>10 or 20 each</b>.', es: 'Ganan todos al terminarlo: una estrella y <b>10 o 20 cada uno</b>.' },
+  },
+  race: {
+    name: { en: 'Races', es: 'Carreras' },
+    goal: { en: 'Drive all the laps and reach the finish.', es: 'Dar todas las vueltas y llegar a la meta.' },
+    how: { en: 'On an island with a race track, <b>click</b> a car (or <k>E</k>). <k>1</k> starts a race for fun, <k>2</k> one with a winner. Drive with the <b>arrow keys</b>, <k>Space</k> brakes.', es: 'En una isla con pista, haz <b>clic</b> en un coche (o <k>E</k>). <k>1</k> empieza una carrera por diversión, <k>2</k> una con ganador. Conduce con las <b>flechas</b>, <k>Espacio</k> frena.' },
+    points: { en: '<b>10</b> for finishing, <b>15</b> for winning a race with a winner against others.', es: '<b>10</b> por llegar, <b>15</b> por ganar a otros en una carrera con ganador.' },
+  },
+};
+
 module.exports = [
   {
     id: 'start',
@@ -77,8 +131,18 @@ module.exports = [
     ],
   },
   {
+    id: 'modes',
+    title: { en: 'The eight ways to play', es: 'Las ocho maneras de jugar' },
+    modes: Object.values(PLAY),
+    points: [
+      [null, null, { en: 'Doing a challenge again gives half the points, once a day. The points bring cups: bronze with 50, silver with 150, gold with 300.', es: 'Repetir un reto da la mitad de los puntos, una vez al día. Con los puntos ganas copas: bronce con 50, plata con 150, oro con 300.' }],
+      [null, null, { en: 'The 10 points for every 10 minutes count in every way to play. To click a button at the top, press Esc first.', es: 'Los 10 puntos por cada 10 minutos cuentan en todas las maneras de jugar. Para hacer clic en un botón de arriba, pulsa antes Esc.' }],
+    ],
+  },
+  {
     id: 'game',
     title: { en: 'The game screen', es: 'La pantalla del juego' },
+    play: PLAY.free,
     points: [
       [60, 106, { en: '<b>Islands.</b> Opens the page with all your islands: change island, make a new one, or stop playing.', es: '<b>Islas.</b> Abre la página con todas tus islas: cambiar de isla, hacer una nueva o dejar de jugar.' }],
       [162, 106, { en: "<b>Undo.</b> Takes back your own last change, never someone else's. Also Ctrl+Z.", es: '<b>Deshacer.</b> Quita tu último cambio, nunca el de otra persona. También Ctrl+Z.' }],
@@ -104,6 +168,7 @@ module.exports = [
   {
     id: 'basket',
     title: { en: 'The basket: collect things to build with (T key)', es: 'La canasta: juntar cosas para construir (tecla T)' },
+    play: PLAY.basket,
     points: [
       [659, 114, { en: '<b>Basket button.</b> Yellow: you build with what you collected. Click it again and you have all blocks, as many as you like. Nothing in the basket is lost.', es: '<b>Botón de la canasta.</b> En amarillo: construyes con lo que juntaste. Haz clic otra vez y tienes todos los bloques, sin límite. Lo de la canasta no se pierde.' }],
       [640, 300, { en: '<b>Flowers.</b> Point at one: the dot becomes a basket. Click to pick it. It gives 4 blocks of its colour. New ones grow after a few minutes.', es: '<b>Flores.</b> Apunta a una: el punto se vuelve una canasta. Haz clic para recogerla. Da 4 bloques de su color. A los pocos minutos crecen otras.' }],
@@ -145,6 +210,7 @@ module.exports = [
   {
     id: 'painting',
     title: { en: 'Paint a picture', es: 'Pintar un dibujo' },
+    play: PLAY.paint,
     points: [
       [640, 130, { en: '<b>The wall.</b> Click a square to paint it, or hold the button and move the mouse. The small squares show a colour, but any colour is right.', es: '<b>La pared.</b> Haz clic en un cuadro para pintarlo, o mantén pulsado y mueve el ratón. Los cuadritos muestran un color, pero vale cualquiera.' }],
       [590, 618, { en: '<b>Colours.</b> Right click makes a square white again.', es: '<b>Colores.</b> El clic derecho deja el cuadro blanco otra vez.' }],
@@ -155,6 +221,7 @@ module.exports = [
   {
     id: 'model',
     title: { en: 'Build a model', es: 'Construir un modelo' },
+    play: PLAY.model,
     points: [
       [600, 250, { en: '<b>See-through blocks in colour</b> are the layer to build now. Aim at one and click.', es: '<b>Los bloques transparentes de color</b> son la capa de ahora. Apunta a uno y haz clic.' }],
       [907, 150, { en: '<b>Pale blocks</b> come later.', es: '<b>Los bloques pálidos</b> vienen después.' }],
@@ -163,8 +230,19 @@ module.exports = [
     ],
   },
   {
+    id: 'animals',
+    title: { en: 'Animals and numbers', es: 'Animales y números' },
+    play: PLAY.more,
+    points: [
+      [232, 130, { en: '<b>What to do,</b> with a little circle for each part. This one asks for three different animals.', es: '<b>Qué hay que hacer,</b> con un circulito por cada parte. Este pide tres animales distintos.' }],
+      [640, 300, { en: '<b>An animal.</b> Walk up to it and point at it: the dot becomes a heart. Click to pet it.', es: '<b>Un animal.</b> Acércate y apunta: el punto se vuelve un corazón. Haz clic para acariciarlo.' }],
+      [null, null, { en: 'Others ask for three red blocks, a tower of five or twelve, a row of colours, a bridge or a fence. A younger and an older child get different ones.', es: 'Otros piden tres bloques rojos, una torre de cinco o de doce, una fila de colores, un puente o una cerca. Un niño más pequeño y uno más grande tienen retos distintos.' }],
+    ],
+  },
+  {
     id: 'robot',
     title: { en: 'The robot', es: 'El robot' },
+    play: PLAY.robot,
     points: [
       [455, 541, { en: '<b>Cards.</b> Click one to add it. A younger child gets four arrows.', es: '<b>Tarjetas.</b> Haz clic para añadir una. Un niño más pequeño tiene cuatro flechas.' }],
       [905, 641, { en: '<b>What the robot will do,</b> from left to right. Click a card to take it out.', es: '<b>Lo que hará el robot,</b> de izquierda a derecha. Haz clic en una tarjeta para quitarla.' }],
@@ -197,6 +275,7 @@ module.exports = [
   {
     id: 'race',
     title: { en: 'The start of a race', es: 'La salida de una carrera' },
+    play: PLAY.race,
     points: [
       [382, 166, { en: '<b>Start lights.</b> One red light a second. When all turn green, go! Nobody can drive off sooner.', es: '<b>Luces de salida.</b> Una luz roja por segundo. Cuando todas se ponen verdes, ¡a correr! Nadie puede salir antes.' }],
       [390, 664, { en: '<b>Laps.</b> A race is three laps, or what a grown-up chose.', es: '<b>Vueltas.</b> Una carrera son tres vueltas, o las que eligió un adulto.' }],
@@ -215,6 +294,7 @@ module.exports = [
   {
     id: 'friends',
     title: { en: 'Play together (P key)', es: 'Jugar juntos (tecla P)' },
+    play: PLAY.together,
     points: [
       [62, 170, { en: '<b>My island,</b> as the others see it.', es: '<b>Mi isla,</b> como la ven los demás.' }],
       [100, 476, { en: '<b>Share island.</b> One click and the others see it. The same button stops sharing. No PIN.', es: '<b>Compartir isla.</b> Un clic y los demás la ven. El mismo botón deja de compartir. Sin PIN.' }],
