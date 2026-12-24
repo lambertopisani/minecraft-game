@@ -20,7 +20,9 @@ from play_together_test import PORT, Copy, check
 def main():
     godot = sys.argv[1] if len(sys.argv) > 1 else "godot"
     folder = pathlib.Path(tempfile.mkdtemp(prefix="parent-"))
-    copies = [Copy(godot, folder, n, bot="parent_bot") for n in ["child", "visitor", "parent"]]
+    # Real PCs have an address each. Here they share one, so each needs a port of its own. Otherwise
+    # another copy answers in the child's place while the child's game starts again.
+    copies = [Copy(godot, folder, n, bot="parent_bot", port=PORT + 20 * i) for i, n in enumerate(["child", "visitor", "parent"])]
     child, visitor, parent = copies
 
     def press(*buttons, pin="4821", cards=()):
