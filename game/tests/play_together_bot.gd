@@ -87,6 +87,10 @@ func _obey(o: Dictionary) -> void:
 		"linked":
 			_say("linked", {"pcs": Array(main.store.linked_pcs())})
 		"remove_pc":
+			main.sharing.spread()
+			while not main.sharing._peeks.has(o["id"]):
+				await process_frame
+			main.sharing.spread()  # removed in the middle of a greeting, with more news waiting
 			main.desk._remove_pc(o["id"])
 			_say("remove_pc")
 		"setting":  # a grown-up chooses, see SettingsPages
@@ -128,7 +132,7 @@ func _obey(o: Dictionary) -> void:
 			_say("stop_all", {"answers": all._answers})
 			main._close_panel()
 		"busy":  # still telling other PCs something
-			_say("busy", {"busy": not main.sharing._peeks.is_empty() or not main.sharing._to_tell.is_empty()})
+			_say("busy", {"telling": main.sharing._to_tell.keys(), "greeting": main.sharing._peeks.keys()})
 		"stopped":
 			_say("stopped", {"stopping": main.desk.stopping, "frozen": main.desk.is_frozen()})
 		"my_color":

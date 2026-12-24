@@ -177,8 +177,8 @@ def main():
             check(got == ["Ann"], "so ben cannot visit dad any more")
 
             # A PC that quits while another one greets it leaves an error in that one's log.
-            busy, _ = until(lambda: any(c.ask("busy")["busy"] for c in copies), lambda b: not b, 15)
-            check(not busy, "everybody has heard the news")
+            busy, _ = until(lambda: [(c.name, b) for c in copies for b in [c.ask("busy")] if b["telling"] or b["greeting"]], lambda b: not b, 15)
+            check(not busy, f"everybody has heard the news {busy or ''}")
             for c in copies:
                 c.order("quit")
             for c in copies:

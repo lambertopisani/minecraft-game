@@ -218,6 +218,9 @@ func send_order(id: String, action: String, pin: String, answered: Callable) -> 
 ## then too: perhaps a PC that both know has introduced it in the meantime.
 func _peek_around() -> void:
 	var now := Time.get_ticks_msec()
+	for id in _to_tell.keys():
+		if not store.is_linked(id):
+			_to_tell.erase(id)  # removed in the meantime
 	for id in finder.found:
 		var f: Dictionary = finder.found[id]
 		if _peeks.has(id) or f["version"] != NetProtocol.VERSION or now < _next_try.get(id, 0) or store.family.is_empty() and not store.is_linked(id):
