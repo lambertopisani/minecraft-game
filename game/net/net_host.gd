@@ -97,6 +97,7 @@ var _nature_next := false  # animals are slower than players: every second time 
 var _changes := PackedInt32Array()
 var _robots_sent := false
 var _cars_wait := 0  # parked cars are only mentioned now and then
+var _drivers := []  # as the visitors know them
 var _stop := [-1, false]  # see tell_stop()
 
 
@@ -660,6 +661,14 @@ func _send_cars() -> void:
 	if cars == null or (_cars_wait > 0 and not cars.anybody_drives()):
 		return
 	_cars_wait = 8
+	# Where a car is comes again and again, so one message may get lost. Who got in or out may not:
+	# with bad Wi-Fi the others would seem to sit in their cars for seconds.
+	var drivers := cars.cars.map(func(c): return c["driver"])
+	if drivers != _drivers:
+		_drivers = drivers
+		_cars_wait = 0  # and once more right after it, in case an older message comes late
+		_send_all(["cars", cars.state()])
+		return
 	_send_all(["cars", cars.state()], false)
 
 
