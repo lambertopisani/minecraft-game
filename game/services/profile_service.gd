@@ -52,6 +52,10 @@ var current_id := ""
 var removed := {}
 ## Name of this list on this PC, for "more". Made once.
 var pc := ""
+## Player -> PlayTime: how long they play each day.
+var _times := {}
+## The settings of the game, which all linked PCs share.
+var settings := GameSettings.new()
 
 var _photo_dir: String
 var _round_photos := {}  # file name -> texture
@@ -92,9 +96,11 @@ func _load() -> void:
 					if not c.is_empty() and not kept["earned"].has(star):
 						kept["earned"][star] = Points.for_challenge(c, kept["age"], false)
 				kept.erase("stars")
+				time_of(kept["id"]).merge(one.get("time"), PlayTime.today())
 				players.append(kept)
 		current_id = str(data.get("current", ""))
 		pc = str(data.get("pc", "")) if _is_pc(data.get("pc")) else ""
+		settings.merge(data.get("settings"))
 		if data.get("removed") is Dictionary:
 			for id in data["removed"]:
 				removed[id] = int(data["removed"][id])
@@ -107,7 +113,9 @@ func save() -> void:
 	if f == null:
 		push_warning("Could not save " + path)
 		return
-	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed}, "  "))
+	for p in players:
+		p["time"] = time_of(p["id"]).to_array()
+	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed, "settings": settings.to_dict()}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -162,6 +170,11 @@ func set_age(id: String, age: String) -> void:
 			p["age"] = age
 			_mark_changed(p)
 			save()
+
+
+## Whose points a challenge gives this player: those for their age, or the same for all ("").
+func scale_of(id: String) -> String:
+	return age_of(id) if settings.value("points") == "age" else ""
 
 
 func copies_colours(id: String) -> bool:
@@ -223,6 +236,30 @@ func set_color(id: String, color: int) -> void:
 	save()
 
 
+# ---------- how long they play ----------
+
+func time_of(id: String) -> PlayTime:
+	if not _times.has(id):
+		_times[id] = PlayTime.new()
+	return _times[id]
+
+
+func set_limit(id: String, minutes: int) -> void:
+	time_of(id).set_limit(minutes, PlayTime.today())
+	save()
+
+
+func give_more_time(id: String) -> void:
+	time_of(id).give_more(PlayTime.today())
+	save()
+
+
+func played(id: String, seconds: int) -> void:
+	if not player(id).is_empty():
+		time_of(id).played(pc, seconds, PlayTime.today())
+		save()
+
+
 # ---------- points ----------
 
 ## Ids of the challenges this player has done, on any of the paired PCs.
@@ -247,7 +284,7 @@ func finish_challenge(id: String, challenge: String, day := Time.get_date_string
 	if p.is_empty() or c.is_empty():
 		return 0
 	var before: bool = p["earned"].has(challenge)
-	var points := Points.for_challenge(c, p["age"], before)
+	var points := Points.for_challenge(c, scale_of(id), before)
 	if before or p["earned"].size() >= MAX_STARS:
 		var again = p.get("again")
 		if not (again is Array and again.size() == 2 and again[1] is Array and str(again[0]) == day):
@@ -395,6 +432,10 @@ func add(player_name: String, picture: String, photo := "") -> void:
 	var id := Crypto.new().generate_random_bytes(8).hex_encode()
 	players.append({"id": id, "name": n, "picture": picture, "photo": photo, "color": -1, "color_when": 0,
 		"age": AGES[0], "colours": COLOURS[0], "round": 0, "earned": {}, "more": {}, "changed": int(Time.get_unix_time_from_system())})
+	# Making a new player is no way around the time.
+	var limits := players.map(func(p): return time_of(p["id"]).limit).filter(func(minutes): return minutes > 0)
+	if not limits.is_empty():
+		time_of(id).set_limit(limits.min(), PlayTime.today())
 	choose(id)
 
 
@@ -448,9 +489,10 @@ func to_message() -> Array:
 	var out := []
 	for p in players:
 		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["colours"],
-			p["round"], p["earned"], p["more"], p["color"], p["color_when"]])
+			p["round"], p["earned"], p["more"], p["color"], p["color_when"], time_of(p["id"]).to_array()])
 	for id in removed:
-		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}, -1, 0])
+		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}, -1, 0, []])
+	out.append(["settings", settings.to_dict()])
 	return out
 
 
@@ -458,7 +500,10 @@ func to_message() -> Array:
 func merge(list: Array) -> bool:
 	var news := false
 	for one in list:
-		if not (one is Array) or one.size() != 12 or not (one[0] is String) or not (one[1] is String) \
+		if one is Array and one.size() == 2 and one[0] is String and one[0] == "settings":
+			news = settings.merge(one[1]) or news
+			continue
+		if not (one is Array) or one.size() != 13 or not (one[0] is String) or not (one[1] is String) \
 				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is String) \
 				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary) \
 				or not (one[10] is int) or not (one[11] is int) or one[10] < -1 or one[10] >= NetProtocol.COLORS.size():
@@ -476,6 +521,7 @@ func merge(list: Array) -> bool:
 			if p["id"] == one[0]:
 				known = true
 				news = _merge_points(p, one[7], one[8], one[9]) or news  # whoever changed what
+				news = time_of(one[0]).merge(one[12], PlayTime.today()) or news
 				if one[11] > p["color_when"]:
 					p["color"] = one[10]
 					p["color_when"] = one[11]
@@ -493,6 +539,7 @@ func merge(list: Array) -> bool:
 				"changed": one[3], "photo": one[4], "age": one[5], "colours": one[6],
 				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9]),
 				"color": one[10], "color_when": one[11]})
+			time_of(one[0]).merge(one[12], PlayTime.today())
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:

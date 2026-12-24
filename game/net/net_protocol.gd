@@ -7,8 +7,8 @@ extends RefCounted
 ## turned into bytes by Godot. Objects are never encoded or decoded, so a
 ## message can only ever contain plain data, not code.
 ##
-## Guest to host: login, name, players, need, photo, done, pose, place, remove, paint, canvas, undo, pet, emote, robot, challenge, ride, car, race, finish, alive, bye
-## Host to guest: hello, family, list, welcome, refused, stop, blocks, state, nature, petted, robots, cars, race, places, challenge, challenge_done, roster, players, need, photo, emote, bye
+## Guest to host: login, name, players, need, photo, done, order, pose, place, remove, paint, canvas, undo, pet, emote, robot, challenge, ride, car, race, finish, alive, bye
+## Host to guest: hello, family, list, ordered, welcome, refused, stop, blocks, state, nature, petted, robots, cars, race, places, challenge, challenge_done, roster, players, need, photo, emote, bye
 ##
 ## Raise VERSION whenever a message changes. PCs with different versions then
 ## say "update the other PC" instead of misunderstanding each other.
@@ -18,7 +18,7 @@ extends RefCounted
 ## 7: black, road and chequered blocks, a second shared model,
 ## 8: encryption, "time to stop", 9: race cars, 10: races, 11: points,
 ## 12: one family of linked PCs, pictures of shared islands, a colour for each player
-const VERSION := 12
+const VERSION := 13
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)

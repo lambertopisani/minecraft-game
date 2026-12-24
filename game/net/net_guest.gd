@@ -19,6 +19,8 @@ signal roster_changed
 signal card_received(names: Array, colors: PackedInt32Array, picture: Image)
 ## The other PC knew linked PCs that this one did not, or knew that one was removed.
 signal family_changed
+## What the other PC says to the order.
+signal order_answered(answer: String)
 ## The other PC knew players that this one did not.
 signal players_changed
 signal emote_received(slot: int, emote: int)
@@ -62,6 +64,8 @@ var profiles: ProfileService
 ## True to only compare the lists of players and leave again. With a code, this
 ## pairs the two PCs without visiting.
 var list_only := false
+## With list_only: [action, PIN] to pause, end or resume play there, instead of comparing lists.
+var order := []
 ## Seat number -> name.
 var names := {}
 ## Seat number -> colour, see NetProtocol.COLORS.
@@ -308,6 +312,11 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		"list":
 			if state == CONNECTING and list_only and m.size() == 5:
 				_on_list(m)
+		"ordered":
+			if _list_open and not order.is_empty() and not _list_sent and m.size() == 2 and m[1] is String:
+				order_answered.emit(m[1])
+				_send(["done"])
+				_list_sent = true
 		"family":
 			if state == PLAYING and m.size() == 2:
 				_merge_family(m[1])
@@ -438,6 +447,9 @@ func _on_list(m: Array) -> void:
 	_on_linked(m[3])
 	_read_card(m[4])
 	_list_open = true
+	if not order.is_empty():
+		_send(["order", order[0], order[1]])
+		return
 	_merge_players(m[2])
 	_send(["need", profiles.missing_photos()])
 	_send(["players", profiles.to_message()])

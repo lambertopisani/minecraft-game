@@ -31,7 +31,7 @@ var cards := {}
 ## While a page for linking is open, this PC answers although it is not linked yet.
 const LINKING: Array[String] = ["link", "grown_ups", "trouble"]
 ## While one of these pages is open, it looks more often.
-const WATCHING: Array[String] = ["main", "islands", "players", "link", "grown_ups", "trouble"]
+const WATCHING: Array[String] = ["main", "islands", "players", "link", "grown_ups", "trouble", "all_pcs"]
 var linking := false
 var watching := false
 
@@ -40,6 +40,7 @@ var _doorman_retry := 0
 var _peeks := {}  # device id -> NetGuest that is fetching a card
 var _next_try := {}  # device id -> when (milliseconds)
 var _asked_lists := {}  # PCs whose list of players was fetched since the page opened
+var _to_tell := {}  # PCs that should hear about a change here
 var _told := {}  # shared islands that were announced
 var _port := 0
 var _seen_before := ""
@@ -62,7 +63,7 @@ func _process(_delta: float) -> void:
 	_keep_doorman()
 	if page == "grown_ups" and listener():
 		main.panel.set_code(listener().pairing_code, listener().pairing_seconds_left())
-	var look: bool = not main.visiting and (watching or linking or main.host != null or not store.linked_pcs().is_empty())
+	var look: bool = page == "all_pcs" or not main.visiting and (watching or linking or main.host != null or not store.linked_pcs().is_empty())
 	finder.ask_seconds = IslandFinder.ASK_SECONDS if watching or linking else QUIET_SECONDS
 	finder.want_knocks = main.host != null
 	if look:
@@ -100,6 +101,7 @@ func _keep_doorman(needed := false) -> void:
 			h.free()  # the game is open in another window
 			_doorman_retry = Time.get_ticks_msec() + 5000
 			return
+		h.on_order = main.desk.order
 		h.players_changed.connect(func(): players_changed.emit())
 		h.family_changed.connect(func(): changed.emit())
 		h.device_paired.connect(func(): device_paired.emit())
@@ -178,6 +180,37 @@ func seen() -> String:
 	return "alone"
 
 
+# ---------- telling the others ----------
+
+## Something in the lists changed here that the others should know right away.
+func spread() -> void:
+	for id in finder.found:
+		if store.is_linked(id):
+			_to_tell[id] = true
+
+
+## Pauses, ends or resumes play on a linked PC. Calls back with "ok", or why not: "pin", "pin_wait", "none" (no answer).
+func send_order(id: String, action: String, pin: String, answered: Callable) -> void:
+	var f: Dictionary = finder.found.get(id, {})
+	if f.is_empty() or f["version"] != NetProtocol.VERSION:
+		answered.call("none")
+		return
+	var g := NetGuest.new()
+	var heard := [false]
+	g.list_only = true
+	g.order = [action, pin]
+	g.profiles = main.profiles
+	g.order_answered.connect(func(answer):
+		heard[0] = true
+		answered.call(answer))
+	g.ended.connect(func(_reason):
+		if not heard[0]:
+			answered.call("none")
+		g.queue_free())
+	add_child(g)
+	g.join(store, id, f["address"], f["port"])
+
+
 # ---------- fetching the pictures ----------
 
 ## Asks for the picture of each new or changed island, and once for the lists of
@@ -190,12 +223,13 @@ func _peek_around() -> void:
 		if _peeks.has(id) or f["version"] != NetProtocol.VERSION or now < _next_try.get(id, 0) or store.family.is_empty() and not store.is_linked(id):
 			continue
 		var news: bool = f["sharing"] and cards.get(id, {}).get("rev", -1) != f["rev"]
-		if news or (watching and not _asked_lists.has(id)):
+		if news or (watching and not _asked_lists.has(id)) or _to_tell.has(id):
 			_peek(id, f)
 
 
 func _peek(id: String, f: Dictionary) -> void:
 	_asked_lists[id] = true
+	_to_tell.erase(id)
 	_next_try[id] = Time.get_ticks_msec() + 2000
 	var g := NetGuest.new()
 	_peeks[id] = g

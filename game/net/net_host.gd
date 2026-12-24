@@ -25,6 +25,9 @@ signal device_paired
 ## Another PC knew linked PCs that this one did not, or knew that one was removed.
 signal family_changed
 
+## A linked PC wants play to pause, end or go on here: (action, PIN) -> "ok" or why not.
+var on_order := Callable()
+
 const STATE_SECONDS := 1.0 / 15.0
 const LOGIN_MS := 8000  # time to say who you are
 const BYE_MS := 400  # how long closing waits for visitors to go home
@@ -453,6 +456,8 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 			_send(id, ["need", profiles.missing_photos() if profiles else []])
 		elif m[0] == "photo" and proved:
 			_on_photo(m)
+		elif m[0] == "order" and proved and m.size() == 3 and m[1] is String and m[2] is String and on_order.is_valid():
+			_send(id, ["ordered", on_order.call(m[1], m[2])])
 		elif m[0] == "done" and proved:
 			_connections[id]["refused"] = true  # nothing more to hear
 			_peer.get_peer(id).peer_disconnect_later()

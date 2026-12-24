@@ -286,3 +286,21 @@ only draw pages and report clicks.
 | Removed players | Their id is remembered and sent like a change | Otherwise the next paired PC would bring them back. |
 | Language | `Words.t("English text")` looks up the Spanish | One short list to edit; a test finds what is missing. |
 | Voice | Recordings in `game/voices` | The voice of Windows was silent in Spanish on a real PC. Recordings are 0.6 MB, need no setup and sound the same everywhere. |
+
+## Settings and orders for all PCs
+
+```
+Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of players --> linked PCs
+"All PCs" page --> Sharing.send_order --> family link: ["order", action, PIN] --> ParentDesk.order there
+```
+
+| Question | Choice | Why |
+|---|---|---|
+| Where settings live | In the list of players that linked PCs already swap, each with the time of the choice; the later one wins | No second way to synchronize. |
+| When they arrive | A change makes this PC visit every PC it sees at once (`Sharing.spread`), and removing a PC does so too | Nobody needs to open a page there. |
+| Who may stop play | A linked PC, with the PIN of the PC that stops. Only pause, end and go on; everything else needs a parent's PC | One click for all, without more power for a child's PC. |
+| A PC without a PIN | Does it | The PIN was asked for on the sending PC. |
+| Play time | `PlayTime` per player: seconds per PC for today, the highest number per PC counts. Sent every two minutes, when it is up and when the child changes | Adding up over PCs, in any order, without counting twice. |
+| Time is up | Only the child on this PC stops; the island goes on for visitors | It is a limit per child, not per island. |
+| Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
+| Network version | 13 | In a race, old and new cars would not be equally fast. |

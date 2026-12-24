@@ -82,6 +82,18 @@
 
 ![Grown-ups](adults-en.png)
 
+## Grown-ups: settings of the game
+
+![Grown-ups: settings of the game](game-settings-en.png)
+
+## Grown-ups: play time a day
+
+![Grown-ups: play time a day](play-time-en.png)
+
+## Grown-ups: stop play on all PCs
+
+![Grown-ups: stop play on all PCs](all-pcs-en.png)
+
 ## Grown-ups: link this PC with another one
 
 ![Grown-ups: link this PC with another one](link-en.png)

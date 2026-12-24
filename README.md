@@ -171,7 +171,7 @@ Six cars wait in front of the garages of every race track island, also one made 
 - **1, the flags with the smiles: race for fun.** Everybody who arrives gets a star. No places, no times.
 - **2, the cup: race with a winner.** A medal with the place at the finish, and a podium for all at the end.
 
-All cars line up on the grid in a random order, five red lights go on, and at green they race for three laps (about two
+All cars line up on the grid in a random order, five red lights go on, and at green they race for three laps, or the number a grown-up chose (about two
 minutes). Who gets out leaves the race. If one child is still on the way two minutes after the first one arrived, the race ends.
 
 There are no crashes. Cars slide along walls, climb one-block steps, float on water and push each
@@ -356,6 +356,30 @@ these steps:
 Forgot the PIN? Close the game and delete `together.json` in
 `%APPDATA%\KidsBlocks`. Islands are not touched, but that PC must be linked
 again, also with your own PC. If it was paused, it is not any more.
+
+## Settings, and stopping all PCs at once
+
+**Grown-ups > Settings of the game** asks for the PIN. What you choose there goes to every linked PC, within
+seconds or the next time they meet:
+
+| Setting | Choices (the usual one in bold) |
+|---|---|
+| Play time a day, for each child | **Off**, 15, 30, 45, 60, 90, 120 minutes |
+| Speed of the race cars | Calm, **fast** (1.5 times), very fast (2 times) |
+| Laps in a race | 1, **3**, 5 |
+| Points for a challenge | **By age** (a castle: 30 for the younger child, 20 for the older), the same for all (30 each) |
+| Night on the islands | **Yes**, always day |
+
+**Play time a day** counts on all linked PCs together, so changing to another laptop does not start it again. With 30
+minutes, a clock appears after 28. After 30 the island is saved and sleeps for that child. Another child can take over
+with their own time, and visitors play on. The lock and the PIN give 15 more minutes for today. A new player starts with
+the lowest limit in the family. A PC that is not linked, or cannot see the others, only knows its own minutes.
+
+Choose a PIN on every PC. On a PC without one, a child could choose it.
+
+**Grown-ups > Stop play on all PCs** pauses or ends play on every linked PC whose game is open, after a clock of two
+minutes, or lets everybody go on. You type the PIN once. A PC with another PIN asks for its own, and a PC
+without a PIN follows. This PC only takes part if you click it.
 
 ## 4. Manage the kids' islands from your own PC
 

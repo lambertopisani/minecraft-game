@@ -82,6 +82,18 @@
 
 ![Adultos](adults-es.png)
 
+## Adultos: ajustes del juego
+
+![Adultos: ajustes del juego](game-settings-es.png)
+
+## Adultos: tiempo de juego al día
+
+![Adultos: tiempo de juego al día](play-time-es.png)
+
+## Adultos: parar el juego en todos los PC
+
+![Adultos: parar el juego en todos los PC](all-pcs-es.png)
+
 ## Adultos: vincular este PC con otro
 
 ![Adultos: vincular este PC con otro](link-es.png)

@@ -87,8 +87,48 @@ func _obey(o: Dictionary) -> void:
 		"linked":
 			_say("linked", {"pcs": Array(main.store.linked_pcs())})
 		"remove_pc":
-			main.store.remove_pc(o["id"])
+			main.desk._remove_pc(o["id"])
 			_say("remove_pc")
+		"setting":  # a grown-up chooses, see SettingsPages
+			main.panel.parents.all._choose(o["name"], int(o["which"]))
+			main._close_panel()
+			_say("setting")
+		"settings":
+			_say("settings", {"speed": main.profiles.settings.value("speed"), "laps": main.profiles.settings.value("laps")})
+		"limit":  # minutes a day for the player with this name
+			for p in main.profiles.players:
+				if p["name"] == o["name"]:
+					main.panel.parents.all._limit(p["id"], int(o["minutes"]))
+			main._close_panel()
+			_say("limit")
+		"play_until":  # as if this child had played until so many seconds are left
+			main.profiles.played(main.profiles.current_id, int(main.desk.time_left()) - int(o["left"]))
+			main.desk._last_input = Time.get_ticks_msec()
+			_say("play_until")
+		"time":
+			var limits := {}
+			for p in main.profiles.players:
+				limits[p["name"]] = main.profiles.time_of(p["id"]).left(PlayTime.today())
+			_say("time", {"left": limits, "up": main.desk._time_up, "clock": main.desk.page._clock.visible, "covered": main.desk.page.covers()})
+		"more_time":
+			main.desk.more_time()
+			_say("more_time")
+		"set_pin":
+			main.store.set_pin(o["pin"])
+			_say("set_pin")
+		"stop_all":  # from the page for all PCs, with the PIN of this one
+			var all: SettingsPages = main.panel.parents.all
+			main.desk.stop_seconds = 4.0
+			all.open_all()
+			await create_timer(1.5).timeout
+			all._ask(o["order"])
+			main.panel.pin_entered.emit(o["pin"])
+			while all._answers.values().has("wait"):
+				await process_frame
+			_say("stop_all", {"answers": all._answers})
+			main._close_panel()
+		"stopped":
+			_say("stopped", {"stopping": main.desk.stopping, "frozen": main.desk.is_frozen()})
 		"my_color":
 			_say("my_color", {"mine": main.profiles.color_of(main.profiles.current_id), "taken": Array(main.profiles.taken_colors(main.profiles.current_id))})
 		"color":
@@ -217,7 +257,7 @@ func _obey(o: Dictionary) -> void:
 			var r: Racing = main.driving.racing
 			if o.has("seconds"):
 				r._clock = Race.GO_SECONDS + float(o["seconds"])
-				r.on_lap(Race.LAPS)
+				r.on_lap(r.laps)
 			while r.kind != Race.NONE:
 				await process_frame
 			await create_timer(0.8).timeout  # the points of the others are on their way

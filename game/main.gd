@@ -605,7 +605,7 @@ func _marker(size: float, color: Color) -> MeshInstance3D:
 
 
 func _process(delta: float) -> void:
-	if not _ready_to_play or desk.is_frozen():
+	if not _ready_to_play or desk.all_stopped():
 		return
 	_live(delta)
 	collecting.tick(delta, profiles.current_id, run != null or shared != null, selected, player.position)
@@ -626,6 +626,8 @@ func _process(delta: float) -> void:
 func _live(delta: float) -> void:
 	if visiting or not _calm:
 		clock.advance(delta)
+	if profiles.settings.value("night") == "off":
+		clock.time = DayClock.SUNSET / 2.0
 	if herd and not _calm:
 		weather.advance(delta)
 	weather.glide(delta)
@@ -1313,6 +1315,7 @@ func _open_door() -> bool:
 		panel.toast("close", Words.t("The game is already open in another window on this PC."))
 		return false
 	h.roster_changed.connect(_on_roster_changed)
+	h.on_order = desk.order
 	h.emote_received.connect(_on_emote)
 	h.device_paired.connect(_on_paired)
 	h.family_changed.connect(_show_found_islands)
@@ -1363,6 +1366,9 @@ func _on_pin(pin: String) -> void:
 		return
 	if _after_pin == "resume":
 		desk.resume()
+		return
+	if _after_pin == "more_time":
+		desk.more_time()
 		return
 	if panel.parents.on_pin(_after_pin, pin):
 		return
@@ -1754,7 +1760,8 @@ func _show_challenges() -> void:
 		return
 	var open := shared if shared else run
 	panel.challenges.show_all(profiles.age_of(profiles.current_id), profiles.stars_of(profiles.current_id),
-		open.challenge["id"] if open else "", _others_here(), "", not _animal_list().is_empty(), profiles.points_of(profiles.current_id))
+		open.challenge["id"] if open else "", _others_here(), "", not _animal_list().is_empty(), profiles.points_of(profiles.current_id),
+		profiles.scale_of(profiles.current_id))
 	_update_pause()
 
 

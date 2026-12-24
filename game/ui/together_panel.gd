@@ -52,7 +52,7 @@ const ICONS := {
 	"door_closed": preload("res://ui/together/door_closed.svg"), "wifi": preload("res://ui/together/wifi.svg"),
 	"full": preload("res://ui/together/full.svg"), "update": preload("res://ui/together/update.svg"),
 	"yes": preload("res://ui/together/yes.svg"), "close": preload("res://ui/together/close.svg"),
-	"back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
+	"colours": preload("res://ui/together/colours.svg"), "back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
 	"pencil": preload("res://ui/together/pencil.svg"), "plus": preload("res://ui/together/plus.svg"),
 	"camera": preload("res://ui/together/camera.svg"), "island": preload("res://ui/together/island.svg"),
 	"stop": preload("res://ui/together/stop.svg"), "bin": preload("res://ui/together/bin.svg"),

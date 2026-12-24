@@ -139,6 +139,37 @@ def main():
             got, took = until(lambda: shown(ben), lambda g: g == ["Ann", "Dad"], 20)
             check(got == ["Ann", "Dad"], f"and ben sees it ({took:.0f} s)")
 
+            ben.ask("setting", name="speed", which=2)
+            for c in [ann, cat, dad]:
+                got, took = until(lambda: c.ask("settings")["speed"], lambda s: s == 2.0, 15)
+                check(got == 2.0, f"ben's PC makes the cars faster, and {c.name}'s PC follows ({took:.0f} s)")
+
+            # Ben's and Cat's PCs have the same PIN, dad's has another, and ann's has none.
+            for c, pin in [(ben, "1234"), (cat, "1234"), (dad, "9999")]:
+                c.ask("set_pin", pin=pin)
+            answers = ben.ask("stop_all", order="pause", pin="1234")["answers"]
+            check(answers == {ann.id: "ok", cat.id: "ok", dad.id: "pin"}, "one PIN stops play on every PC that has it, also on a visitor's")
+            check([c.ask("stopped")["stopping"] for c in copies] == ["pause", "", "pause", ""], "the clock runs there and not on ben's own PC")
+            answers = ben.ask("stop_all", order="resume", pin="1234")["answers"]
+            check(answers[ann.id] == "ok" and not any(c.ask("stopped")["stopping"] for c in copies), "and everybody goes on")
+
+            ben.ask("limit", name="Ann", minutes=30)
+            got, took = until(lambda: ann.ask("time")["left"]["Ann"], lambda s: s > 0, 15)
+            check(0 < got <= 1800 and ann.ask("time")["left"]["Cat"] == -1, f"ben's PC gives only Ann 30 minutes a day ({took:.0f} s)")
+            ann.ask("play_until", left=5)
+            time.sleep(1)
+            t = ann.ask("time")
+            check(t["clock"] and not t["covered"], "Ann sees the clock before the end")
+            got, _ = until(lambda: ann.ask("time"), lambda t: t["covered"], 12)
+            check(got["up"] and got["covered"], "then her time is up")
+            t = cat.ask("time")
+            check(not t["covered"] and not cat.ask("stopped")["frozen"], "Cat, who visits her island, plays on")
+            got, took = until(lambda: ben.ask("time")["left"]["Ann"], lambda s: s == 0, 15)
+            check(got == 0, f"she has no time left on another PC either ({took:.0f} s)")
+            ann.ask("more_time")
+            t = ann.ask("time")
+            check(t["left"]["Ann"] > 800 and not t["covered"], "a grown-up gives her 15 more minutes")
+
             ann.ask("remove_pc", id=dad.id)
             pcs, took = until(lambda: ben.ask("linked")["pcs"], lambda p: dad.id not in p, 40)
             check(dad.id not in pcs, f"ann removes dad's PC, and ben's PC hears of it ({took:.0f} s)")

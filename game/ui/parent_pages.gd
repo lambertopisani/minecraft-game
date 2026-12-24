@@ -10,12 +10,13 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
 var main: Node
 var finder: IslandFinder
+var all: SettingsPages  # about all PCs at once
 var link: ParentLink  # set while managing another PC
 var tab := "pcs"
 
@@ -36,6 +37,7 @@ func _init(p_panel: TogetherPanel) -> void:
 
 func setup(p_main: Node, find_port: int) -> void:
 	main = p_main
+	all = SettingsPages.new(self)
 	finder = IslandFinder.new()
 	finder.setup(main.store, find_port)
 	finder.changed.connect(func(): if panel.mode() == "choose_pc": show_choose())
@@ -53,6 +55,7 @@ func _process(_delta: float) -> void:
 		if main.parent_host.code != "":
 			main.parent_host.close_code()
 		return
+	all.look()
 	if panel.mode() == "show_code":
 		_show_code(main.parent_host.code, main.parent_host.code_seconds_left())
 	elif panel.mode() == "manage" and _id == "":
@@ -66,23 +69,26 @@ func show_menu() -> void:
 	finder.stop()
 	panel._new_page("adults", "", PAGE)
 	panel._text(Words.t("Grown-ups"), 34, Vector2(130, 40), Vector2(PAGE.x - 260, 50))
-	var rows := [
-		["friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
-		["pencil", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
-		["lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
-		["bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
+	var tiles := [
+		["Visit", "friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
+		["All", "sleep", Words.t("Stop play on all PCs"), Words.t("Pause or end play everywhere, after a clock of 2 minutes."), all.open_all],
+		["Settings", "colours", Words.t("Settings of the game"), Words.t("Play time a day, speed of the cars, laps, points and night."), func(): main._ask_pin("game_settings")],
+		["Manage", "pencil", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
+		["Allow", "lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
+		["Here", "bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
 	]
-	for i in rows.size():
-		var b := panel._card_button(Color.WHITE, rows[i][3])
-		b.name = ["Visit", "Manage", "Allow", "Here"][i]
-		b.custom_minimum_size = Vector2(540, 236)
-		b.position = Vector2(48 + 564 * (i % 2), 130 + 256 * (i / 2))
+	for i in tiles.size():
+		var t: Array = tiles[i]
+		var b := panel._card_button(Color.WHITE, t[4])
+		b.name = t[0]
+		b.custom_minimum_size = Vector2(362, 250)
+		b.position = Vector2(37 + 382 * (i % 3), 118 + 266 * (i / 3))
 		panel._page.add_child(b)
-		var icon := panel._icon(TogetherPanel.ICONS[rows[i][0]], 130)
-		icon.position = Vector2(18, 53)
+		var icon := panel._icon(TogetherPanel.ICONS[t[1]], 90)
+		icon.position = Vector2(14, 20)
 		b.add_child(icon)
-		_words(b, rows[i][1], 29, Vector2(166, 34), Vector2(356, 84))
-		_words(b, rows[i][2], 21, Vector2(166, 126), Vector2(356, 90))
+		_words(b, t[2], 26, Vector2(116, 14), Vector2(236, 108)).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_words(b, t[3], 21, Vector2(20, 134), Vector2(326, 100))
 
 
 func _let_join() -> void:
@@ -93,6 +99,10 @@ func _let_join() -> void:
 func on_pin(purpose: String, pin: String) -> bool:
 	if purpose == "parent_code":
 		_open_code()
+	elif purpose == "all_pcs":
+		all.on_pin(pin)
+	elif purpose == "game_settings":
+		all.show_settings()
 	elif purpose == "act_here":
 		_show_manage()
 		var answer: Array = main.desk.perform(pin, _todo[0], _todo[1])

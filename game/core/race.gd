@@ -8,7 +8,6 @@ extends RefCounted
 
 enum { NONE, FOR_FUN, WITH_WINNER }
 
-const LAPS := 3
 const LIGHTS := 5  # red ones, one more every second
 const GO_SECONDS := 5.5  # from the first moment on the grid to green
 const PATIENCE := 0.5  # a quicker time may still be on its way

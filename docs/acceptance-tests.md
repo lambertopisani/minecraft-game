@@ -271,3 +271,13 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **Public Wi-Fi.** Set the Wi-Fi of a test PC to Public and share there. After some seconds it says that the others cannot see the
       island. Set it back to Private.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 while two other PCs share.
+
+## Settings, and stopping all PCs at once
+
+Automatic: `test_settings.gd`, `test_play_time.gd`, `test_race_cars.gd`, the menu bot and `tools/sharing_test.py`.
+
+- [ ] **Speed.** Choose "Very fast" on one PC. A few seconds later the cars on another PC are faster too, and a child can still stay on the road.
+- [ ] **Laps and points.** One lap ends a race after one lap. With "The same for all", both children get 30 for a castle.
+- [ ] **Play time.** Give one child 15 minutes. After 13 a clock appears, after 15 the island sleeps for that child only. The same child has no time left on another linked PC, and a brother or sister can play.
+- [ ] **All PCs.** "Pause in 2 minutes" shows the clock on every other PC, also for a visitor. "Go on playing" wakes them up.
+- [ ] **Another PIN.** A PC with its own PIN says so, and follows after a click and its PIN.

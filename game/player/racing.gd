@@ -11,6 +11,7 @@ signal prompt(sentence: String)
 var race := Race.new()  # only used on the PC that owns the island
 var view := RaceView.new()
 var kind := Race.NONE  # the race that this player drives in
+var laps := 3  # of that race
 var goal_reached := false
 
 var _main: Node
@@ -56,6 +57,7 @@ func on_race(p_kind: int, grid: PackedInt32Array) -> void:
 	if place < 0 or not _main.driving.is_on():
 		return
 	kind = p_kind
+	laps = _main.profiles.settings.value("laps")
 	goal_reached = false
 	_clock = 0.0
 	_place = 0
@@ -90,10 +92,10 @@ func tick(delta: float) -> void:
 # ---------- the finish ----------
 
 ## The car of this player crossed the line. True if that belongs to a race.
-func on_lap(laps: int) -> bool:
+func on_lap(done: int) -> bool:
 	if kind == Race.NONE or goal_reached:
 		return false
-	if laps >= Race.LAPS:
+	if done >= laps:
 		goal_reached = true
 		var seconds := _clock - Race.GO_SECONDS
 		if _main.visiting:

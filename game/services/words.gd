@@ -423,6 +423,72 @@ const SPANISH := {
 		"¡Mira esto!",
 	"Well done!":
 		"¡Muy bien!",
+	"Settings of the game":
+		"Ajustes del juego",
+	"Speed of the race cars":
+		"Velocidad de los coches",
+	"Calm":
+		"Tranquila",
+	"Fast":
+		"Rápida",
+	"Very fast":
+		"Muy rápida",
+	"Laps in a race":
+		"Vueltas en una carrera",
+	"Points for a challenge":
+		"Puntos por un reto",
+	"By age":
+		"Según la edad",
+	"The same for all":
+		"Igual para todos",
+	"Night on the islands":
+		"Noche en las islas",
+	"Yes":
+		"Sí",
+	"Always day":
+		"Siempre de día",
+	"By age: some challenges give the younger child more. The settings also go to the linked PCs, as soon as they meet.":
+		"Según la edad: algunos retos dan más al niño más pequeño. Los ajustes también van a los PC vinculados, en cuanto se encuentran.",
+	"Stop play on all PCs":
+		"Parar el juego en todos los PC",
+	"Pause or end play everywhere, after a clock of 2 minutes.":
+		"Pausar o terminar el juego en todas partes, tras un reloj de 2 minutos.",
+	"Yellow PCs take part. Click one to leave it out.":
+		"Los PC en amarillo participan. Haz clic en uno para dejarlo fuera.",
+	"The children see a clock. Then the island sleeps until you wake it up.":
+		"Los niños ven un reloj. Después la isla duerme hasta que la despiertes.",
+	"The children see a clock. Then the game saves and closes.":
+		"Los niños ven un reloj. Después el juego guarda y se cierra.",
+	"Done":
+		"Hecho",
+	"Other PIN: click":
+		"Otro PIN: haz clic",
+	"Wait half a minute":
+		"Espera medio minuto",
+	"No answer":
+		"Sin respuesta",
+	"Game not open":
+		"Juego cerrado",
+	"Type the PIN of that PC":
+		"Escribe el PIN de ese PC",
+	"Done on every PC you chose.":
+		"Hecho en todos los PC elegidos.",
+	"Not every PC did it. Look under its picture.":
+		"No todos los PC lo hicieron. Mira debajo de su dibujo.",
+	"Play time a day":
+		"Tiempo de juego al día",
+	"Choose for each child":
+		"Elegir para cada niño",
+	"Today: %d min":
+		"Hoy: %d min",
+	"Off":
+		"No",
+	"Somebody else plays":
+		"Juega otra persona",
+	"Play time a day, speed of the cars, laps, points and night.":
+		"Tiempo de juego al día, velocidad de los coches, vueltas, puntos y noche.",
+	"Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. With the lock and the PIN you give 15 more.":
+		"Minutos al día para cada niño, sumando todos los PC vinculados. Dos minutos antes del final ven un reloj. Con el candado y el PIN das 15 más.",
 	"Pick your colour!":
 		"¡Elige tu color!",
 	"Play together":

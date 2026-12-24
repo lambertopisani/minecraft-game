@@ -52,6 +52,20 @@ func test_every_car_can_drive_a_lap() -> void:
 		assert_eq(car.laps, 1)
 
 
+func test_faster_cars_can_stay_on_the_road_too() -> void:
+	var before := 0.0
+	for pace in GameSettings.CHOICES["speed"]:
+		var car := _parked(0)
+		car.pace = pace
+		var lap := _drive_a_lap(car, 150.0)
+		assert_false(lap.is_empty(), "%.1f times as fast" % pace)
+		if not lap.is_empty():
+			print("        %.1f times as fast: a lap in %.0f s, at most %.1f from the middle" % [pace, lap["seconds"], lap["farthest"]])
+			assert_true(lap["farthest"] < RaceTrack.WIDE / 2.0 + 1.5, "about on the road")
+			assert_true(before == 0.0 or lap["seconds"] < before)
+			before = lap["seconds"]
+
+
 func test_the_other_direction_counts_too() -> void:
 	var m := RaceTrack.middle(world)
 	var car := RaceCar.new(world, Vector3(m.x - 10, RaceTrack.HEIGHT + 1, m.y + RaceTrack.ROAD_Z), PI / 2.0)

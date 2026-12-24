@@ -109,6 +109,7 @@ func _get_in(index: int) -> void:
 	_getting_out = false
 	var c := cars.cars[index]
 	car = RaceCar.new(cars.world, c["pos"], c["yaw"])
+	car.pace = _main.profiles.settings.value("speed")
 	var player: Player = _main.player
 	player.riding = true
 	player.flying = false
@@ -245,7 +246,7 @@ func tick(delta: float) -> void:
 			_main.guest.send_car(car.pos, car.yaw, car.steer, car.laps)
 	_draw_cars()
 	racing.tick(delta)
-	view.goal = Race.LAPS if racing.kind != Race.NONE else 0
+	view.goal = racing.laps if racing.kind != Race.NONE else 0
 	if car:
 		_follow(delta)
 		var m := Vector2(RaceTrack.middle(cars.world))

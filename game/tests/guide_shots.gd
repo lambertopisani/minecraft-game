@@ -84,7 +84,7 @@ func _race() -> void:
 	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 2, true],
 		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 1, false]])
 	await _shoot("driving")
-	d.view.goal = Race.LAPS
+	d.view.goal = d.racing.laps
 	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 0, true],
 		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 0, false]])
 	d.racing.view.show_start(false)
@@ -206,6 +206,18 @@ func _parents() -> void:
 	var pages: ParentPages = main.panel.parents
 	pages.show_menu()
 	await _shoot("adults")
+	pages.all.show_settings()
+	await _shoot("game-settings")
+	pages.all.show_play_time()
+	await _shoot("play-time")
+	main.store.family.members[FRIEND] = {"certificate": "", "added": 1}
+	main.store.notes[FRIEND] = {"name": "Leo"}
+	main.sharing.finder.found[FRIEND] = {"version": NetProtocol.VERSION, "sharing": false, "rev": 0, "address": "192.168.1.20", "port": 1}
+	pages.all.open_all()
+	await _shoot("all-pcs")
+	main.store.family.members.erase(FRIEND)
+	main.store.notes.erase(FRIEND)
+	main.sharing.finder.found.erase(FRIEND)
 	pages._open_code()
 	main.parent_host.code = "123456"
 	await _shoot("parent-code")

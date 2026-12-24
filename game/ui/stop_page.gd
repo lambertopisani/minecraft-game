@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal lock_pressed
 signal home_pressed
+signal players_pressed  # another child wants to play
 
 const ICONS := TogetherPanel.ICONS
 const CLOCK := Vector2(196, 88)
@@ -17,6 +18,7 @@ var _time: Label
 var _cover: ColorRect
 var _lock: Control
 var _home: Control
+var _players: Control
 var _part := 1.0
 
 
@@ -78,6 +80,9 @@ func _init(panel: TogetherPanel) -> void:
 	_home = panel._picture_button(ICONS["home"], Vector2(120, 120), func(): home_pressed.emit())
 	_home.position = Vector2(-60, 200)
 	middle.add_child(_home)
+	_players = panel._text_button(Words.t("Somebody else plays"), Vector2(420, 96), func(): players_pressed.emit())
+	_players.position = Vector2(-210, 200)
+	middle.add_child(_players)
 	_lock = panel._text_button("", Vector2(96, 96), func(): lock_pressed.emit())
 	var picture := panel._icon(ICONS["lock"], 76)
 	picture.position = Vector2(10, 10)
@@ -107,11 +112,13 @@ func show_clock(seconds: float, whole: float) -> void:
 
 ## `mine`: this PC is the one that was paused, so the lock can wake it up. On a
 ## visitor's PC there is the way home instead.
-func show_frozen(mine: bool) -> void:
+## `one_child`: only the time of the child who plays here is up, so another one can go on.
+func show_frozen(mine: bool, one_child := false) -> void:
 	_clock.visible = false
 	_cover.visible = true
 	_lock.visible = mine
 	_home.visible = not mine
+	_players.visible = one_child
 
 
 func covers() -> bool:
