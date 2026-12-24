@@ -445,7 +445,7 @@ The game is one installer, `BlockIslandSetup-<version>.exe`.
 3. Open the game from the picture on the desktop. An old `BlockIsland.exe` from a zip can be deleted.
 
 Islands, players, points and links are not in that folder but in `%APPDATA%\KidsBlocks`. So they are there right away, also when you came from the zip, and stay
-when you install a newer version, move the game (run the installer again and choose another folder) or remove it.
+when you install a newer version, or remove the game. To move the game to another folder: remove it in the Windows settings (Apps), and run the installer again.
 
 **After that, one PC is enough:**
 
