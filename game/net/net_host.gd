@@ -1,6 +1,9 @@
 class_name NetHost
 extends Node
-## Opens this PC's island to up to four paired PCs.
+## Opens this PC's island to up to four linked PCs.
+##
+## Without an island (world is null) it only answers: other PCs can compare their
+## lists of players and PCs with this one, and a new PC can be linked with the code.
 ##
 ## The host owns the only real copy of the island. Guests send requests; the
 ## host checks each one with the same rules as its own player (WorldCommands)
@@ -17,8 +20,13 @@ signal race_wanted(kind: int)
 signal race_finished(slot: int, seconds: float)
 ## Another PC knew players that this one did not.
 signal players_changed
-## A new PC was paired with the code.
+## A new PC was linked with the code.
 signal device_paired
+## Another PC knew linked PCs that this one did not, or knew that one was removed.
+signal family_changed
+
+## A linked PC wants play to pause, end or go on here: (action, PIN) -> "ok" or why not.
+var on_order := Callable()
 
 const STATE_SECONDS := 1.0 / 15.0
 const LOGIN_MS := 8000  # time to say who you are
@@ -50,6 +58,17 @@ var my_name := "":
 		my_name = value
 		if _peer:
 			_send_roster()
+## Their colour, see NetProtocol.COLORS.
+var my_color := 0:
+	set(value):
+		my_color = value
+		_wear_mine()
+		if _peer:
+			_send_roster()
+## Returns the pixels of the picture of this island, or nothing. See NetProtocol.CARD_SIZE.
+var picture: Callable
+## When another PC last reached this one without being asked (milliseconds), 0: never.
+var knocked_at := 0
 ## Where a new guest starts.
 var spawn_point := Vector3.ZERO
 ## Last known place of each guest PC, saved with the island: id -> [x, y, z, yaw].
@@ -67,6 +86,9 @@ var port := 0
 
 var _peer: ENetMultiplayerPeer
 var _find: PacketPeerUDP
+var _knocker: PacketPeerUDP
+var _shown_color := 0  # of the host
+var _rev := randi() & 0xFFFFFF  # another number each time the game starts
 var _connections := {}  # network id -> {"since", "nonce", "slot"}
 var _code_until := 0
 var _code_misses := 0
@@ -75,6 +97,7 @@ var _nature_next := false  # animals are slower than players: every second time 
 var _changes := PackedInt32Array()
 var _robots_sent := false
 var _cars_wait := 0  # parked cars are only mentioned now and then
+var _drivers := []  # as the visitors know them
 var _stop := [-1, false]  # see tell_stop()
 
 
@@ -84,6 +107,7 @@ func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore
 	commands = p_commands
 	store = p_store
 	port = p_port
+	store.identity()
 	_peer = ENetMultiplayerPeer.new()
 	# IPv4 only: home routers hide IPv4 addresses from the internet, but IPv6
 	# ones can be reachable from outside.
@@ -101,8 +125,12 @@ func start(p_world: VoxelWorld, p_commands: WorldCommands, p_store: PairingStore
 	if _find.bind(p_find_port, "0.0.0.0") != OK:
 		push_warning("Port %d is busy, so other PCs may not see this island." % p_find_port)
 		_find = null
-	world.block_changed.connect(_on_block_changed)
-	commands.blockers.append(_guest_in_the_way)
+	_knocker = PacketPeerUDP.new()
+	if _knocker.bind(0, "0.0.0.0") != OK:
+		_knocker = null
+	if world:
+		world.block_changed.connect(_on_block_changed)
+		commands.blockers.append(_guest_in_the_way)
 	return OK
 
 
@@ -117,13 +145,17 @@ func stop() -> void:
 	if _find:
 		_find.close()
 		_find = null
+	if _knocker:
+		_knocker.close()
+		_knocker = null
 	for slot in guests:
 		_remember_place(guests[slot])
 	guests.clear()
 	_connections.clear()
 	pairing_code = ""
-	world.block_changed.disconnect(_on_block_changed)
-	commands.blockers.erase(_guest_in_the_way)
+	if world:
+		world.block_changed.disconnect(_on_block_changed)
+		commands.blockers.erase(_guest_in_the_way)
 	roster_changed.emit()
 
 
@@ -210,7 +242,7 @@ func _on_connected(id: int) -> void:
 	NetProtocol.never_hold_back(link)
 	var nonce := Crypto.new().generate_random_bytes(NetProtocol.NONCE_BYTES)
 	_connections[id] = {"since": Time.get_ticks_msec(), "nonce": nonce, "slot": 0, "refused": false, "list_only": false}
-	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce, store.tls_certificate])
+	_send(id, ["hello", NetProtocol.VERSION, store.device_id, nonce, store.tls_certificate, store.family.public_key, store.family.introductions()])
 
 
 func _on_disconnected(id: int) -> void:
@@ -254,42 +286,68 @@ func _check_clocks(delta: float) -> void:
 			_remove_guest(slot)
 
 
+## Three ways to prove that this is a linked PC: the code that a grown-up typed, a token
+## from before there was a family, or the introductions of PCs that this one knows.
+## In every case it also proves that it owns the key it shows, which is what counts from then on.
 func _login(id: int, m: Array) -> void:
-	if m.size() != 7 or not (m[6] is bool) or not (m[1] is int) or not (m[2] is String) or not (m[3] is String) \
-			or not (m[4] is PackedByteArray) or not (m[5] is PackedByteArray):
+	if m.size() > 1 and m[1] is int and m[1] != NetProtocol.VERSION:
+		_refuse(id, "version")
+		return
+	if m.size() != 11 or not (m[1] is int) or not (m[2] is String) or not (m[3] is String) \
+			or not (m[4] is PackedByteArray) or not (m[5] is PackedByteArray) or not (m[6] is bool) \
+			or not (m[7] is String) or not (m[8] is String) or not (m[9] is PackedByteArray) or not (m[10] is Array):
 		_drop(id)
 		return
 	var device: String = m[2]
-	if m[1] != NetProtocol.VERSION:
-		_refuse(id, "version")
-		return
-	if device.length() != 32 or not device.is_valid_hex_number() or m[4].size() != NetProtocol.NONCE_BYTES:
+	var public_key: String = m[7]
+	if device.length() != 32 or not device.is_valid_hex_number() or device == store.device_id \
+			or m[4].size() != NetProtocol.NONCE_BYTES or NetProtocol.read_certificate(m[8]) == null:
 		_drop(id)
 		return
 	var nonces: PackedByteArray = _connections[id]["nonce"] + m[4] + NetProtocol.fingerprint(store.tls_certificate)
-	var key := PackedByteArray()
-	var by_code: bool = m[3] == "code"
-	if by_code:
-		if pairing_code == "":
-			_refuse(id, "no_code")
-			return
-		key = NetProtocol.key_from_code(pairing_code, nonces)
-	else:
-		key = store.token_for(device)
-	if key.is_empty() or not NetProtocol.same(NetProtocol.hmac(key, "guest", nonces), m[5]):
-		if by_code:
-			_code_misses += 1
-			if _code_misses >= CODE_TRIES:
-				pairing_code = ""
-		_refuse(id, "wrong_code" if by_code else "not_paired")
+	var says := NetProtocol.guest_text(device, public_key, m[8])
+	if m[3] == "code" and pairing_code == "":
+		_refuse(id, "no_code")
 		return
-	if by_code:
-		store.allow(device, NetProtocol.hmac(key, "token", nonces))
-		pairing_code = ""  # one code pairs one PC
+	var key := PackedByteArray()  # stays empty for a PC of the family
+	var ok := false
+	match m[3]:
+		"code":
+			key = NetProtocol.key_from_code(pairing_code, nonces)
+			ok = NetProtocol.same(NetProtocol.hmac(key, says, nonces), m[5])
+			if not ok:
+				_code_misses += 1
+				if _code_misses >= CODE_TRIES:
+					pairing_code = ""
+				_refuse(id, "wrong_code")
+				return
+		"token":
+			for token in store.old_tokens(device):
+				if not ok and not token.is_empty() and NetProtocol.same(NetProtocol.hmac(token, says, nonces), m[5]):
+					key = token
+					ok = true
+		"family":
+			if store.merge_family(m[10]):
+				_tell_family()
+			ok = store.family.has(device) and store.family.members[device]["public"] == public_key \
+				and store.family.members[device]["certificate"] == m[8]
+	if not ok or not Family.verify(public_key, says + nonces.hex_encode(), m[9]):
+		_refuse(id, "not_paired")
+		return
+	if m[3] != "family":
+		store.link(device, public_key, m[8])
+		store.merge_family(m[10])
+		_tell_family()
+	if m[3] == "code":
+		pairing_code = ""  # one code links one PC
 		device_paired.emit()
-	if m[6]:  # only here to compare the lists of players, not to visit
+	var proof := NetProtocol.hmac(key, "host", nonces) if not key.is_empty() else PackedByteArray()
+	if m[6]:  # only here to compare lists and see the picture of the island, not to visit
 		_connections[id]["list_only"] = true
-		_send(id, ["list", NetProtocol.hmac(key, "host", nonces), profiles.to_message() if profiles else []])
+		_send(id, ["list", proof, profiles.to_message() if profiles else [], store.family.to_message(), _card()])
+		return
+	if world == null:
+		_refuse(id, "not_shared")
 		return
 	# The same PC coming back takes its own seat again.
 	for slot in guests:
@@ -304,8 +362,8 @@ func _login(id: int, m: Array) -> void:
 	_flush_changes()  # everybody else hears these; the newcomer gets them in the island
 	var g: Dictionary = guests[slot]
 	_connections[id]["slot"] = slot
-	_send(id, ["welcome", NetProtocol.hmac(key, "host", nonces), slot, world.chunks_x, world.chunks_z,
-		g["position"], g["yaw"], NetProtocol.pack_world(world)])
+	_send(id, ["welcome", proof, slot, world.chunks_x, world.chunks_z,
+		g["position"], g["yaw"], NetProtocol.pack_world(world), store.family.to_message()])
 	_send_roster()
 	if profiles:
 		_send(id, ["players", profiles.to_message()])
@@ -321,7 +379,7 @@ func _find_seat(device: String) -> int:
 	for slot in guests:
 		if guests[slot]["device"] == device:
 			return slot
-	var usual := int(store.allowed.get(device, {}).get("slot", 0))
+	var usual := int(store.note(device, "slot", 0))
 	if usual >= 1 and usual <= NetProtocol.MAX_GUESTS and not guests.has(usual):
 		return usual
 	for slot in range(1, NetProtocol.MAX_GUESTS + 1):
@@ -350,10 +408,10 @@ func _seat_guest(id: int, slot: int, device: String) -> void:
 		"id": id, "device": device, "online": true, "lost_at": 0, "heard": Time.get_ticks_msec(),
 		"position": pos, "yaw": yaw, "pitch": 0.0, "flying": false, "budget": MESSAGES_PER_SECOND,
 		"name": guests[slot]["name"] if guests.has(slot) else "",
+		"color": guests[slot]["color"] if guests.has(slot) else _free_color(slot, slot),
+		"dressed": guests.has(slot),
 	}
-	if store.allowed.has(device) and int(store.allowed[device].get("slot", 0)) != slot:
-		store.allowed[device]["slot"] = slot
-		store.save()
+	store.remember_seat(device, slot)
 
 
 ## The connection is gone but the player may be back in a moment.
@@ -383,9 +441,9 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 	if not _connections.has(id) or _connections[id]["refused"]:
 		return
 	var proved: bool = _connections[id]["slot"] > 0 or _connections[id]["list_only"]
-	var limit := NetProtocol.MAX_PHOTO_MESSAGE if proved else NetProtocol.MAX_GUEST_MESSAGE
+	var limit := NetProtocol.MAX_PHOTO_MESSAGE if proved else NetProtocol.MAX_LOGIN_MESSAGE
 	var m: Array = NetProtocol.decode(bytes) if bytes.size() <= limit else []
-	if m.is_empty() or (bytes.size() > NetProtocol.MAX_GUEST_MESSAGE and not m[0] in ["photo", "players"]):
+	if m.is_empty() or (bytes.size() > NetProtocol.MAX_GUEST_MESSAGE and not m[0] in ["photo", "players"] and (proved or m[0] != "login")):
 		_drop(id)
 		return
 	var slot: int = _connections[id]["slot"]
@@ -399,6 +457,8 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 			_send(id, ["need", profiles.missing_photos() if profiles else []])
 		elif m[0] == "photo" and proved:
 			_on_photo(m)
+		elif m[0] == "order" and proved and m.size() == 3 and m[1] is String and m[2] is String and on_order.is_valid():
+			_send(id, ["ordered", on_order.call(m[1], m[2])])
 		elif m[0] == "done" and proved:
 			_connections[id]["refused"] = true  # nothing more to hear
 			_peer.get_peer(id).peer_disconnect_later()
@@ -479,8 +539,11 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		"photo":
 			_on_photo(m)
 		"name":
-			if m.size() == 2 and m[1] is String:
+			if m.size() == 3 and m[1] is String and m[2] is int and m[2] >= 0 and m[2] < NetProtocol.COLORS.size():
 				g["name"] = ProfileService.clean_name(m[1])
+				g["color"] = _free_color(m[2], slot)
+				g["dressed"] = true
+				_wear_mine()
 				store.saw(g["device"], g["name"])
 				_send_roster()
 		"emote":
@@ -598,6 +661,14 @@ func _send_cars() -> void:
 	if cars == null or (_cars_wait > 0 and not cars.anybody_drives()):
 		return
 	_cars_wait = 8
+	# Where a car is comes again and again, so one message may get lost. Who got in or out may not:
+	# with bad Wi-Fi the others would seem to sit in their cars for seconds.
+	var drivers := cars.cars.map(func(c): return c["driver"])
+	if drivers != _drivers:
+		_drivers = drivers
+		_cars_wait = 0  # and once more right after it, in case an older message comes late
+		_send_all(["cars", cars.state()])
+		return
 	_send_all(["cars", cars.state()], false)
 
 
@@ -675,7 +746,8 @@ func names() -> Dictionary:
 
 
 func _send_roster() -> void:
-	_send_all(["roster", roster(), names()])
+	card_changed()
+	_send_all(["roster", roster(), names(), colors()])
 	roster_changed.emit()
 
 
@@ -684,8 +756,83 @@ func send_emote(emote: int, slot := 0) -> void:
 	emote_received.emit(slot, emote)
 
 
-# ---------- answering "is anybody hosting?" ----------
+# ---------- answering "is anybody there?" ----------
 
 func _answer_searches() -> void:
-	if _find:
-		NetProtocol.answer_searches(_find, store.device_id, port, 1 + online_count())
+	if _find == null:
+		return
+	for one in NetProtocol.answer_searches(_find, store.device_id, port, 1 + online_count() if world else 0,
+			[world != null, pairing_code != "", _rev]):
+		var m: Array = one[0]
+		if m[1] == "knock":
+			# The question goes to the whole network, so this PC hears its own knock too.
+			if m.size() == 4 and m[3] is String and m[3] == store.device_id:
+				continue
+			knocked_at = Time.get_ticks_msec()
+		elif m[1] == "knock?" and m.size() == 4 and m[3] is int and m[3] > 1024 and m[3] < 65536 and _knocker:
+			# From another port than the answers: a strict firewall only lets those in.
+			_knocker.set_dest_address(one[1], m[3])
+			_knocker.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock", NetProtocol.VERSION, store.device_id]))
+
+
+## What other PCs show of this island has changed.
+func card_changed() -> void:
+	_rev = (_rev + 1) & 0xFFFFFF
+
+
+## [the names of who is here, their colours, the picture]
+func _card() -> Array:
+	if world == null:
+		return []
+	var who := []
+	var worn := PackedInt32Array()
+	var seats := roster()
+	var called := names()
+	var wear := colors()
+	for slot in seats:
+		if seats[slot]:
+			who.append(called[slot])
+			worn.append(wear[slot])
+	var pixels: PackedByteArray = picture.call() if picture.is_valid() else PackedByteArray()
+	if not pixels.is_empty():
+		pixels = pixels.compress(FileAccess.COMPRESSION_ZSTD)
+	return [who, worn, pixels]
+
+
+## A PC was linked or removed: everybody who is here hears it now.
+func _tell_family() -> void:
+	_send_all(["family", store.family.to_message()])
+	family_changed.emit()
+	for slot in guests.keys():
+		if guests.has(slot) and not store.is_linked(guests[slot]["device"]):
+			turn_away(guests[slot]["device"])
+
+
+# ---------- colours ----------
+
+## Seat number -> colour. No two are the same.
+func colors() -> Dictionary:
+	var out := {0: _shown_color}
+	for slot in guests:
+		out[slot] = guests[slot]["color"]
+	return out
+
+
+## The wanted colour, or another one if somebody here already has it.
+func _free_color(wanted: int, slot: int) -> int:
+	var taken := []
+	if slot != 0:
+		taken.append(_shown_color)
+	for other in guests:
+		if other != slot and guests[other]["dressed"]:
+			taken.append(guests[other]["color"])
+	if not taken.has(wanted):
+		return wanted
+	for color in NetProtocol.COLORS.size():
+		if not taken.has(color):
+			return color
+	return wanted
+
+
+func _wear_mine() -> void:
+	_shown_color = _free_color(my_color, 0)

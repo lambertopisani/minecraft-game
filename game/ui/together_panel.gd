@@ -5,17 +5,19 @@ extends CanvasLayer
 ## choosing an island are in island_pages.gd, the one with the challenges in
 ## challenge_pages.gd, and those for managing PCs in parent_pages.gd; they use the same window.
 ##
-## Children only need pictures: the door opens or closes their own island, and
-## every other open island is a big coloured badge to click. Words appear only
-## on the pages for grown-ups (PIN, pairing code, address).
+## Children share their island with one big button, and every island that somebody else
+## shares is a picture to click. Grown-ups link a new PC once, with a code.
 
 signal closed
-signal door_pressed
+signal share_pressed
 signal island_pressed(id: String)
 signal go_home_pressed
 signal emote_pressed(index: int)
 signal pin_entered(pin: String)
-signal code_entered(id: String, code: String)
+signal code_entered(code: String)
+signal show_code_pressed
+## "What can I do?", when PCs do not see each other.
+signal trouble_pressed
 signal grown_ups_pressed
 signal new_code_pressed
 signal link_pressed
@@ -27,6 +29,7 @@ signal player_chosen(id: String)
 signal name_edit_pressed(id: String)
 signal name_entered(id: String, text: String)
 signal picture_chosen(id: String, picture: String)
+signal color_chosen(id: String, color: int)
 signal add_photo_pressed(id: String)
 signal photo_file_wanted
 signal photo_cropped(id: String, photo: Image)
@@ -49,7 +52,7 @@ const ICONS := {
 	"door_closed": preload("res://ui/together/door_closed.svg"), "wifi": preload("res://ui/together/wifi.svg"),
 	"full": preload("res://ui/together/full.svg"), "update": preload("res://ui/together/update.svg"),
 	"yes": preload("res://ui/together/yes.svg"), "close": preload("res://ui/together/close.svg"),
-	"back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
+	"colours": preload("res://ui/together/colours.svg"), "back": preload("res://ui/together/back.svg"), "sleep": preload("res://ui/together/sleep.svg"),
 	"pencil": preload("res://ui/together/pencil.svg"), "plus": preload("res://ui/together/plus.svg"),
 	"camera": preload("res://ui/together/camera.svg"), "island": preload("res://ui/together/island.svg"),
 	"stop": preload("res://ui/together/stop.svg"), "bin": preload("res://ui/together/bin.svg"),
@@ -90,6 +93,7 @@ var parents := ParentPages.new(self)
 var _shade: ColorRect
 var _page: Panel
 var _emotes: VBoxContainer
+var _emote_words: Array[Label] = []
 var _seats: HBoxContainer
 var _toast: PanelContainer
 var _toast_icon: TextureRect
@@ -102,7 +106,11 @@ var _keypad_done := Callable()
 var _keypad_length := 0
 var _digits := ""
 var _digits_label: Label
-var _islands_box: HFlowContainer
+var _islands_box: GridContainer
+var _islands_shown := 0
+var _seen_label: Label
+var _seen_help: Button
+var _linking_label: Label
 var _code_label: Label
 var _code_note: Label
 var _mode := ""
@@ -160,6 +168,10 @@ func _new_page(p_mode: String, title := "", size := PAGE, can_close := true) -> 
 	_mode = p_mode
 	_keypad_done = Callable()
 	_islands_box = null
+	_islands_shown = 0
+	_seen_label = null
+	_seen_help = null
+	_linking_label = null
 	_code_label = null
 	_cropper = null
 	_shade.visible = true
@@ -210,10 +222,10 @@ func draw_again() -> void:
 	_draw_page.call()
 
 
-## The children's page. `visiting` is the island being visited, or "".
-func show_main(my_id: String, open: bool, visiting: String) -> void:
-	_new_page("main")
+## The children's page. `visiting` is the island being visited, or ""; `picture` that of the open island.
+func show_main(open: bool, visiting: String, picture: Texture2D) -> void:
 	if visiting != "":
+		_new_page("main")
 		var here := _badge(visiting, 220)
 		here.position = Vector2(160, 150)
 		_page.add_child(here)
@@ -226,82 +238,144 @@ func show_main(my_id: String, open: bool, visiting: String) -> void:
 		arrow.rotation = PI
 		_page.add_child(arrow)
 		return
-	# Left: my island and its door.
+	_new_page("main", "", ParentPages.PAGE)
+	_text(Words.t("Play together"), 34, Vector2(420, 40), Vector2(360, 50))
+	# Left: my island, and the button that shares it.
 	var side := Panel.new()
 	side.add_theme_stylebox_override("panel", _box(Color("d9f2e0") if open else Color("e3e6ec"), 28))
-	side.position = Vector2(30, 30)
-	side.size = Vector2(350, 500)
+	side.position = Vector2(30, 112)
+	side.size = Vector2(430, 524)
 	_page.add_child(side)
-	var mine := _badge(my_id, 170)
-	mine.position = Vector2(90, 24)
-	side.add_child(mine)
-	var door := _picture_button(ICONS["door_open" if open else "door_closed"], Vector2(250, 250),
-		func(): door_pressed.emit())
-	door.position = Vector2(50, 222)
-	side.add_child(door)
-	# Right: islands to visit.
-	_islands_box = HFlowContainer.new()
-	_islands_box.position = Vector2(420, 130)
-	_islands_box.size = Vector2(590, 300)
-	_islands_box.add_theme_constant_override("h_separation", 24)
-	_islands_box.add_theme_constant_override("v_separation", 24)
-	_page.add_child(_islands_box)
-	var grown_ups := _picture_button(ICONS["lock"], Vector2(84, 84), func(): grown_ups_pressed.emit())
-	grown_ups.position = Vector2(PAGE.x - 108, PAGE.y - 108)
-	_page.add_child(grown_ups)
-	_text(Words.t("Grown-ups"), 20, Vector2(PAGE.x - 330, PAGE.y - 80), Vector2(210, 30), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Words.t("My island"), 26, Vector2(30, 122), Vector2(430, 38))
+	_page.add_child(_framed(picture if picture else IslandPages.UNKNOWN, Rect2(62, 166, 366, 206)))
+	var share := _card_button(Color("ffd93d") if not open else Color.WHITE, func(): share_pressed.emit())
+	share.name = "Share"
+	share.custom_minimum_size = Vector2(366, 116)
+	share.position = Vector2(62, 388)
+	_page.add_child(share)
+	var icon := _icon(ICONS["door_closed" if open else "door_open"], 96)
+	icon.position = Vector2(12, 10)
+	share.add_child(icon)
+	var label := _name_label(Words.t("Stop sharing") if open else Words.t("Share island"), Vector2(114, 34), Vector2(244, 50))
+	label.add_theme_font_size_override("font_size", 26)
+	share.add_child(label)
+	_seen_label = _text("", 21, Vector2(50, 512), Vector2(390, 56))
+	_seen_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_seen_help = _text_button(Words.t("What can I do?"), Vector2(250, 56), func(): trouble_pressed.emit())
+	_seen_help.name = "Trouble"
+	_seen_help.position = Vector2(120, 572)
+	_seen_help.visible = false
+	_page.add_child(_seen_help)
+	# Right: the islands of the others.
+	_text(Words.t("Your friends' islands"), 26, Vector2(490, 122), Vector2(680, 38), HORIZONTAL_ALIGNMENT_LEFT)
+	_add_islands(Rect2(490, 166, 690, 380), 2)
+	var link := _text_button(Words.t("Grown-ups: link another PC"), Vector2(400, 80), func(): show_code_pressed.emit())
+	link.name = "LinkPC"
+	link.position = Vector2(770, 556)
+	_page.add_child(link)
 
 
-## islands: [{"id", "players", "paired", "full", "same_version"}]
-func set_islands(islands: Array) -> void:
-	if _islands_box == null:
+## A picture with a dark edge.
+func _framed(texture: Texture2D, at: Rect2) -> Panel:
+	var frame := Panel.new()
+	frame.position = at.position
+	frame.size = at.size
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", _box(INK, 10))
+	var picture := _icon(texture, 10)
+	picture.custom_minimum_size = Vector2.ZERO
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.position = Vector2(4, 4)
+	picture.size = at.size - Vector2(8, 8)
+	frame.add_child(picture)
+	return frame
+
+
+## Can the others see this island? See Sharing.seen().
+func set_seen(state: String) -> void:
+	if _seen_label == null:
 		return
+	match state:
+		"closed": _seen_label.text = Words.t("Only you can see this island.")
+		"wait": _seen_label.text = Words.t("Looking for the other PCs...")
+		"seen": _seen_label.text = Words.t("The other PCs can see this island.")
+		"alone": _seen_label.text = Words.t("No other PC found. Is the game open there?")
+		"blocked": _seen_label.text = Words.t("The other PCs can NOT see this island.")
+	_seen_label.add_theme_color_override("font_color", Color("b3261e") if state == "blocked" else INK)
+	if _seen_help:
+		_seen_help.visible = state in ["alone", "blocked"]
+
+
+## Where the shared islands of the others go, in one or two columns.
+func _add_islands(area: Rect2, columns: int) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.position = area.position
+	scroll.size = area.size
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.add_child(scroll)
+	_islands_box = GridContainer.new()
+	_islands_box.name = "Islands"
+	_islands_box.columns = columns
+	_islands_box.add_theme_constant_override("h_separation", 14)
+	_islands_box.add_theme_constant_override("v_separation", 14)
+	scroll.add_child(_islands_box)
+	set_islands([])
+
+
+## islands: see Sharing.islands()
+func set_islands(islands: Array) -> void:
+	if _islands_box == null or hash(islands) == _islands_shown:
+		return
+	_islands_shown = hash(islands)
 	for c in _islands_box.get_children():
+		_islands_box.remove_child(c)
 		c.queue_free()
 	if islands.is_empty():
-		var looking := _icon(ICONS["wifi"], 180)
+		var nobody := Control.new()
+		nobody.custom_minimum_size = Vector2(330, 230)
+		var looking := _icon(ICONS["wifi"], 130)
+		looking.position = Vector2(100, 10)
 		looking.modulate.a = 0.6
-		_islands_box.add_child(looking)
+		nobody.add_child(looking)
+		var words := _name_label(Words.t("Nobody is sharing an island now."), Vector2(0, 150), Vector2(330, 70))
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_theme_font_size_override("font_size", 22)
+		nobody.add_child(words)
+		_islands_box.add_child(nobody)
 		return
 	for island in islands:
 		var id: String = island["id"]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(170, 200)
-		b.focus_mode = Control.FOCUS_NONE
-		_style_button(b, Color.WHITE)
-		var badge := _badge(id, 130)
-		badge.position = Vector2(20, 12)
-		b.add_child(badge)
-		for i in island["players"]:
-			var friend := _figure(NetProtocol.COLORS[i % NetProtocol.COLORS.size()], 34)
-			friend.position = Vector2(12 + 28 * i, 154)
-			b.add_child(friend)
-		var corner := ""
+		var b := _card_button(Color.WHITE, func(): island_pressed.emit(id))
+		b.name = "Island_" + id
+		b.custom_minimum_size = Vector2(330, 238)
+		b.add_child(_framed(island["picture"] if island["picture"] else IslandPages.UNKNOWN, Rect2(12, 12, 306, 172)))
+		var problem := ""
 		if not island["same_version"]:
-			corner = "update"
+			problem = Words.t("Needs the new game")
 		elif not island["paired"]:
-			corner = "lock"
+			problem = Words.t("Not linked yet")
 		elif island["full"]:
-			corner = "full"
-		if corner != "":
-			var c := _icon(ICONS[corner], 56)
-			c.position = Vector2(110, 84)
-			b.add_child(c)
-		b.pressed.connect(func(): island_pressed.emit(id))
+			problem = Words.t("Full")
+		var names: Array = island["names"]
+		var figures: int = 0 if problem != "" else names.size()
+		for i in figures:
+			var friend := _figure(NetProtocol.COLORS[island["colors"][i]], 40)
+			friend.position = Vector2(12 + 34 * i, 190)
+			b.add_child(friend)
+		var title := _name_label(problem if problem != "" else (names[0] if not names.is_empty() else ""),
+			Vector2(18 + 34 * figures, 190), Vector2(300 - 34 * figures, 40), HORIZONTAL_ALIGNMENT_LEFT)
+		title.clip_text = true
+		b.add_child(title)
+		if problem != "":
+			var corner := _icon(ICONS["update" if not island["same_version"] else ("lock" if not island["paired"] else "full")], 64)
+			corner.position = Vector2(246, 112)
+			b.add_child(corner)
 		_islands_box.add_child(b)
 
 
 func show_pin(first_time: bool) -> void:
 	_keypad("pin", Words.t("Grown-ups: choose a 4-digit PIN") if first_time else Words.t("Grown-ups: type your PIN"), 4, true,
 		func(d): pin_entered.emit(d))
-
-
-func show_code_entry(id: String) -> void:
-	_keypad("code", Words.t("Grown-ups: type the code from the other PC"), 6, false,
-		func(d): code_entered.emit(id, d))
-	var badge := _badge(id, 90)
-	badge.position = Vector2(24, 24)
-	_page.add_child(badge)
 
 
 func _keypad(p_mode: String, title: String, length: int, secret: bool, done: Callable) -> void:
@@ -363,7 +437,7 @@ func _show_digits() -> void:
 # ---------- who is playing ----------
 
 func show_players(players: Array[Dictionary], current: String, can_add: bool) -> void:
-	_new_page("players")
+	_new_page("players", Words.t("Who is playing?"), Vector2(PAGE.x, 640))
 	_ask("Who is playing?")
 	_add_language_button(show_players.bind(players, current, can_add))
 	_add_link_button(Vector2(PAGE.x - 138, PAGE.y - 198))
@@ -372,13 +446,23 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 	grown_ups.position = Vector2(PAGE.x - 138, PAGE.y - 292)
 	_page.add_child(grown_ups)
 	var grid := _picture_grid()
+	grid.position.y = 96
+	var colors := profiles.colors()
 	for p in players:
 		var id: String = p["id"]
 		var b := _card_button(Color("fff3c4") if id == current else Color.WHITE, func(): player_chosen.emit(id))
 		var pic := _icon(_portrait(p), 104)
 		pic.position = Vector2(10, 6)
 		b.add_child(pic)
-		b.add_child(_name_label(p["name"], Vector2(4, 110), Vector2(192, 40)))
+		var tag := Panel.new()  # in the colour of this player
+		tag.position = Vector2(8, 110)
+		tag.size = Vector2(184, 40)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_stylebox_override("panel", _box(NetProtocol.COLORS[colors[id]], 12, INK, 2))
+		b.add_child(tag)
+		var called := _name_label(p["name"], Vector2(4, 112), Vector2(192, 40))
+		called.add_theme_color_override("font_color", ink_on(NetProtocol.COLORS[colors[id]]))
+		b.add_child(called)
 		if Points.cups(profiles.points_of(id)) > 0:
 			b.add_child(PointsView._picture(PointsView.cup_picture(profiles.points_of(id)), 44, Vector2(4, 72)))
 		var pencil := _picture_button(ICONS["pencil"], Vector2(80, 80), func(): name_edit_pressed.emit(id))
@@ -449,6 +533,31 @@ func show_pictures(id: String, current: String, taken: Array[String]) -> void:
 		lock.position = Vector2(932, 314)
 		_page.add_child(lock)
 	_text(Words.t("Grown-ups"), 18, Vector2(914, 500), Vector2(120, 26))
+
+
+## A player picks the colour of their figure. Colours of other players cannot be clicked.
+func show_colors(id: String) -> void:
+	_new_page("colors", Words.t("Pick your colour!"), Vector2(PAGE.x, 640))
+	_ask("Pick your colour!")
+	var grid := _picture_grid()
+	grid.position.y = 96
+	var taken := profiles.taken_colors(id)
+	var mine := profiles.color_of(id)
+	for color in NetProtocol.COLORS.size():
+		var b := _card_button(Color("fff3c4") if color == mine else Color.WHITE, func(): color_chosen.emit(id, color))
+		b.name = "Color_%d" % color
+		var figure := _figure(NetProtocol.COLORS[color], 132)
+		figure.position = Vector2(34, 12)
+		b.add_child(figure)
+		if taken.has(color):
+			b.disabled = true
+			b.modulate.a = 0.2
+		grid.add_child(b)
+
+
+## Dark or white letters, whichever can be read on this colour.
+static func ink_on(color: Color) -> Color:
+	return INK if color.get_luminance() > 0.32 else Color.WHITE
 
 
 ## For grown-ups: choose a photo and move it until the face fills the circle.
@@ -666,44 +775,74 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func show_grown_ups(my_id: String, addresses: PackedStringArray, paired: int) -> void:
-	_new_page("grown_ups", Words.t("Let another PC visit this island"))
-	var badge := _badge(my_id, 120)
-	badge.position = Vector2(50, 110)
-	_page.add_child(badge)
-	_text(Words.t("1.  On the other PC, press P and click this badge.\n2.  Type this code there:"), 24,
-		Vector2(200, 120), Vector2(780, 80), HORIZONTAL_ALIGNMENT_LEFT)
-	_code_label = _text("", 76, Vector2(200, 190), Vector2(520, 100), HORIZONTAL_ALIGNMENT_LEFT)
-	_code_note = _text("", 20, Vector2(200, 290), Vector2(520, 30), HORIZONTAL_ALIGNMENT_LEFT)
-	var again := _text_button(Words.t("New code"), Vector2(210, 64), func(): new_code_pressed.emit())
-	again.position = Vector2(780, 215)
+## For grown-ups on a PC that is already in use: the code for a new one.
+func show_code_page(addresses: PackedStringArray) -> void:
+	_new_page("grown_ups", Words.t("Link another PC"))
+	_text(Words.t("1.  On the other PC, open the game and click Link PC.\n2.  Type this code there:"), 26,
+		Vector2(80, 112), Vector2(880, 84), HORIZONTAL_ALIGNMENT_LEFT)
+	_code_label = _text("", 96, Vector2(80, 200), Vector2(560, 120), HORIZONTAL_ALIGNMENT_LEFT)
+	_code_note = _text("", 20, Vector2(80, 322), Vector2(560, 30), HORIZONTAL_ALIGNMENT_LEFT)
+	var again := _text_button(Words.t("New code"), Vector2(230, 80), func(): new_code_pressed.emit())
+	again.position = Vector2(700, 224)
 	_page.add_child(again)
-	var line := ColorRect.new()
-	line.color = Color(INK, 0.2)
-	line.position = Vector2(50, 340)
-	line.size = Vector2(PAGE.x - 100, 3)
-	_page.add_child(line)
-	_text(Words.t("Each PC needs this once. PCs allowed so far: %d") % paired, 20,
-		Vector2(50, 356), Vector2(900, 30), HORIZONTAL_ALIGNMENT_LEFT)
-	_text(Words.t("Badge not showing on the other PC? Open this page there and type this PC's address: %s")
-		% (", ".join(addresses) if not addresses.is_empty() else Words.t("(not on a network)")), 20,
-		Vector2(50, 392), Vector2(940, 60), HORIZONTAL_ALIGNMENT_LEFT)
-	_add_address_row()
+	_text(Words.t("Once is enough: after that, the new PC knows all your linked PCs, and children share and visit without a code or a PIN."), 22,
+		Vector2(80, 366), Vector2(880, 66), HORIZONTAL_ALIGNMENT_LEFT)
+	_two_buttons(Words.t("The code is on the other PC"), func(): link_pressed.emit())
 
 
-## For grown-ups on a new PC: pick the other PC. Its players then come over.
+## For grown-ups on a new PC: type the code of one of the others. Its players then come over.
 func show_link() -> void:
-	_new_page("link", Words.t("Link this PC with another one"))
-	_text(Words.t("1.  On the other PC, open an island and press P. Click the lock, then Let another PC visit.\n2.  Click the badge of that PC here, then type the code it shows."), 22,
-		Vector2(50, 112), Vector2(940, 80), HORIZONTAL_ALIGNMENT_LEFT)
-	_islands_box = HFlowContainer.new()
-	_islands_box.position = Vector2(50, 206)
-	_islands_box.size = Vector2(940, 200)
-	_islands_box.add_theme_constant_override("h_separation", 20)
-	_page.add_child(_islands_box)
-	_text(Words.t("No badge? Type the address that the other PC shows under its code:"), 20,
-		Vector2(50, 424), Vector2(940, 30), HORIZONTAL_ALIGNMENT_LEFT)
+	_keypad("link", Words.t("Link this PC with another one"), 6, false, func(d): code_entered.emit(d))
+	_text(Words.t("On a PC where you already play, press P and click Grown-ups: link another PC. It shows six numbers. Type them here."), 21,
+		Vector2(40, 150), Vector2(290, 210), HORIZONTAL_ALIGNMENT_LEFT)
+	_linking_label = _text("", 21, Vector2(730, 230), Vector2(280, 100), HORIZONTAL_ALIGNMENT_LEFT)
+	set_linking(0)
+	for one in [["show", Words.t("Show a code here"), func(): show_code_pressed.emit(), Vector2(40, 456)],
+			["trouble", Words.t("It does not work"), func(): trouble_pressed.emit(), Vector2(730, 456)]]:
+		var b := _text_button(one[1], Vector2(270, 80), one[2])
+		b.name = one[0]
+		b.add_theme_font_size_override("font_size", 22)
+		b.position = one[3]
+		_page.add_child(b)
+
+
+## How many PCs show a code right now.
+func set_linking(count: int) -> void:
+	if _linking_label:
+		_linking_label.text = Words.t("A PC with a code was found.") if count > 0 else Words.t("No PC shows a code yet...")
+		_linking_label.add_theme_color_override("font_color", Color("1e7a46") if count > 0 else INK)
+
+
+func _two_buttons(other: String, action: Callable) -> void:
+	for one in [[other, action, 80], [Words.t("It does not work"), func(): trouble_pressed.emit(), 560]]:
+		var b := _text_button(one[0], Vector2(400, 80), one[1])
+		b.position = Vector2(one[2], 452)
+		_page.add_child(b)
+
+
+## For grown-ups: why PCs do not see each other, the most likely reason first.
+func show_trouble(addresses: PackedStringArray) -> void:
+	_new_page("trouble", "", ParentPages.PAGE)
+	_text(Words.t("When the PCs do not see each other"), 32, Vector2(130, 36), Vector2(940, 50))
+	_seen_label = _text("", 23, Vector2(130, 88), Vector2(940, 34))
+	var steps := [
+		Words.t("Open the game on both PCs, on the same Wi-Fi (not a guest network)."),
+		Words.t("Tell Windows that this Wi-Fi is your home: Settings, Network & internet, Wi-Fi, the properties of your network, Private network. Do this on every PC."),
+		Words.t("Let the game through: Windows Security, Firewall, Allow an app through the firewall. Tick Private for BlockIsland. An antivirus may need the same."),
+		Words.t("Every PC needs the newest version of the game."),
+	]
+	var y := 132.0
+	for i in steps.size():
+		var number := _text(str(i + 1), 40, Vector2(50, y), Vector2(60, 60))
+		number.add_theme_color_override("font_color", Color("4c8dff"))
+		_text(steps[i], 23, Vector2(124, y + 4), Vector2(1020, 70), HORIZONTAL_ALIGNMENT_LEFT)
+		y += 84.0
+	_text(Words.t("Still nothing? This PC's address is %s. Type the address of the other PC here:")
+		% (", ".join(addresses) if not addresses.is_empty() else Words.t("(not on a network)")), 21,
+		Vector2(50, 480), Vector2(1100, 60), HORIZONTAL_ALIGNMENT_LEFT)
 	_add_address_row()
+	for c in _page.get_children().slice(-2):
+		c.position.y = 556
 
 
 func _add_address_row() -> void:
@@ -749,10 +888,25 @@ func _build_emotes() -> void:
 		key.position = Vector2(-26, 22)
 		_outline(key, 24)
 		b.add_child(key)
+		var word := Label.new()
+		word.position = Vector2(-216, 24)
+		word.size = Vector2(180, 32)
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_outline(word, 22)
+		b.add_child(word)
+		_emote_words.append(word)
 		_emotes.add_child(b)
+	show_language()
 	_emotes.visible = false
 	add_child(_emotes)
 	move_child(_emotes, 0)
+
+
+## What each picture says to the others, next to its key.
+func show_language() -> void:
+	var words := [Words.t("Hello!"), Words.t("I love it!"), Words.t("Come to me!"), Words.t("Look at this!"), Words.t("Well done!")]
+	for i in _emote_words.size():
+		_emote_words[i].text = words[i]
 
 
 func _build_seats() -> void:
@@ -769,9 +923,9 @@ func _build_seats() -> void:
 
 
 ## One little figure per player, in that player's colour. Yours stands on a white
-## card, and clicking it opens "who is playing". A figure is faded while that
+## card, and clicking it opens "who is playing". The little house shows whose island it is. A figure is faded while that
 ## player's connection is lost.
-func set_players(roster: Dictionary, my_slot: int, names := {}) -> void:
+func set_players(roster: Dictionary, my_slot: int, names: Dictionary, colors: Dictionary) -> void:
 	for c in _seats.get_children():
 		c.queue_free()
 	_emotes.visible = roster.size() > 1
@@ -783,9 +937,13 @@ func set_players(roster: Dictionary, my_slot: int, names := {}) -> void:
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_theme_stylebox_override("panel",
 			_box(Color.WHITE, 14, INK, 4) if slot == my_slot else StyleBoxEmpty.new())
-		var figure := _figure(NetProtocol.COLORS[slot], 62)
+		var figure := _figure(colors[slot], 62)
 		figure.position = Vector2(9, 8)
 		card.add_child(figure)
+		if slot == 0 and roster.size() > 1:  # it is the island of this player
+			var house := _icon(ICONS["home"], 34)
+			house.position = Vector2(48, 46)
+			card.add_child(house)
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if slot == my_slot:
 			card.mouse_filter = Control.MOUSE_FILTER_STOP

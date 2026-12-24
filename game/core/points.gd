@@ -20,9 +20,12 @@ const CUP_POINTS: Array[int] = [50, 150, 300]
 const NEXT_GOLD := 300  # after the first gold cup, another one every so many points
 
 
+## age "": the same for all, which is the most that anybody gets.
 static func level(challenge: Dictionary, age: String) -> int:
 	var l = challenge.get("level", 1)
-	return int(l[age] if l is Dictionary else l)
+	if l is Dictionary:
+		return int(l[age] if age != "" else l.values().max())
+	return int(l)
 
 
 static func for_challenge(challenge: Dictionary, age: String, done_before: bool) -> int:

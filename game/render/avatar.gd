@@ -8,6 +8,7 @@ extends Node3D
 const EMOTE_SECONDS := 3.5
 const GLIDE := 12.0
 
+var color := Color.WHITE
 var _target := Vector3.ZERO
 var _yaw := 0.0
 var _placed := false
@@ -25,7 +26,8 @@ var _body_materials: Array[StandardMaterial3D] = []
 var _colours: Array[Color] = []  # of those materials, by day
 
 
-func setup(color: Color) -> void:
+func setup(p_color: Color) -> void:
+	color = p_color
 	var skin := Color("ffd9b0")
 	var dark := Color("1d3557")
 	_box(self, Vector3(0.5, 0.6, 0.28), Vector3(0, 0.9, 0), color)

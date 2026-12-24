@@ -49,7 +49,7 @@ func _obey(o: Dictionary) -> void:
 		"look":
 			_say("look", {"frozen": main.desk.is_frozen(), "covered": main.desk.page.covers(), "clock": main.desk.page._clock.visible, "visiting": main.visiting,
 				"islands": main.desk.islands_here().size(), "bin": main.saves.list_recycled().map(func(r): return r["name"]),
-				"sum": main.world.checksum(), "page": main.panel.mode(), "pcs": main.store.allowed.size()})
+				"sum": main.world.checksum(), "page": main.panel.mode(), "pcs": main.store.linked_pcs().size()})
 		"earn":  # points for who plays here, told to the others like any others
 			main.rewards._give(func(me): return main.profiles.earn(me, o["points"]))
 			await create_timer(0.8).timeout

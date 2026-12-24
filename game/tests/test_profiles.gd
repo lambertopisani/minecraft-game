@@ -76,9 +76,9 @@ func test_two_pcs_share_their_players() -> void:
 	b.change(anna, "Annie", "face4")
 	a.merge(b.to_message())
 	assert_eq(a.name_of(anna), "Annie", "the later change wins")
-	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big", "free", 0, {}, {}], ["0123456789abcdef", "Bo", "dragon", 1, "", "big", "free", 0, {}, {}],
-		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big", "free", 0, {}, {}],
-		["0123456789abcdef", "Bo", "face1", 1, "", "old", "free", 0, {}, {}]]), "nonsense is ignored")
+	assert_false(a.merge([7, [], ["x", "y", "face1", 1, "", "big", "free", 0, {}, {}, -1, 0, []], ["0123456789abcdef", "Bo", "dragon", 1, "", "big", "free", 0, {}, {}, -1, 0, []],
+		["0123456789abcdef", "Bo", "photo", 1, "../../secret", "big", "free", 0, {}, {}, -1, 0, []],
+		["0123456789abcdef", "Bo", "face1", 1, "", "old", "free", 0, {}, {}, -1, 0, []]]), "nonsense is ignored")
 	DirAccess.remove_absolute(root + "b/profiles.json")
 	DirAccess.remove_absolute(root + "b")
 	_finish()
@@ -165,7 +165,7 @@ func test_a_removed_player_stays_removed() -> void:
 	assert_false(b.merge(a.to_message()), "no news the second time")
 	assert_eq(ProfileService.new(root).removed.size(), 1, "remembered after a restart")
 	var message := a.to_message()
-	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big", "free", 0, {}, {}]
+	message[0] = [leo, "Leo", "face2", a.removed[leo] + 5, "", "big", "free", 0, {}, {}, -1, 0, []]
 	assert_true(b.merge(message), "changed later on another PC, so that wins")
 	assert_eq(b.players.size(), 2)
 	for i in 30:
@@ -175,3 +175,35 @@ func test_a_removed_player_stays_removed() -> void:
 	DirAccess.remove_absolute(root + "b/profiles.json")
 	DirAccess.remove_absolute(root + "b")
 	_finish()
+
+
+func test_every_player_has_a_colour_of_their_own() -> void:
+	var root := "user://test_colors_%d/" % Time.get_ticks_usec()
+	var a := ProfileService.new(root + "a")
+	var b := ProfileService.new(root + "b")
+	for i in ProfileService.MAX_PLAYERS:
+		a.add("P%d" % i, "face1")
+	var worn := a.colors().values()
+	worn.sort()
+	assert_eq(worn, range(ProfileService.MAX_PLAYERS), "eleven players, eleven colours")
+	b.merge(a.to_message())
+	assert_eq(b.colors(), a.colors(), "the same on another PC, without a word about it")
+	var anna: String = a.players[0]["id"]
+	var leo: String = a.players[1]["id"]
+	assert_false(a.picked_color(anna))
+	a.set_color(anna, a.color_of(leo))
+	assert_false(a.picked_color(anna), "a colour that is taken cannot be picked")
+	a.set_color(anna, 11)
+	assert_eq(a.color_of(anna), 11)
+	# Leo picks the same colour on a PC that has not heard of it. The first one keeps it.
+	b.set_color(leo, 11)
+	b.player(leo)["color_when"] += 5
+	for i in 2:
+		a.merge(b.to_message())
+		b.merge(a.to_message())
+	assert_eq(a.colors(), b.colors())
+	assert_eq(a.color_of(anna), 11)
+	assert_ne(a.color_of(leo), 11)
+	assert_false(a.merge(b.to_message()), "and that is the end of it")
+	assert_eq(ProfileService.new(root + "a").colors(), a.colors(), "saved")
+	SaveService.new(root)._erase_folder(root)

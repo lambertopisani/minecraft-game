@@ -400,7 +400,7 @@ static func celebrate(layer: CanvasLayer, prize: Texture2D, picture: Control = n
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(all)
 	var middle := layer.get_viewport().get_visible_rect().size / 2.0 - Vector2(0, 90)
-	for color in NetProtocol.COLORS:
+	for color in NetProtocol.COLORS.slice(0, 5):
 		var confetti := CPUParticles2D.new()
 		confetti.position = middle
 		confetti.amount = 24

@@ -65,13 +65,13 @@ class BadWifi(threading.Thread):
 class Copy:
     """One running copy of the game."""
 
-    def __init__(self, godot, folder, name, new=False, bot="play_together_bot"):
+    def __init__(self, godot, folder, name, new=False, bot="play_together_bot", inside=(), port=None):
         self.name, self.folder, self.heard = name, folder / name, []
         self.folder.mkdir(exist_ok=True)
         self.log = open(folder / f"{name}.log", "a")
         self.process = subprocess.Popen(
-            [godot, "--headless", "--path", str(GAME), "-s", f"res://tests/{bot}.gd", "--",
-             *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={PORT}", f"--find-port={FIND_PORT}"],
+            [*inside, godot, "--headless", "--path", str(GAME), "-s", f"res://tests/{bot}.gd", "--",
+             *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={port or PORT}", f"--find-port={FIND_PORT}"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=self._listen, daemon=True).start()
 
@@ -106,7 +106,9 @@ class Copy:
         self.log.flush()
         text = pathlib.Path(self.log.name).read_text()
         # A late packet of a connection that has ended looks like a bad greeting (-0x7700).
-        return [l for l in text.splitlines() if "ERROR" in l and "TLS handshake error: -30464" not in l]
+        # All copies share one address here, so only one of them can answer the others: "ENet host".
+        harmless = ["TLS handshake error: -30464", "Couldn't create an ENet host."]
+        return [l for l in text.splitlines() if "ERROR" in l and not any(h in l for h in harmless)]
 
 
 def check(ok, what):
@@ -129,6 +131,7 @@ def main():
         for c in copies:
             c.wait("home", 90)
         host.ask("race")
+        host.ask("share")
         own_islands = {g.name: g.ask("report")["sum"] for g in guests}
 
         cat = guests[2]

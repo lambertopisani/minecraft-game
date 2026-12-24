@@ -10,6 +10,11 @@ extends Node
 ## Children get this long to finish what they are doing.
 const STOP_SECONDS := 120.0
 
+## Play time is kept this often, and sent to linked PCs this often.
+const COUNT_EVERY := 15.0  # seconds
+const TELL_EVERY := 120.0
+const IDLE_MS := 60000  # who does nothing for so long is not playing
+
 ## The whole game, see main.gd. This class only calls it; it has no state of its own.
 var main: Node
 var page: StopPage
@@ -22,6 +27,13 @@ var frozen := false
 var _host_left := -1.0
 var _host_frozen := false
 var _left := 0.0
+## The play time of the child who plays here now, see PlayTime.
+var _playing := ""
+var _played := 0.0  # seconds that are not in their list yet
+var _since_told := 0.0
+var _last_input := 0  # milliseconds
+var _warned := false
+var _time_up := false
 
 
 func _init(p_main: Node) -> void:
@@ -32,15 +44,21 @@ func _ready() -> void:
 	page = StopPage.new(main.panel)
 	add_child(page)
 	page.lock_pressed.connect(func():
-		main._ask_pin("resume")
+		main._ask_pin("resume" if frozen else "more_time")
 		show_stop())
 	page.home_pressed.connect(func(): main._go_home())
+	page.players_pressed.connect(func(): main._show_players())
 	if main.store.paused and not main.smoke:  # closing the game does not end the pause
 		stopping = "pause"
 
 
 ## True while nobody can play on this PC.
 func is_frozen() -> bool:
+	return all_stopped() or _time_up
+
+
+## A pause is for everybody on this island. When only the time of the child here is up, visitors go on.
+func all_stopped() -> bool:
 	return frozen or (_host_frozen and main.visiting)
 
 
@@ -48,15 +66,15 @@ func is_frozen() -> bool:
 
 ## Changes often, so it is small.
 func state() -> Dictionary:
-	var host: NetHost = main.host
+	var host: NetHost = main.sharing.answering()
 	var pcs := []
 	var ids := {}
-	for id in main.store.allowed.keys() + main.store.parents.keys() + main.store.islands.keys():
+	for id in main.store.linked_pcs() + main.store.parents.keys():
 		ids[id] = true
 	for id in ids:
-		pcs.append({"id": id, "name": str(main.store.allowed.get(id, {}).get("name", "")), "parent": main.store.parents.has(id)})
+		pcs.append({"id": id, "name": str(main.store.note(id, "name", "")), "parent": main.store.parents.has(id)})
 	return {
-		"open": host != null or _can_open(), "code": host.pairing_code if host else "", "code_left": host.pairing_seconds_left() if host else 0,
+		"code": host.pairing_code if host else "", "code_left": host.pairing_seconds_left() if host else 0,
 		"stopping": stopping, "left": ceili(_left), "frozen": frozen, "pcs": pcs,
 	}
 
@@ -84,7 +102,7 @@ func islands() -> Dictionary:
 
 # ---------- what a parent does ----------
 
-## Returns ["ok", data], or why it did not happen: "pin", "pin_wait", "no_island",
+## Returns ["ok", data], or why it did not happen: "pin", "pin_wait", 
 ## "six" (which one goes?), "open" (that one is being played on), "gone", "failed".
 func perform(pin: String, action: String, args: Dictionary) -> Array:
 	var store: PairingStore = main.store
@@ -92,9 +110,8 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 		return ["pin_wait" if store.pin_locked() else "pin", {}]
 	match action:
 		"code":
-			if main.host == null and not (_can_open() and main._open_door()):
-				return ["no_island", {}]
-			return ["ok", {"code": main.host.open_pairing()}]
+			var listener: NetHost = main.sharing.listener()
+			return ["ok", {"code": listener.open_pairing()}] if listener else ["failed", {}]
 		"remove_pc":
 			return [_remove_pc(str(args.get("id", ""))), {}]
 		"restore":
@@ -112,11 +129,6 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 	return ["failed", {}]
 
 
-## The island is only closed to visitors, so a grown-up can open its door.
-func _can_open() -> bool:
-	return main.home_open and main._ready_to_play
-
-
 ## id "" means everybody.
 func _back_to_zero(id: String) -> String:
 	var ids: Array = main.profiles.players.map(func(p): return p["id"]).filter(func(one): return id == "" or one == id)
@@ -130,9 +142,12 @@ func _back_to_zero(id: String) -> String:
 func _remove_pc(id: String) -> String:
 	if not main.store.remove_pc(id):
 		return "gone"
-	if main.host:
-		main.host.turn_away(id)
+	var listener: NetHost = main.sharing.answering()
+	if listener:
+		listener.turn_away(id)
+		listener._tell_family()
 	main.parent_host.turn_away(id)
+	main.sharing.spread()
 	return "ok"
 
 
@@ -172,6 +187,20 @@ func _copy(island: String) -> Array:
 
 # ---------- pausing and ending play ----------
 
+## From a page for all PCs at once, here or on a linked PC. A PC where nobody chose a PIN
+## yet does what the family says, because the PIN was already asked for there.
+func order(action: String, pin: String) -> String:
+	if not action in ["pause", "end", "resume"]:
+		return "failed"
+	if main.store.has_pin():
+		return perform(pin, action, {})[0]
+	if action == "resume":
+		resume()
+	else:
+		_begin_stop(action)
+	return "ok"
+
+
 func _begin_stop(kind: String) -> void:
 	if frozen:
 		if kind == "end":
@@ -201,6 +230,7 @@ func resume() -> void:
 
 
 func _process(delta: float) -> void:
+	_count_time(delta)
 	if stopping != "" and not frozen:
 		_left -= delta
 		# Not in the middle of opening an island.
@@ -212,6 +242,72 @@ func _process(delta: float) -> void:
 		_host_left = -1.0
 		_host_frozen = false
 	show_stop()
+
+
+# ---------- the play time of each child ----------
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouse:
+		_last_input = Time.get_ticks_msec()
+
+
+## Seconds the child here can still play, or -1.
+func time_left() -> float:
+	var left: int = main.profiles.time_of(main.profiles.current_id).left(PlayTime.today())
+	return maxf(0.0, left - _played) if left >= 0 else -1.0
+
+
+func _count_time(delta: float) -> void:
+	var me: String = main.profiles.current_id
+	if me != _playing:
+		_write_time(true)
+		_playing = me
+		_warned = false
+	if main._ready_to_play and me != "" and not is_frozen() and Time.get_ticks_msec() - _last_input < IDLE_MS:
+		_played += delta
+		_since_told += delta
+	if _played >= COUNT_EVERY:
+		_write_time(_since_told >= TELL_EVERY)
+	var left := time_left()
+	if left < 0.0 or left > PlayTime.WARNING:
+		_warned = false
+	elif left > 0.0 and main._ready_to_play and not _warned:
+		_warned = true
+		if stopping == "":
+			main.voice.say("Two more minutes, then it is time to stop.")
+	var up: bool = left == 0.0 and main._ready_to_play and me != "" and not main.smoke
+	if up == _time_up:
+		return
+	_time_up = up
+	if up:
+		_write_time(true)
+		main.driving.get_out()
+		main.freeze()
+		main.voice.say("Time to stop! Your island is saved.")
+	else:
+		main._update_pause()
+
+
+## Keeps the seconds, and tells the linked PCs, in case the child goes on there.
+func _write_time(tell_others: bool) -> void:
+	var seconds := ceili(_played)
+	_played = 0.0
+	if seconds > 0 and _playing != "":
+		main.profiles.played(_playing, seconds)
+		if main.visiting:
+			main._share_players()
+	if tell_others and _since_told > 0.0:
+		_since_told = 0.0
+		main._share_players()
+		main.sharing.spread()
+
+
+## A grown-up typed the PIN.
+func more_time() -> void:
+	main.profiles.give_more_time(main.profiles.current_id)
+	main._share_players()
+	main.sharing.spread()
+	main._close_panel()
 
 
 func _finish_stop(kind: String) -> void:
@@ -253,13 +349,17 @@ func on_host_stop(seconds: int, paused: bool) -> void:
 
 func show_stop() -> void:
 	var typing: bool = frozen and main.panel.is_open() and main.panel.mode() == "pin"
-	if is_frozen() and not typing:
+	if all_stopped() and not typing:
 		page.show_frozen(frozen)
-	elif is_frozen():
+	elif all_stopped() or (_time_up and main.panel.is_open()):
 		page.hide_all()
+	elif _time_up:
+		page.show_frozen(true, true)
 	elif stopping != "":
 		page.show_clock(_left, stop_seconds)
 	elif main.visiting and _host_left >= 0.0:
 		page.show_clock(_host_left, STOP_SECONDS)
+	elif _warned and main._ready_to_play:
+		page.show_clock(time_left(), PlayTime.WARNING)
 	else:
 		page.hide_all()

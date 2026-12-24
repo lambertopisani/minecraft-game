@@ -41,6 +41,7 @@ func show_picker(islands: Array, last: String, playing: bool, visiting: bool) ->
 	panel._ask("Pick an island!")
 	var page := panel._page
 	_add_me(Vector2(36, 18))
+	panel._text(Words.t("Pick an island!"), 32, Vector2(470, 38), Vector2(320, 50))
 	var grid := _grid()
 	for one in islands:
 		var name: String = one["name"]
@@ -59,16 +60,9 @@ func show_picker(islands: Array, last: String, playing: bool, visiting: bool) ->
 	page.add_child(stop)
 	if visiting:
 		return
-	# Right: islands that are open on other PCs.
-	var friends := panel._icon(TogetherPanel.ICONS["friends"], 96)
-	friends.position = Vector2(860, 16)
-	page.add_child(friends)
-	panel._islands_box = HFlowContainer.new()
-	panel._islands_box.position = Vector2(818, 124)
-	panel._islands_box.size = Vector2(366, 424)
-	panel._islands_box.add_theme_constant_override("h_separation", 20)
-	panel._islands_box.add_theme_constant_override("v_separation", 20)
-	page.add_child(panel._islands_box)
+	# Right: islands that are shared on other PCs.
+	panel._text(Words.t("Your friends' islands"), 26, Vector2(826, 22), Vector2(176, 80), HORIZONTAL_ALIGNMENT_LEFT)
+	panel._add_islands(Rect2(822, 124, 366, 512), 1)
 	panel.set_islands([])
 
 
@@ -152,12 +146,12 @@ func show_really(one: Dictionary) -> void:
 
 
 ## Friends are building here, and leaving would send them home.
-func show_leave(friends: Array) -> void:
+func show_leave(friends: Array, colors: Dictionary) -> void:
 	panel._new_page("leave", "", TogetherPanel.PAGE, false)
 	panel._ask("Your friends are still here. Do you want to stop playing together?")
 	var x := TogetherPanel.PAGE.x / 2 - friends.size() * 80
 	for slot in friends:
-		var f := panel._figure(NetProtocol.COLORS[slot], 150)
+		var f := panel._figure(colors[slot], 150)
 		f.position = Vector2(x, 90)
 		panel._page.add_child(f)
 		x += 160

@@ -30,7 +30,7 @@ func _init(p_panel: TogetherPanel) -> void:
 
 ## tab: a page of PAGES, or "" for the one that suits this child best.
 ## stars: ids this player has done. active: the one that is open now, or "".
-func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "", animals_here := true, points := 0) -> void:
+func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "", animals_here := true, points := 0, scale := age) -> void:
 	panel._new_page("challenges", "", IslandPages.PAGE)
 	match tab:
 		"paint": panel._ask("Pictures to paint!")
@@ -46,7 +46,7 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 	for i in PAGES.size():
 		var name: String = PAGES.keys()[i]
 		var b := panel._card_button(Color("ffd93d") if name == tab else Color.WHITE,
-			func(): show_all(age, stars, active, friends_here, name, animals_here, points))
+			func(): show_all(age, stars, active, friends_here, name, animals_here, points, scale))
 		b.name = "Tab_" + name
 		b.custom_minimum_size = Vector2(170, 92)
 		b.position = Vector2(440 + 182 * i, 14)
@@ -114,7 +114,7 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 			b.add_child(two)
 			if not friends_here:
 				picture.modulate.a = 0.35
-		for i in Points.level(c, age):  # what it is worth: one, two or three
+		for i in Points.level(c, scale):  # what it is worth: one, two or three
 			b.add_child(PointsView._picture(PointsView.POINT, 25, Vector2((48 if together else 12) + 22 * i, 107)))
 		grid.add_child(b)
 

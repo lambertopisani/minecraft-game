@@ -10,12 +10,13 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
 var main: Node
 var finder: IslandFinder
+var all: SettingsPages  # about all PCs at once
 var link: ParentLink  # set while managing another PC
 var tab := "pcs"
 
@@ -36,6 +37,7 @@ func _init(p_panel: TogetherPanel) -> void:
 
 func setup(p_main: Node, find_port: int) -> void:
 	main = p_main
+	all = SettingsPages.new(self)
 	finder = IslandFinder.new()
 	finder.setup(main.store, find_port)
 	finder.changed.connect(func(): if panel.mode() == "choose_pc": show_choose())
@@ -53,6 +55,7 @@ func _process(_delta: float) -> void:
 		if main.parent_host.code != "":
 			main.parent_host.close_code()
 		return
+	all.look()
 	if panel.mode() == "show_code":
 		_show_code(main.parent_host.code, main.parent_host.code_seconds_left())
 	elif panel.mode() == "manage" and _id == "":
@@ -66,36 +69,40 @@ func show_menu() -> void:
 	finder.stop()
 	panel._new_page("adults", "", PAGE)
 	panel._text(Words.t("Grown-ups"), 34, Vector2(130, 40), Vector2(PAGE.x - 260, 50))
-	var rows := [
-		["door_open", Words.t("Let another PC visit"), Words.t("Shows a code for a PC that wants to play on this island."), _let_visit],
-		["friends", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
-		["lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
-		["bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
+	var tiles := [
+		["Visit", "friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
+		["All", "sleep", Words.t("Stop play on all PCs"), Words.t("Pause or end play everywhere, after a clock of 2 minutes."), all.open_all],
+		["Settings", "colours", Words.t("Settings of the game"), Words.t("Play time a day, speed of the cars, laps, points and night."), func(): main._ask_pin("game_settings")],
+		["Manage", "pencil", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
+		["Allow", "lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
+		["Here", "bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
 	]
-	for i in rows.size():
-		var b := panel._card_button(Color.WHITE, rows[i][3])
-		b.name = ["Visit", "Manage", "Allow", "Here"][i]
-		b.custom_minimum_size = Vector2(540, 236)
-		b.position = Vector2(48 + 564 * (i % 2), 130 + 256 * (i / 2))
+	for i in tiles.size():
+		var t: Array = tiles[i]
+		var b := panel._card_button(Color.WHITE, t[4])
+		b.name = t[0]
+		b.custom_minimum_size = Vector2(362, 250)
+		b.position = Vector2(37 + 382 * (i % 3), 118 + 266 * (i / 3))
 		panel._page.add_child(b)
-		var icon := panel._icon(TogetherPanel.ICONS[rows[i][0]], 130)
-		icon.position = Vector2(18, 53)
+		var icon := panel._icon(TogetherPanel.ICONS[t[1]], 90)
+		icon.position = Vector2(14, 20)
 		b.add_child(icon)
-		_words(b, rows[i][1], 29, Vector2(166, 34), Vector2(356, 84))
-		_words(b, rows[i][2], 21, Vector2(166, 126), Vector2(356, 90))
+		_words(b, t[2], 26, Vector2(116, 14), Vector2(236, 108)).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_words(b, t[3], 21, Vector2(20, 134), Vector2(326, 100))
 
 
-func _let_visit() -> void:
-	if main.home_open and main._ready_to_play:
-		main._ask_pin("grown_ups")
-	else:
-		panel.toast("island", Words.t("Open an island on this PC first."))
+func _let_join() -> void:
+	main._ask_pin("show_code")
 
 
 ## True if the PIN was typed for one of these pages.
 func on_pin(purpose: String, pin: String) -> bool:
 	if purpose == "parent_code":
 		_open_code()
+	elif purpose == "all_pcs":
+		all.on_pin(pin)
+	elif purpose == "game_settings":
+		all.show_settings()
 	elif purpose == "act_here":
 		_show_manage()
 		var answer: Array = main.desk.perform(pin, _todo[0], _todo[1])
@@ -271,7 +278,7 @@ static func _checked_state(s: Dictionary) -> Dictionary:
 			if pc is Dictionary and str(pc.get("id", "")).length() == 32 and str(pc["id"]).is_valid_hex_number():
 				pcs.append({"id": str(pc["id"]), "name": ProfileService.clean_name(str(pc.get("name", ""))), "parent": pc.get("parent") == true})
 	return {
-		"open": s.get("open") == true, "code": str(s.get("code", "")).left(6), "code_left": int(s.get("code_left", 0)),
+		"code": str(s.get("code", "")).left(6), "code_left": int(s.get("code_left", 0)),
 		"stopping": str(s.get("stopping", "")), "left": int(s.get("left", 0)), "frozen": s.get("frozen") == true, "pcs": pcs,
 	}
 
@@ -373,13 +380,13 @@ func _draw_pcs() -> void:
 	if _state["pcs"].is_empty():
 		_words(rows, Words.t("No other PC is linked with this one yet."), 24, Vector2.ZERO, Vector2(630, 60))
 	if _id == "":
-		var here := panel._text_button(Words.t("Let a new PC join"), Vector2(440, 90), _let_visit)
+		var here := panel._text_button(Words.t("Let a new PC join"), Vector2(440, 90), _let_join)
 		here.name = "Add"
 		here.position = Vector2(720, 230)
 		panel._page.add_child(here)
 		return
 	if _state["code"] != "":
-		panel._text(Words.t("On the new PC, press P, click the badge of this page and type this code:"), 22, Vector2(720, 230), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
+		panel._text(Words.t("On the new PC, open the game, click Link PC and type this code:"), 22, Vector2(720, 230), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
 		_code_label = panel._text("", 72, Vector2(720, 330), Vector2(450, 96), HORIZONTAL_ALIGNMENT_LEFT)
 		_note = panel._text("", 20, Vector2(720, 430), Vector2(450, 60), HORIZONTAL_ALIGNMENT_LEFT)
 		_show_code(_state["code"], _state["code_left"])
@@ -388,7 +395,7 @@ func _draw_pcs() -> void:
 	add.name = "Add"
 	add.position = Vector2(720, 230)
 	panel._page.add_child(add)
-	panel._text(Words.t("Shows a code here. Type it on the new PC.") if _state["open"] else Words.t("First, somebody has to open an island there."), 21,
+	panel._text(Words.t("Shows a code here. Type it on the new PC."), 21,
 		Vector2(720, 334), Vector2(440, 90), HORIZONTAL_ALIGNMENT_LEFT)
 
 
@@ -572,7 +579,6 @@ func _on_done(action: String, result: String, data: Dictionary) -> void:
 		match result:
 			"pin": panel.toast("lock", Words.t("That is not the PIN."))
 			"pin_wait": panel.toast("lock", Words.t("Too many tries. Wait half a minute."))
-			"no_island": panel.toast("island", Words.t("First, somebody has to open an island there."))
 			"open": panel.toast("island", Words.t("Somebody is playing on that island now."))
 			_: panel.toast("close", Words.t("That did not work. Nothing was changed."))
 		if result == "pin" and is_open() and not _todo.is_empty() and _todo[0] == action:

@@ -59,16 +59,33 @@ PCs can never show different islands.
 | What | How | Why |
 | --- | --- | --- |
 | Game connection | ENet on UDP 24680, IPv4 only | One fixed port keeps the firewall rule narrow. Home routers hide IPv4 addresses, while IPv6 ones can be reachable from outside. |
-| Finding islands | The visitor asks the network on UDP 24681, the host answers | Windows lets an answer in without a rule, so only the host needs firewall permission. |
+| Finding PCs | Every linked PC asks the network on UDP 24681 now and then, the others answer: sharing or not, and a number that changes with the island's picture | Windows lets an answer in without a rule, so only a PC that shares needs firewall permission. |
+| Pictures of islands | Fetched over the encrypted connection when the number changes, 256 x 144 | Only linked PCs see what an island looks like and who is there. |
+| Can they see me? | A PC that shares asks the others to *knock*: to send it something it did not wait for. It finds others but hears no knock: a firewall blocks it | Otherwise it looks fine on the PC that is the problem. |
 | Arriving | The whole island in one compressed message, then only changes | Simple, and always correct after a reconnect. |
 | Positions | 15 a second, may get lost | A newer one is on its way; blocks use guaranteed, ordered delivery. |
 | Undo | One list per player | Nobody can undo someone else's work. |
 | Players' names and pictures | Each PC keeps the whole list; paired PCs swap lists when they meet, the later change wins, and each asks for the photos it lacks | A child finds their picture on any PC, without a server. Only sent after both PCs proved who they are. |
+| Colours | Part of the player. If two PCs gave the same one away while apart, whoever picked first keeps it and the other gets a free one, worked out the same way on every PC | Nobody has to ask a server, and no two players on an island look alike. |
 | Lost Wi-Fi | Noticed after 4 s, retried every 3 s for a minute; the host keeps the seat for 2 minutes | |
 
-**Who may join.** Only PCs a grown-up paired. Pairing uses a six-digit code (one
-PC, two minutes, five tries). Both PCs turn it into a long shared secret and
-from then on prove they know it without sending it. The host also ignores
+**Without an island.** A linked PC that shares nothing still answers, with a `NetHost` that has no world (the
+"doorman" in `services/sharing.gd`). So a PC can be linked and the lists compared at any time.
+
+**Who may join: the family.** A grown-up lets a PC in once, with a six-digit code (one PC, two minutes, five tries). The PC that shows the
+code signs an *introduction* of the new one, and introductions spread from PC to PC (`net/family.gd`):
+
+```
+ kids' PC ---- linked ---- your PC ---- code ---- dad's PC (new)
+                              |
+              signs "dad's PC belongs to us, this is its key"
+                              |
+ kids' PC <--- next time they meet ---            the kids' PC checks your signature,
+                                                  so dad's PC needs no code there
+```
+
+Each PC has its own key pair. It accepts an introduction only if a PC it already trusts signed it, so nobody can bring himself in.
+Removing a PC is signed and spreads the same way; the later of the two counts. The host also ignores
 addresses outside home networks, checks every message, and limits how fast
 each visitor can send.
 
@@ -78,14 +95,14 @@ web shops use. There is no company that signs certificates here, so each PC make
 ```
 First time                                      Every time after that
 Visitor connects, gets the certificate          Visitor accepts only the certificate it knows
-Both prove they know the code *and*      -->    Both prove they know the shared secret
-the same certificate
+Both prove they know the code *and*      -->    Visitor signs with its key, for this
+the same certificate                            connection only
 ```
 
-A PC in the middle would have another certificate, so its proof does not fit. PCs that were
-linked before there was encryption keep their secret and learn the certificate the first time they meet, without a new code.
+A PC in the middle would have another certificate, so its proof does not fit. PCs that were linked in an older version
+prove it with their old shared secret once, and are in the family from then on, without a new code.
 
-**What remains.** The search for islands (badge, number of players, version) is not encrypted. While a
+**What remains.** The search for PCs (badge, number of players, sharing or not, version) is not encrypted. While a
 code is on the screen, somebody who is on the home Wi-Fi *and* gets between the two PCs could try to work out the six
 digits; that is why a code lasts two minutes. Listening alone is not enough. Links from
 before encryption are as safe as the day they were made: remove and link again to be sure.
@@ -269,3 +286,21 @@ only draw pages and report clicks.
 | Removed players | Their id is remembered and sent like a change | Otherwise the next paired PC would bring them back. |
 | Language | `Words.t("English text")` looks up the Spanish | One short list to edit; a test finds what is missing. |
 | Voice | Recordings in `game/voices` | The voice of Windows was silent in Spanish on a real PC. Recordings are 0.6 MB, need no setup and sound the same everywhere. |
+
+## Settings and orders for all PCs
+
+```
+Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of players --> linked PCs
+"All PCs" page --> Sharing.send_order --> family link: ["order", action, PIN] --> ParentDesk.order there
+```
+
+| Question | Choice | Why |
+|---|---|---|
+| Where settings live | In the list of players that linked PCs already swap, each with the time of the choice; the later one wins | No second way to synchronize. |
+| When they arrive | A change makes this PC visit every PC it sees at once (`Sharing.spread`), and removing a PC does so too | Nobody needs to open a page there. |
+| Who may stop play | A linked PC, with the PIN of the PC that stops. Only pause, end and go on; everything else needs a parent's PC | One click for all, without more power for a child's PC. |
+| A PC without a PIN | Does it | The PIN was asked for on the sending PC. |
+| Play time | `PlayTime` per player: seconds per PC for today, the highest number per PC counts. Sent every two minutes, when it is up and when the child changes | Adding up over PCs, in any order, without counting twice. |
+| Time is up | Only the child on this PC stops; the island goes on for visitors | It is a limit per child, not per island. |
+| Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
+| Network version | 13 | In a race, old and new cars would not be equally fast. |

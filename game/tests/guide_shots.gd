@@ -28,6 +28,8 @@ func _go() -> void:
 	await _make_scene()
 	main.profiles.add("Leo", "face2")
 	main.profiles.choose(main.profiles.players[0]["id"])
+	main.profiles.set_color(main.profiles.players[1]["id"], 2)
+	main.profiles.set_color(main.profiles.players[0]["id"], 1)
 	for language in Words.NAMES:
 		Words.language = language
 		main.hud.show_language()
@@ -82,7 +84,7 @@ func _race() -> void:
 	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 2, true],
 		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 1, false]])
 	await _shoot("driving")
-	d.view.goal = Race.LAPS
+	d.view.goal = d.racing.laps
 	d.view.show_cars([[Blocks.DEFS[Blocks.RED]["top"][1], Vector2(-14, RaceTrack.ROAD_Z), 0, true],
 		[Blocks.DEFS[Blocks.BLUE]["top"][1], Vector2(-5, RaceTrack.ROAD_Z), 0, false]])
 	d.racing.view.show_start(false)
@@ -146,16 +148,21 @@ func _make_scene() -> void:
 
 func _pages() -> void:
 	var panel: TogetherPanel = main.panel
-	var mine: String = main.store.device_id
-	var friend := {"id": FRIEND, "players": 2, "paired": true, "full": false, "same_version": true}
-	var stranger := friend.merged({"paired": false}, true)
-	main.finder.stop()
+	var picture: Texture2D = main.saves.picture(main.world_name)
+	var friend := {"id": FRIEND, "players": 2, "paired": true, "full": false, "same_version": true,
+		"names": ["Leo", "Zoe"], "colors": PackedInt32Array([2, 4]), "picture": IslandPages.LANDSCAPES[Landscapes.BEACH]}
+	var other := friend.merged({"id": "cd" + FRIEND.substr(2), "players": 1, "names": ["Papa"], "colors": PackedInt32Array([0]),
+		"picture": IslandPages.LANDSCAPES[Landscapes.RACE_TRACK]}, true)
+	main.sharing.set_process(false)
+	main.sharing.finder.stop()
 	panel.close()
 	main.hud.hide_loading()
 	main.hud.show_click_card(false)
-	panel.set_players({0: true, 1: true, 2: true}, 0, {0: "Papa", 1: "Anna", 2: "Leo"})
+	panel.show_language()
+	panel.set_players({0: true, 1: true, 2: true}, 0, {0: "Papa", 1: "Anna", 2: "Leo"},
+		{0: NetProtocol.COLORS[0], 1: NetProtocol.COLORS[1], 2: NetProtocol.COLORS[2]})
 	await _shoot("game")
-	panel.set_players({0: true}, 0, {0: "Anna"})
+	panel.set_players({0: true}, 0, {0: "Anna"}, {0: NetProtocol.COLORS[1]})
 	panel.show_name("", "")
 	await _shoot("start")
 	panel.show_players(main.profiles.players, main.profiles.current_id, true)
@@ -163,6 +170,8 @@ func _pages() -> void:
 	var leo: Dictionary = main.profiles.players[1]
 	panel.show_name(leo["id"], leo["name"])
 	await _shoot("edit")
+	panel.show_colors(leo["id"])
+	await _shoot("colors")
 	var islands: Array = main._my_islands()
 	var second: Dictionary = islands[0].duplicate()
 	second["name"] = "second"
@@ -172,13 +181,17 @@ func _pages() -> void:
 	await _shoot("islands")
 	panel.islands.show_landscapes()
 	await _shoot("landscapes")
-	panel.show_main(mine, true, "")
-	panel.set_islands([friend, stranger.merged({"id": "cd" + FRIEND.substr(2)}, true)])
+	panel.show_main(true, "", picture)
+	panel.set_islands([friend, other])
+	panel.set_seen("seen")
 	await _shoot("friends")
 	panel.show_link()
-	panel.set_islands([stranger])
+	panel.set_linking(1)
 	await _shoot("link")
-	panel.show_grown_ups(FRIEND, PackedStringArray(["192.168.1.20"]), 2)
+	panel.show_trouble(PackedStringArray(["192.168.1.20"]))
+	panel.set_seen("blocked")
+	await _shoot("trouble")
+	panel.show_code_page(PackedStringArray(["192.168.1.20"]))
 	panel.set_code("123456", 90)
 	await _shoot("code")
 	panel.show_settings(main.profiles.players[1]["id"], true)
@@ -193,6 +206,18 @@ func _parents() -> void:
 	var pages: ParentPages = main.panel.parents
 	pages.show_menu()
 	await _shoot("adults")
+	pages.all.show_settings()
+	await _shoot("game-settings")
+	pages.all.show_play_time()
+	await _shoot("play-time")
+	main.store.family.members[FRIEND] = {"certificate": "", "added": 1}
+	main.store.notes[FRIEND] = {"name": "Leo"}
+	main.sharing.finder.found[FRIEND] = {"version": NetProtocol.VERSION, "sharing": false, "rev": 0, "address": "192.168.1.20", "port": 1}
+	pages.all.open_all()
+	await _shoot("all-pcs")
+	main.store.family.members.erase(FRIEND)
+	main.store.notes.erase(FRIEND)
+	main.sharing.finder.found.erase(FRIEND)
 	pages._open_code()
 	main.parent_host.code = "123456"
 	await _shoot("parent-code")
@@ -204,7 +229,7 @@ func _parents() -> void:
 	await _shoot("choose-pc")
 	main.store.managed = {}
 	pages._id = FRIEND
-	pages._state = {"open": true, "code": "", "code_left": 0, "stopping": "", "left": 0, "frozen": false, "pcs": [
+	pages._state = {"code": "", "code_left": 0, "stopping": "", "left": 0, "frozen": false, "pcs": [
 		{"id": "cd" + FRIEND.substr(2), "name": "Leo", "parent": false}, {"id": main.store.device_id, "name": "", "parent": true}]}
 	var cards := []
 	for i in 6:

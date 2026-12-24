@@ -118,7 +118,7 @@ func test_strangers_and_visitors_are_refused() -> void:
 	# This PC may visit, with a token and a code that are only for visiting.
 	var visitor := PairingStore.new(root + "visitor")
 	var token := Crypto.new().generate_random_bytes(32)
-	store.allow(visitor.device_id, token)
+	store.link_old(visitor.device_id, token)
 	store.allow_parent("ab".repeat(16), Crypto.new().generate_random_bytes(32))  # so it listens
 	child.poll(0.1)
 	_link("visitor")

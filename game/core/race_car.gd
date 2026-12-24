@@ -11,7 +11,7 @@ extends RefCounted
 
 const HALF := 0.8  # half as wide as the body that bumps into blocks
 const TALL := 1.3
-const TOP_SPEED := 12.0  # blocks per second on the road; walking is 4.5
+const TOP_SPEED := 12.0  # of a calm car: blocks per second on the road; walking is 4.5
 const OFF_ROAD := 0.55  # so much of it on grass
 const BACKWARDS := 4.0
 const GAS := 7.0
@@ -26,6 +26,7 @@ const PART_REACH := 14.0
 const SMOOTH: Array[int] = [Blocks.ROAD, Blocks.CHEQUERED, Blocks.WHITE, Blocks.RED, Blocks.STONE, Blocks.PLANKS, Blocks.BLACK]
 
 var world: VoxelWorld
+var pace := 1.0  # how many times as fast as a calm car, see GameSettings
 var pos: Vector3  # the middle of the car, on the ground
 var yaw := 0.0
 var speed := 0.0
@@ -59,16 +60,16 @@ static func body(at: Vector3) -> AABB:
 ## gas: 1 forwards, -1 brake and then backwards. turn: 1 left, -1 right. others: where other
 ## cars are. Returns true when a lap is complete.
 func drive(delta: float, gas: float, turn: float, others: Array = []) -> bool:
-	var top := TOP_SPEED * (1.0 if _on_smooth() else OFF_ROAD)
+	var top := TOP_SPEED * pace * (1.0 if _on_smooth() else OFF_ROAD)
 	if gas > 0.0:
-		speed = move_toward(speed, top * gas, (BRAKE if speed < 0.0 or speed > top else GAS) * delta)
+		speed = move_toward(speed, top * gas, (BRAKE if speed < 0.0 or speed > top else GAS) * pace * delta)
 	elif gas < 0.0:
-		speed = move_toward(speed, -BACKWARDS, (BRAKE if speed > 0.0 else GAS) * delta)
+		speed = move_toward(speed, -BACKWARDS, (BRAKE if speed > 0.0 else GAS) * pace * delta)
 	else:
-		speed = move_toward(speed, 0.0, ROLL * delta)
+		speed = move_toward(speed, 0.0, ROLL * pace * delta)
 	steer = move_toward(steer, turn, 5.0 * delta)
 	# Turning on the spot looks odd, so the wheels need some speed first.
-	yaw = wrapf(yaw + steer * TURN * clampf(speed / 5.0, -1.0, 1.0) * delta, -PI, PI)
+	yaw = wrapf(yaw + steer * TURN * sqrt(pace) * clampf(speed / 5.0, -1.0, 1.0) * delta, -PI, PI)
 	var before := pos
 	_move(forward(yaw) * speed * delta + _push(others, delta), delta)
 	if gas == 0.0:
@@ -82,7 +83,7 @@ func drive(delta: float, gas: float, turn: float, others: Array = []) -> bool:
 ## Slower and slower until it stands. True once it does.
 func stop(delta: float) -> bool:
 	drive(delta, 0.0, 0.0)
-	speed = move_toward(speed, 0.0, BRAKE * delta)
+	speed = move_toward(speed, 0.0, BRAKE * pace * delta)
 	return speed == 0.0 and _floor()
 
 
