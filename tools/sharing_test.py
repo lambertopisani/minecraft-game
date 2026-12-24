@@ -176,6 +176,9 @@ def main():
             got, _ = until(lambda: shown(ben), lambda g: g == ["Ann"], 20)
             check(got == ["Ann"], "so ben cannot visit dad any more")
 
+            # A PC that quits while another one greets it leaves an error in that one's log.
+            busy, _ = until(lambda: any(c.ask("busy")["busy"] for c in copies), lambda b: not b, 15)
+            check(not busy, "everybody has heard the news")
             for c in copies:
                 c.order("quit")
             for c in copies:

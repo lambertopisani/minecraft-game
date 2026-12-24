@@ -127,6 +127,8 @@ func _obey(o: Dictionary) -> void:
 				await process_frame
 			_say("stop_all", {"answers": all._answers})
 			main._close_panel()
+		"busy":  # still telling other PCs something
+			_say("busy", {"busy": not main.sharing._peeks.is_empty() or not main.sharing._to_tell.is_empty()})
 		"stopped":
 			_say("stopped", {"stopping": main.desk.stopping, "frozen": main.desk.is_frozen()})
 		"my_color":
