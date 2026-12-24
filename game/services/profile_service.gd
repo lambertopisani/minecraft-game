@@ -50,6 +50,8 @@ var players: Array[Dictionary] = []
 var current_id := ""
 ## Removed players: id -> when (seconds).
 var removed := {}
+## Removed because the same child was on the list twice: id -> id of the player who is left.
+var joined := {}
 ## Name of this list on this PC, for "more". Made once.
 var pc := ""
 ## Player -> PlayTime: how long they play each day.
@@ -104,6 +106,10 @@ func _load() -> void:
 		if data.get("removed") is Dictionary:
 			for id in data["removed"]:
 				removed[id] = int(data["removed"][id])
+		if data.get("joined") is Dictionary:
+			for id in data["joined"]:
+				if removed.has(id) and _is_id(data["joined"][id]):
+					joined[id] = data["joined"][id]
 		return
 
 
@@ -115,7 +121,7 @@ func save() -> void:
 		return
 	for p in players:
 		p["time"] = time_of(p["id"]).to_array()
-	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed, "settings": settings.to_dict()}, "  "))
+	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed, "joined": joined, "settings": settings.to_dict()}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -137,6 +143,7 @@ func player(id: String) -> Dictionary:
 
 
 func name_of(id: String) -> String:
+	id = joined.get(id, id)
 	for p in players:
 		if p["id"] == id:
 			return p["name"]
@@ -254,6 +261,11 @@ func give_more_time(id: String) -> void:
 	save()
 
 
+func leave_time(id: String, seconds: int) -> void:
+	time_of(id).at_least(seconds, PlayTime.today())
+	save()
+
+
 func played(id: String, seconds: int) -> void:
 	if not player(id).is_empty():
 		time_of(id).played(pc, seconds, PlayTime.today())
@@ -364,6 +376,10 @@ static func _clean_more(list) -> Dictionary:
 	return _clean_numbers(list, MAX_PCS, MAX_POINTS, _is_pc)
 
 
+static func _is_id(value) -> bool:
+	return value is String and value.length() == 16 and value.is_valid_hex_number()
+
+
 static func _is_pc(value) -> bool:
 	return value is String and value.length() == 8 and value.is_valid_hex_number()
 
@@ -402,17 +418,67 @@ func remove(id: String) -> void:
 			return
 
 
-func _forget(id: String, when: int) -> void:
+## Players with this name already, for somebody who types it again.
+func with_name(player_name: String) -> Array:
+	var n := clean_name(player_name).to_lower()
+	return players.filter(func(p): return p["name"].to_lower() == n).map(func(p): return p["id"])
+
+
+## The first two players with the same name, or []. Mostly that is one child: a new Windows
+## account knows nobody, so they typed their name again before the PC was linked.
+func twins() -> Array:
+	for p in players:
+		var same := with_name(p["name"])
+		if same.size() > 1:
+			return same.slice(0, 2)
+	return []
+
+
+## Makes one player of two, here and (when they next meet) on paired PCs. The one with more
+## points stays, with the points and today's minutes of both.
+func join(a: String, b: String) -> void:
+	if a == b or player(a).is_empty() or player(b).is_empty():
+		return
+	var stay := a if points_of(a) >= points_of(b) else b
+	var go := b if stay == a else a
+	var p := player(stay)
+	var other := player(go)
+	for challenge in other["earned"]:
+		if p["earned"].has(challenge) or p["earned"].size() < MAX_STARS:
+			p["earned"][challenge] = maxi(p["earned"].get(challenge, 0), other["earned"][challenge])
+	for one in other["more"]:
+		if p["more"].has(one) or p["more"].size() < MAX_PCS:
+			p["more"][one] = mini(p["more"].get(one, 0) + other["more"][one], MAX_POINTS)
+	time_of(stay).join(time_of(go), PlayTime.today())
+	var when := maxi(int(Time.get_unix_time_from_system()), other["changed"] + 1)
+	p["changed"] = maxi(when, p["changed"] + 1)  # joined the other way round on another PC: one of them stays
+	_forget(go, when, stay)
+	save()
+
+
+func _forget(id: String, when: int, stay := "") -> void:
 	players = players.filter(func(p): return p["id"] != id)
 	if current_id == id:
-		current_id = ""
+		current_id = "" if player(stay).is_empty() else stay
 	removed[id] = when
+	_remember_joined(id, stay)
 	while removed.size() > REMOVED_TO_KEEP:
 		var oldest: String = removed.keys()[0]
 		for one in removed:
 			if removed[one] < removed[oldest]:
 				oldest = one
 		removed.erase(oldest)
+		joined.erase(oldest)
+
+
+func _remember_joined(id: String, stay: String) -> void:
+	stay = joined.get(stay, stay)
+	if stay == "" or stay == id:
+		return
+	joined[id] = stay
+	for one in joined:
+		if joined[one] == id and one != stay:
+			joined[one] = stay
 
 
 func choose(id: String) -> void:
@@ -484,14 +550,15 @@ func taken_pictures(id: String) -> Array[String]:
 	return out
 
 
-## The list as sent to a paired PC. A removed player has no name.
+## The list as sent to a paired PC. A removed player has no name; instead of the picture comes
+## who they were joined with, or "".
 func to_message() -> Array:
 	var out := []
 	for p in players:
 		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["colours"],
 			p["round"], p["earned"], p["more"], p["color"], p["color_when"], time_of(p["id"]).to_array()])
 	for id in removed:
-		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}, -1, 0, []])
+		out.append([id, "", joined.get(id, ""), removed[id], "", "", "", 0, {}, {}, -1, 0, []])
 	out.append(["settings", settings.to_dict()])
 	return out
 
@@ -508,10 +575,10 @@ func merge(list: Array) -> bool:
 				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary) \
 				or not (one[10] is int) or not (one[11] is int) or one[10] < -1 or one[10] >= NetProtocol.COLORS.size():
 			continue
-		if one[0].length() != 16 or not one[0].is_valid_hex_number():
+		if not _is_id(one[0]):
 			continue
 		if one[1] == "":
-			news = _merge_removed(one[0], one[3]) or news
+			news = _merge_removed(one[0], one[3], one[2] if _is_id(one[2]) and one[2] != one[0] else "") or news
 			continue
 		if clean_name(one[1]) == "" or not one[5] in AGES or not one[6] in COLOURS or one[3] <= removed.get(one[0], -1) \
 				or (one[4] != "" and not _is_photo_name(one[4])) or not _is_picture(one[2], one[4]):
@@ -540,6 +607,7 @@ func merge(list: Array) -> bool:
 				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9]),
 				"color": one[10], "color_when": one[11]})
 			time_of(one[0]).merge(one[12], PlayTime.today())
+			joined.erase(one[0])
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:
@@ -547,13 +615,16 @@ func merge(list: Array) -> bool:
 	return news
 
 
-func _merge_removed(id: String, when: int) -> bool:
+func _merge_removed(id: String, when: int, stay: String) -> bool:
 	if when <= removed.get(id, -1):
-		return false
+		if stay == "" or when != removed[id] or joined.has(id):
+			return false
+		_remember_joined(id, stay)  # heard first from a PC that does not know about joining
+		return true
 	for p in players:
 		if p["id"] == id and p["changed"] >= when:
 			return false
-	_forget(id, when)
+	_forget(id, when, stay)
 	return removed.has(id)  # false if it was too old to keep
 
 

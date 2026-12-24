@@ -7,6 +7,7 @@ extends RefCounted
 ## island can become a snowman in the desert, also during a visit.
 
 var path: String
+var joined := {}  # see ProfileService.joined
 var _saved := {}  # player id -> {"on": bool, "blocks": {}}
 
 
@@ -27,7 +28,17 @@ func is_on(player: String) -> bool:
 
 func basket_of(player: String) -> Basket:
 	var one = _saved.get(player)
-	return Basket.from_dict(one.get("blocks") if one is Dictionary else null)
+	var basket := Basket.from_dict(one.get("blocks") if one is Dictionary else null)
+	for id in joined:  # the child was on the list twice, with two baskets
+		if joined[id] == player and _saved.has(id):
+			var other = _saved[id]
+			var more := Basket.from_dict(other.get("blocks") if other is Dictionary else null)
+			for block in more.blocks:
+				basket.add(block, more.count(block))
+			_saved[player] = {"on": is_on(player) or is_on(id), "blocks": basket.to_dict()}
+			_saved.erase(id)
+			_write()
+	return basket
 
 
 ## `players`: everybody on the list. Baskets of removed players go away.
@@ -35,7 +46,7 @@ func keep(player: String, on: bool, basket: Basket, players: Array) -> void:
 	var before := JSON.stringify(_saved)
 	_saved[player] = {"on": on, "blocks": basket.to_dict()}
 	for id in _saved.keys():
-		if id != player and not players.has(id):
+		if id != player and not players.has(id) and not joined.has(id):
 			_saved.erase(id)
 	if JSON.stringify(_saved) != before:
 		_write()

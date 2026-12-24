@@ -4,6 +4,7 @@ extends RefCounted
 ## and one button to stop play everywhere. ParentPages opens them.
 
 const CARD := Vector2(170, 200)
+const ASK_EVERY := 10000  # milliseconds, for the minutes on the other PCs
 
 var panel: TogetherPanel
 var main: Node
@@ -13,6 +14,9 @@ var _off := {}  # PCs that a grown-up left out
 var _answers := {}  # device id -> "wait", "ok", "pin", "pin_wait" or "none"
 var _order := ""  # "pause", "end" or "resume"
 var _shown := 0
+var _today := {}  # player -> the words with today's minutes
+var _list: ScrollContainer
+var _next_ask := 0  # milliseconds
 
 
 func _init(p_pages: ParentPages) -> void:
@@ -65,13 +69,23 @@ func _choose(name: String, which: int) -> void:
 # ---------- play time ----------
 
 func show_play_time() -> void:
+	var again := panel.mode() == "play_time"  # stay where the list was
+	var at := _list.scroll_vertical if again else 0
+	if not again:
+		_next_ask = 0
+	_shown = _limits()
+	_today.clear()
 	panel._new_page("play_time", Words.t("Play time a day"), ParentPages.PAGE)
 	pages._back(show_settings)
 	panel._text(Words.t("Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. With the lock and the PIN you give 15 more."), 21,
 		Vector2(60, 100), Vector2(1080, 60))
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
-	pages._scroll(Rect2(40, 172, 1120, 456)).add_child(list)
+	_list = pages._scroll(Rect2(40, 172, 1120, 456))
+	_list.add_child(list)
+	var twins: Array = main.profiles.twins()
+	if not twins.is_empty():
+		list.add_child(_twins_row(twins))
 	for p in main.profiles.players:
 		var time: PlayTime = main.profiles.time_of(p["id"])
 		var row := Control.new()
@@ -81,7 +95,7 @@ func show_play_time() -> void:
 		face.position = Vector2(4, 4)
 		row.add_child(face)
 		pages._words(row, p["name"], 26, Vector2(90, 4), Vector2(230, 38))
-		pages._words(row, Words.t("Today: %d min") % (time.used(PlayTime.today()) / 60), 20, Vector2(90, 42), Vector2(230, 32))
+		_today[p["id"]] = pages._words(row, "", 18, Vector2(90, 38), Vector2(230, 50))
 		for i in PlayTime.LIMITS.size():
 			var minutes := PlayTime.LIMITS[i]
 			var b := panel._text_button(Words.t("Off") if minutes == 0 else str(minutes), Vector2(100, 80), _limit.bind(p["id"], minutes))
@@ -90,6 +104,72 @@ func show_play_time() -> void:
 			if minutes == time.limit:
 				b.add_theme_stylebox_override("normal", panel._box(Color("ffd93d"), 18, TogetherPanel.INK, 4))
 			row.add_child(b)
+	_show_minutes()
+	if at > 0:
+		_list.set_deferred("scroll_vertical", at)
+
+
+func _show_minutes() -> void:
+	for id in _today:
+		_today[id].text = minutes_of(id)
+
+
+func minutes_of(id: String) -> String:
+	var time: PlayTime = main.profiles.time_of(id)
+	var played := time.used(PlayTime.today()) / 60
+	var left := time.left(PlayTime.today())
+	if left < 0:
+		return Words.t("Played today: %d min") % played
+	return Words.t("Played today: %d min\nStill left: %d min") % [played, ceili(left / 60.0)]
+
+
+## What needs another page when it changes. The minutes only need other words.
+func _limits() -> int:
+	return hash(main.profiles.players.map(func(p): return [p["id"], p["name"], p["picture"], p["photo"], main.profiles.time_of(p["id"]).limit]))
+
+
+func _twins_row(twins: Array) -> Control:
+	var row := Panel.new()
+	row.custom_minimum_size = Vector2(1090, 96)
+	row.add_theme_stylebox_override("panel", panel._box(Color("fff3c4"), 18, TogetherPanel.INK, 3))
+	pages._words(row, Words.t("%s is on the list twice, each with their own minutes and limit. Is it the same child?") % main.profiles.name_of(twins[0]), 23,
+		Vector2(24, 8), Vector2(760, 80)).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var b := panel._text_button(Words.t("Make it one"), Vector2(270, 80), _ask_join.bind(twins))
+	b.name = "Twins"
+	b.position = Vector2(808, 8)
+	row.add_child(b)
+	return row
+
+
+func _ask_join(twins: Array) -> void:
+	panel._new_page("join", Words.t("Make one player of these two?"))
+	for i in 2:
+		var x := TogetherPanel.PAGE.x / 2 - 220 + 240 * i
+		var p: Dictionary = main.profiles.player(twins[i])
+		if p.is_empty():
+			show_play_time()  # another PC was faster
+			return
+		var face := panel._icon(pages._face(p), 130)
+		face.position = Vector2(x + 35, 100)
+		panel._page.add_child(face)
+		panel._page.add_child(panel._name_label(p["name"], Vector2(x, 236), Vector2(200, 40)))
+	panel._text(Words.t("Points and today's minutes are added up, and the lower limit stays. Also on the linked PCs, when they next meet. This cannot be undone."), 22,
+		Vector2(120, 290), Vector2(800, 90))
+	var no := panel._text_button(Words.t("Keep both"), Vector2(240, 90), show_play_time)
+	no.position = Vector2(260, 400)
+	panel._page.add_child(no)
+	var yes := panel._text_button(Words.t("Make it one"), Vector2(270, 90), _join.bind(twins))
+	yes.name = "Yes"
+	yes.position = Vector2(525, 400)
+	panel._page.add_child(yes)
+
+
+func _join(twins: Array) -> void:
+	main.profiles.join(twins[0], twins[1])
+	main._on_players_changed()
+	main._share_players()
+	main.sharing.spread()
+	show_play_time()
 
 
 func _limit(id: String, minutes: int) -> void:
@@ -164,6 +244,13 @@ func _is_here(id: String) -> bool:
 
 ## Something about the PCs that the page shows has changed.
 func look() -> void:
+	if panel.mode() == "play_time":
+		if _limits() != _shown:
+			show_play_time()
+		_show_minutes()
+		if Time.get_ticks_msec() >= _next_ask:
+			_next_ask = Time.get_ticks_msec() + ASK_EVERY
+			main.sharing.spread()  # a visit there also brings their minutes here
 	if panel.mode() == "all_pcs" and _looks() != _shown:
 		show_all()
 

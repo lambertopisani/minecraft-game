@@ -385,10 +385,19 @@ seconds or the next time they meet:
 | Points for a challenge | **By age** (a castle: 30 for the younger child, 20 for the older), the same for all (30 each) |
 | Night on the islands | **Yes**, always day |
 
-**Play time a day** counts on all linked PCs together, so changing to another laptop does not start it again. With 30
+**Play time a day** counts only while the child uses the keyboard or the mouse: an open game that nobody touches stops counting after
+a minute. The page shows for each child how many minutes they played today and how many are left. It asks the other PCs
+again every 10 seconds while it is open.
+
+It counts on all linked PCs together, so changing to another laptop does not start it again. With 30
 minutes, a clock appears after 28. After 30 the island is saved and sleeps for that child. Another child can take over
 with their own time, and visitors play on. The lock and the PIN give 15 more minutes for today. A new player starts with
 the lowest limit in the family. A PC that is not linked, or cannot see the others, only knows its own minutes.
+
+**The same child twice?** A new Windows account on a PC starts with an empty game. Click **Link PC** on its first page
+instead of typing the name again; then the child is already on the list. If a name is there twice, each has its own minutes and limit.
+The page for the play time then shows **Make it one**: points and today's minutes are added up, and the lower limit stays.
+Two entries with different names can be joined after you give them the same name with the pencil.
 
 Choose a PIN on every PC. On a PC without one, a child could choose it.
 

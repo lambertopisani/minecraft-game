@@ -278,6 +278,7 @@ Automatic: `test_settings.gd`, `test_play_time.gd`, `test_race_cars.gd`, the men
 
 - [ ] **Speed.** Choose "Very fast" on one PC. A few seconds later the cars on another PC are faster too, and a child can still stay on the road.
 - [ ] **Laps and points.** One lap ends a race after one lap. With "The same for all", both children get 30 for a castle.
+- [ ] **One child, one entry.** In a new Windows account, type the name of a child instead of linking, then link the PC. The page for the play time offers to make it one; afterwards every PC shows the child once, with the minutes of both.
 - [ ] **Play time.** Give one child 15 minutes. After 13 a clock appears, after 15 the island sleeps for that child only. The same child has no time left on another linked PC, and a brother or sister can play.
 - [ ] **All PCs.** "Pause in 2 minutes" shows the clock on every other PC, also for a visitor. "Go on playing" wakes them up.
 - [ ] **Another PIN.** A PC with its own PIN says so, and follows after a click and its PIN.

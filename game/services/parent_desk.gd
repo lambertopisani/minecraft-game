@@ -31,6 +31,8 @@ var _left := 0.0
 var _playing := ""
 var _played := 0.0  # seconds that are not in their list yet
 var _since_told := 0.0
+var _limit_when := 0  # which choice of a limit counted in the last frame
+var _left_before := -1.0
 var _last_input := 0  # milliseconds
 var _warned := false
 var _time_up := false
@@ -261,14 +263,21 @@ func _count_time(delta: float) -> void:
 	var me: String = main.profiles.current_id
 	if me != _playing:
 		_write_time(true)
+		_played = 0.0  # less than a second
 		_playing = me
 		_warned = false
+		_limit_when = main.profiles.time_of(me).limit_when
+		_left_before = time_left()
 	if main._ready_to_play and me != "" and not is_frozen() and Time.get_ticks_msec() - _last_input < IDLE_MS:
 		_played += delta
 		_since_told += delta
+	elif _since_told > 0.0:
+		_write_time(true)  # the child may go on at another PC
 	if _played >= COUNT_EVERY:
 		_write_time(_since_told >= TELL_EVERY)
+	_warn_before_a_new_limit()
 	var left := time_left()
+	_left_before = left
 	if left < 0.0 or left > PlayTime.WARNING:
 		_warned = false
 	elif left > 0.0 and main._ready_to_play and not _warned:
@@ -288,10 +297,24 @@ func _count_time(delta: float) -> void:
 		main._update_pause()
 
 
+## A grown-up at another PC may choose a limit without knowing the latest minutes from here.
+## Whoever could still play gets the whole warning.
+func _warn_before_a_new_limit() -> void:
+	var time: PlayTime = main.profiles.time_of(main.profiles.current_id)
+	if time.limit_when == _limit_when:
+		return
+	_limit_when = time.limit_when
+	var left := time_left()
+	if _left_before != 0.0 and left >= 0.0 and left < PlayTime.WARNING:
+		main.profiles.leave_time(main.profiles.current_id, PlayTime.WARNING + ceili(_played))
+		main._share_players()
+		main.sharing.spread()
+
+
 ## Keeps the seconds, and tells the linked PCs, in case the child goes on there.
 func _write_time(tell_others: bool) -> void:
-	var seconds := ceili(_played)
-	_played = 0.0
+	var seconds := int(_played)
+	_played -= seconds  # the rest of a second counts next time
 	if seconds > 0 and _playing != "":
 		main.profiles.played(_playing, seconds)
 		if main.visiting:

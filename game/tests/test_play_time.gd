@@ -64,3 +64,157 @@ func test_it_is_saved_and_a_new_player_is_no_way_around_it() -> void:
 	for folder in [root, root + "b"]:
 		DirAccess.remove_absolute(folder + "/profiles.json")
 		DirAccess.remove_absolute(folder)
+
+
+class Quiet extends Node:
+	var said := []
+	func say(text: String) -> void: said.append(text)
+	func spread() -> void: pass
+	func get_out() -> void: pass
+
+
+class PC extends Node:
+	var profiles: ProfileService
+	var _ready_to_play := true
+	var visiting := false
+	var smoke := false
+	var voice := Quiet.new()
+	var sharing := Quiet.new()
+	var driving := Quiet.new()
+	func _share_players() -> void: pass
+	func freeze() -> void: pass
+	func _update_pause() -> void: pass
+
+
+var _roots := []
+
+
+func _pc(name := "") -> ParentDesk:
+	var pc := PC.new()
+	_roots.append("user://test_desk_%d_%d" % [Time.get_ticks_usec(), _roots.size()])
+	pc.profiles = ProfileService.new(_roots[-1])
+	if name != "":
+		pc.profiles.add(name, "face1")
+	return ParentDesk.new(pc)
+
+
+## Plays until the time is up, or so many seconds. Returns how long that took.
+func _play(desk: ParentDesk, seconds: float, busy := true) -> float:
+	var t := 0.0
+	while t < seconds and not desk._time_up:
+		desk._last_input = Time.get_ticks_msec() - (0 if busy else ParentDesk.IDLE_MS + 1)
+		desk._count_time(1.0 / 30.0)
+		t += 1.0 / 30.0
+	return t
+
+
+func _clean(desks: Array) -> void:
+	for desk in desks:
+		for one in [desk.main.voice, desk.main.sharing, desk.main.driving, desk.main, desk]:
+			one.free()
+	for root in _roots:
+		DirAccess.remove_absolute(root + "/profiles.json")
+		DirAccess.remove_absolute(root)
+	_roots.clear()
+
+
+func test_fifteen_minutes_are_fifteen_minutes() -> void:
+	var desk := _pc("Leo")
+	var p: ProfileService = desk.main.profiles
+	p.set_limit(p.current_id, 15)
+	_play(desk, 1200, false)
+	assert_eq(p.time_of(p.current_id).used(PlayTime.today()), 0, "nobody plays")
+	_play(desk, 770)
+	assert_eq(desk.main.voice.said.size(), 0)
+	var rest := _play(desk, 300)
+	assert_eq(desk.main.voice.said.size(), 2, "a warning, and the end")
+	assert_true(absf(770 + rest - 900) < 2.0, "it took %f s" % (770 + rest))
+	_clean([desk])
+
+
+func test_a_limit_from_a_pc_that_is_behind_still_gives_the_whole_warning() -> void:
+	var desk := _pc("Leo")
+	var here: ProfileService = desk.main.profiles
+	var parent := _pc()
+	var there: ProfileService = parent.main.profiles
+	_play(desk, 1000)
+	there.merge(here.to_message())
+	_play(desk, 110)
+	there.set_limit(here.current_id, 15)
+	here.merge(there.to_message())
+	var rest := _play(desk, 300)
+	assert_true(absf(rest - PlayTime.WARNING) < 2.0, "it took %f s" % rest)
+	there.set_limit(here.current_id, 30)
+	there.set_limit(here.current_id, 15)
+	here.merge(there.to_message())
+	desk._count_time(0.03)
+	assert_true(desk._time_up, "but nothing for who has no time left")
+	_clean([desk, parent])
+
+
+func test_the_same_child_twice_becomes_one() -> void:
+	var a := _pc("Leo")
+	var b := _pc("leo")  # a new Windows account, before it was linked
+	var one: ProfileService = a.main.profiles
+	var two: ProfileService = b.main.profiles
+	var leo := one.current_id
+	var again := two.current_id
+	one.set_limit(leo, 30)
+	one.played(leo, 1200)
+	one.earn(leo, 50)
+	two.played(again, 120)
+	two.earn(again, 7)
+	assert_eq(one.twins(), [])
+	one.merge(two.to_message())
+	two.merge(one.to_message())
+	assert_eq(one.twins().size(), 2)
+	assert_eq(two.with_name("LEO").size(), 2)
+	one.join(leo, again)
+	two.merge(one.to_message())
+	one.merge(two.to_message())
+	for p in [one, two, ProfileService.new(_roots[1])]:
+		assert_eq(p.players.size(), 1)
+		assert_eq(p.current_id, leo, "whoever plays goes on as the one who is left")
+		assert_eq(p.name_of(again), "Leo", "also as the maker of an island")
+		assert_eq(p.points_of(leo), 57)
+		assert_eq([p.time_of(leo).limit, p.time_of(leo).used(PlayTime.today())], [30, 1320])
+	assert_false(two.merge(one.to_message()), "nothing counts twice")
+	_clean([a, b])
+
+
+func test_joined_on_two_pcs_at_once_keeps_the_child() -> void:
+	var a := _pc("Leo")
+	var b := _pc("Leo")
+	var one: ProfileService = a.main.profiles
+	var two: ProfileService = b.main.profiles
+	one.earn(one.current_id, 5)
+	two.earn(two.current_id, 9)
+	var from_one := one.to_message()
+	one.merge(two.to_message())
+	two.merge(from_one)
+	two.earn(one.current_id, 20)  # so each PC keeps another one
+	one.join(one.players[0]["id"], one.players[1]["id"])
+	two.join(two.players[0]["id"], two.players[1]["id"])
+	for i in 3:
+		one.merge(two.to_message())
+		two.merge(one.to_message())
+	for p in [one, two]:
+		assert_true(p.players.size() >= 1, "never both gone")
+	assert_eq(one.players.map(func(p): return p["id"]).size(), two.players.size())
+	_clean([a, b])
+
+
+func test_two_baskets_become_one() -> void:
+	var root := "user://test_baskets_%d" % Time.get_ticks_usec()
+	var baskets := BasketService.new(root)
+	for id in ["a", "b"]:
+		var basket := Basket.new()
+		basket.add(Blocks.PLANKS, 5)
+		baskets.keep(id, id == "b", basket, ["a", "b"])
+	baskets.joined["b"] = "a"
+	baskets.keep("c", false, Basket.new(), ["a", "c"])
+	assert_eq(baskets.basket_of("a").count(Blocks.PLANKS), 10)
+	assert_eq(BasketService.new(root).basket_of("a").count(Blocks.PLANKS), 10, "once")
+	assert_true(baskets.is_on("a"))
+	DirAccess.remove_absolute(root + "/baskets.json")
+	DirAccess.remove_absolute(root)
