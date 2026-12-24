@@ -125,6 +125,10 @@ def main():
         for c in copies:
             c.process.wait(20)
             errors = c.errors()
+            if c is parent:
+                # The child's game ends itself above, while the parent's may still be sending to it. Then the
+                # encryption notes that nobody is there any more.
+                errors = [e for e in errors if e != "ERROR: Method/function failed. Returning: -0x6C00"]
             check(not errors, f"{c.name} ran without errors {errors[:3] if errors else ''}")
     finally:
         for c in copies:
