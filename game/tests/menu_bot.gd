@@ -516,12 +516,16 @@ func _play_basket() -> void:
 	_check(c.view._card.visible, "with an empty hand, a picture shows where to look")
 	await _until(func(): return not c.field.shown.is_empty(), "flowers around the player")
 	await _shoot("basket-empty")
-	var flower: Dictionary = c.field.shown.filter(func(f): return Finds.is_flower(f["kind"]) and _in_the_open(f["pos"]))[0]
-	var block: int = Finds.KINDS[flower["kind"]]
+	var flower: Dictionary
 	me.flying = true
-	me.position = Vector3(flower["pos"]) + Vector3(0.5, 1.0, 2.5)
-	me.unstick()
-	await _look_at(Vector3(flower["pos"]) + Vector3(0.5, 0.45, 0.5))
+	for one in c.field.shown.filter(func(f): return Finds.is_flower(f["kind"]) and _in_the_open(f["pos"])):
+		flower = one
+		me.position = Vector3(flower["pos"]) + Vector3(0.5, 1.0, 2.5)
+		me.unstick()
+		await _look_at(Vector3(flower["pos"]) + Vector3(0.5, 0.45, 0.5))
+		if me.animal < 0:
+			break  # else an animal stands on this one, and a click would pet it
+	var block: int = Finds.KINDS[flower["kind"]]
 	_check(me.thing >= 0 and c.view._aim.visible, "the aiming dot becomes a basket on a flower")
 	await _shoot("basket-flower")
 	me.pick_requested.emit(me.thing)
