@@ -45,7 +45,12 @@ You need three free tools. Nothing here needs the command line.
 ### What you see on the screen
 
 Every page of the game has a labelled picture: [in English](docs/guide/README.md) and
-[en español](docs/guide/LEEME.md). This is the game itself:
+[en español](docs/guide/LEEME.md). For why things work as they do, and for small tricks, there are two more pages:
+
+- **Tips and Tricks: Parents**, [in English](docs/tips/tips-and-tricks-parents.md) and [en español](docs/tips/trucos-y-consejos-padres.md)
+- **Tips and Tricks: Players**, [in English](docs/tips/tips-and-tricks-players.md) and [en español](docs/tips/trucos-y-consejos-jugadores.md)
+
+This is the game itself:
 
 ![The game screen, with a number and an explanation for each part](docs/guide/game-en.png)
 
