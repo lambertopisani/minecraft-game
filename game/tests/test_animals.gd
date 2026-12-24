@@ -167,3 +167,13 @@ func test_on_a_stroll_they_stay_off_the_road() -> void:
 	h.animals[0]["walking"] = false
 	_run(h, 60.0)
 	assert_true(h.animals[0]["pos"].x < 38.0, "and it can walk home")
+
+
+func test_animals_run_out_of_the_way_of_a_race_car() -> void:
+	var h := _herd()
+	var car := [Vector3(32.8, 11, 38)]
+	h.cars_at = func(): return car
+	for i in 60:
+		h.tick(AnimalHerd.STEP + 0.00001, DAY)
+		car[0].z -= 0.4
+		assert_true(AnimalHerd._flat(h.animals[0]["pos"] - car[0]).length() > 0.9, "never under the car")

@@ -148,6 +148,93 @@ func _named(name: String, from: Node = null) -> Control:
 	return (from if from else main.panel._page).find_child(name, true, false)
 
 
+## Into the blue car, a lap, both kinds of races, and out again.
+func _race() -> void:
+	var d: Driving = main.driving
+	_check(d._views.size() == 6, "six cars wait in the pit lane")
+	await _look_at(d._views[2].position + Vector3(0, 0.5, 0))
+	_check(main.player.car == 2 and main.hud._wheel.visible, "the aiming dot becomes a steering wheel on a car")
+	await _shoot("car")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_hold(KEY_E, true)
+	await _until(func(): return d.is_on(), "getting in", 5.0)
+	_hold(KEY_E, false)
+	_check(d.view.visible and not main.hud._bar.visible and d.camera.current, "the map and the keys take the place of the blocks")
+	var before: Vector3 = main.player.position
+	_hold(KEY_UP, true)
+	for i in 240:
+		Autopilot.press_keys(d.car)
+		await process_frame
+	Autopilot.press_keys(null)
+	_check(main.player.position.distance_to(before) > 15.0, "the arrow key drives")
+	await _shoot("driving")
+	await _press_key(KEY_H)
+	_check(main.hud.help_open(), "help works in the car")
+	before = main.player.position
+	await _frames(20)
+	_check(main.player.position == before, "and the car waits meanwhile")
+	await _press_key(KEY_H)
+	await _drive_until(func(): return d.car.laps == 1, "a whole lap with the keys")
+	await create_timer(0.6).timeout
+	await _shoot("lap")
+	_hold(KEY_UP, false)
+	await _start_race(KEY_1, Race.FOR_FUN)
+	await _drive_until(func(): return d.racing.kind == Race.NONE, "three laps for fun")
+	await _until(func(): return d.racing.view.end_shown(), "the end of the race for fun", 10.0)
+	await create_timer(0.6).timeout
+	await _shoot("race-for-fun")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _start_race(KEY_2, Race.WITH_WINNER)
+	_check(not d.racing.view.end_shown() and not d.racing.view._start[0].visible, "a new race clears the screen")
+	await _drive_until(func(): return d.racing.goal_reached, "three laps with a winner")
+	await _until(func(): return d.racing.view.end_shown(), "the podium", 10.0)
+	await create_timer(0.6).timeout
+	await _shoot("podium")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(d.view._out)
+	await _until(func(): return not d.is_on(), "getting out", 5.0)
+	_check(main.player.camera.current and main.hud._bar.visible and main.player.fits(main.player.position), "back on foot next to the car")
+	await _shoot("out-of-the-car")
+
+
+func _start_race(key: Key, kind: int) -> void:
+	var d: Driving = main.driving
+	_check(d.racing.view._start[kind - 1].visible, "a button to start a race")
+	await _press_key(key)
+	await _frames(3)
+	_check(d.racing.kind == kind and d.racing.view._lights.visible and d.car.laps == 0, "key %d starts the lights" % kind)
+	_hold(KEY_UP, true)
+	var before: Vector3 = d.car.pos
+	await create_timer(2.2).timeout
+	await _shoot("lights")
+	_check(d.car.pos == before, "nobody drives off too early")
+	_hold(KEY_UP, false)
+
+
+## Steers like a child who knows the way, six times as fast as usual.
+func _drive_until(done: Callable, what: String) -> void:
+	_hold(KEY_UP, true)
+	Engine.time_scale = 6.0
+	Engine.physics_ticks_per_second = 360
+	Engine.max_physics_steps_per_frame = 16
+	await _until(func():
+		Autopilot.press_keys(main.driving.car)
+		return done.call(), what, 60.0)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
+	Autopilot.press_keys(null)
+	_hold(KEY_UP, false)
+
+
+func _hold(key: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = key
+	e.physical_keycode = key
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
 func _star_page() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _click(main.hud._challenges_button)
@@ -492,6 +579,8 @@ func _play() -> void:
 		await _shoot("island-" + landscape)
 		if landscape == Landscapes.PLAIN:
 			await _calm_island()
+		elif landscape == Landscapes.RACE_TRACK:
+			await _race()
 	_check(main.saves.list_islands().size() == 6, "six islands")
 	var open_now: String = main.world_name
 	await _to_islands()

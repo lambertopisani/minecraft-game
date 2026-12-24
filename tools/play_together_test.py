@@ -128,6 +128,7 @@ def main():
     try:
         for c in copies:
             c.wait("home", 90)
+        host.ask("race")
         own_islands = {g.name: g.ask("report")["sum"] for g in guests}
 
         cat = guests[2]
@@ -196,6 +197,47 @@ def main():
         reports = [c.ask("report") for c in everybody]
         check(reports[0]["robots"] == 0, "ben's robot went home")
         check(not any("paint_heart" in r["stars"] for r in reports if r is not reports[1]), "the star is only for who did it")
+
+        # Ann and Ben want the same car. The host decides who gets it.
+        for c, car in zip(everybody, [0, 1, 1, 3, 4]):
+            c.order("ride", car=car)
+        riding = [c.wait("ride")["on"] for c in everybody]
+        check(riding in ([True, True, False, True, True], [True, False, True, True, True]), "only one child gets the car that two want")
+        before = host.ask("cars")
+        time.sleep(1.5)
+        cars = [c.ask("cars") for c in everybody]
+        check(all(c["drivers"] == cars[0]["drivers"] for c in cars) and sorted(cars[0]["drivers"])[:2] == [-1, -1],
+              f"everybody sees the same drivers {cars[0]['drivers']}")
+        check(all(cars[i]["mine"] == (-1 if not on else [0, 1, 1, 3, 4][i]) for i, on in enumerate(riding)), "each drives their own car")
+        check(all(c["seated"] == (3 if on else 4) for c, on in zip(cars, riding)), "and sees the others sitting in theirs")
+        moved = [abs(cars[0]["at"][i][0] - before["at"][i][0]) for i in range(6)]
+        check(all((m > 3) == (i in [0, 1, 3, 4]) for i, m in enumerate(moved)), f"all of them move, the parked ones do not {[round(m) for m in moved]}")
+        racers = [c for c, on in zip(everybody, riding) if on]
+        dad.order("start_race", kind=2)  # with a winner
+        time.sleep(1.5)
+        races = [c.ask("race_report") for c in everybody]
+        check([r["kind"] == 2 and r["waiting"] for r in races] == riding, "dad starts a race for all who sit in a car")
+        spots = {tuple(round(x) for x in r["spot"]) for r, on in zip(races, riding) if on}
+        check(len(spots) == 4, f"each has a place on the grid {sorted(spots)}")
+        time.sleep(4.5)
+        gone = [c.ask("race_report") for c in racers]
+        check(all(not r["waiting"] and tuple(round(x) for x in r["spot"]) not in spots for r in gone), "and off they go")
+        for c, seconds in zip(racers, [95, 82, 90, 120]):
+            c.order("podium", seconds=seconds)
+        ends = [c.wait("podium", 10) for c in racers]
+        check([e["place"] for e in ends] == [3, 1, 2, 4], f"the quickest wins {[e['place'] for e in ends]}")
+        check(all(e["places"] == ends[0]["places"] for e in ends), "and everybody sees the same podium")
+        for c, on in zip(everybody, riding):
+            if on:
+                c.order("get_out")
+        for c, on in zip(everybody, riding):
+            if on:
+                c.wait("get_out", 10)
+        time.sleep(1.5)
+        cars = [c.ask("cars") for c in everybody]
+        check(all(c["drivers"] == [-1] * 6 and c["seated"] == 0 for c in cars), "everybody gets out")
+        check(all(max(abs(a[k] - b[k]) for a, b in zip(c["at"], cars[0]["at"]) for k in (0, 1)) < 0.3 for c in cars),
+              "and all cars stand in the same places everywhere")
 
         for c in everybody:
             c.order("collect")

@@ -31,6 +31,7 @@ var herd: AnimalHerd  # only for this PC's own island
 var animals: AnimalField  # what is drawn of them, also during a visit
 var player: Player
 var collecting: Collecting  # building with only what is in the basket
+var driving: Driving  # the race cars, and the one this player drives
 var hud: Hud
 var saves: SaveService
 var meta := {}
@@ -119,9 +120,16 @@ func _ready() -> void:
 	add_child(collecting)
 	collecting.prompt.connect(voice.say)
 	collecting.choose.connect(func(index, quietly): _select(index, 0, quietly))
+	driving = Driving.new(self)
+	add_child(driving)
+	driving.prompt.connect(voice.say)
+	driving.racing.prompt.connect(voice.say)
+	hud.add_child(driving.view)
 	Words.language = store.language
 	hud.show_language()
 	collecting.view.show_language()
+	driving.view.show_language()
+	driving.racing.view.show_language()
 	saves.empty_old_recycled()
 	if _arg_value("--name=") != "" and profiles.players.is_empty():
 		profiles.add(_arg_value("--name="), ProfileService.PICTURES[0])
@@ -224,6 +232,7 @@ func _wake_nature(start: Vector3) -> void:
 	weather = Weather.new(Landscapes.of(meta), meta.get("weather"))
 	herd = AnimalHerd.new(world, 12345 if smoke else 0)
 	herd.player_at = _player_at
+	herd.cars_at = driving.moving
 	if meta.get("animals") is Array:
 		herd.from_list(meta["animals"])
 	else:
@@ -375,6 +384,7 @@ func _open_island(island: String, landscape := Landscapes.MEADOW) -> void:
 
 
 func _leave_island() -> void:
+	driving.get_out()
 	_end_challenges()
 	if home_open:
 		if _ready_to_play:
@@ -464,6 +474,8 @@ func _show_island(island: VoxelWorld, owner_id: String) -> void:
 	add_child(animals)
 	weather_view.show_island(world)
 	collecting.show_island(world, owner_id)
+	# A visitor hears from the other PC whether there are cars.
+	driving.show_island(world, owner_id == store.device_id and Landscapes.of(meta) == Landscapes.RACE_TRACK)
 	_colour_everything(sky.tint)
 	view.progress.connect(func(done, total): hud.set_loading(Words.t("Building your island..."), 0.4 + 0.6 * done / max(total, 1)))
 	await view.build_all()
@@ -471,6 +483,7 @@ func _show_island(island: VoxelWorld, owner_id: String) -> void:
 		_make_player()
 	commands = WorldCommands.new(world)
 	commands.blockers.append(player.occupies)
+	commands.blockers.append(driving.cars.in_the_way)
 	world.block_changed.connect(_on_block_changed)
 
 
@@ -530,11 +543,14 @@ func _recover_from_backup() -> Dictionary:
 func _make_player() -> void:
 	player = Player.new()
 	add_child(player)
+	player.camera.make_current()  # not the one of the race cars
 	player.place_requested.connect(_on_place)
 	player.remove_requested.connect(_on_remove)
 	player.pet_requested.connect(_on_pet)
 	player.pick_requested.connect(func(thing): collecting.pick(thing, selected))
 	player.find_thing = collecting.field.aimed_at
+	player.ride_requested.connect(driving.ask)
+	player.find_car = driving.aimed_at
 	player.paint_requested.connect(_on_paint)
 	player.find_fill = _find_fill
 	player.find_animal = func(eye, direction, reach): return animals.aimed_at(eye, direction, reach)
@@ -584,6 +600,7 @@ func _process(delta: float) -> void:
 	collecting.tick(delta, profiles.current_id, run != null or shared != null, selected, player.position)
 	_update_markers()
 	hud.show_flying(player.flying)
+	driving.tick(delta)
 	_update_friends()
 	_update_challenges(delta)
 	_autosave += delta
@@ -623,6 +640,9 @@ func _colour_everything(tint: Color) -> void:
 	view.set_tint(tint)
 	animals.material.albedo_color = tint
 	collecting.field.material.albedo_color = tint
+	driving.material.albedo_color = tint
+	if driving._me:
+		driving._me.set_tint(tint)
 	for slot in avatars:
 		avatars[slot].set_tint(tint)
 
@@ -651,9 +671,9 @@ func _pet(slot: int, animal: int) -> void:
 
 
 func _update_markers() -> void:
-	hud.show_pet(player.animal >= 0)
+	hud.show_aim(player.animal >= 0, player.car >= 0, not driving.is_on())
 	collecting.view.show_aim(player.thing >= 0)
-	var t := player.target if player.animal < 0 and player.thing < 0 else {}
+	var t := player.target if player.animal < 0 and player.thing < 0 and player.car < 0 else {}
 	_highlight.visible = not t.is_empty()
 	_ghost.visible = false
 	if player.animal < 0 and not player.fill.is_empty():
@@ -716,6 +736,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_click_card(false)
 			get_viewport().set_input_as_handled()
 			return
+		if driving.is_on():
+			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_select(selected - 1, -1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -727,14 +749,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_together()
 	elif event.is_action_pressed("challenges"):
 		_show_challenges()
+	elif event.is_action_pressed("toggle_fps"):
+		hud.toggle_fps()
+	elif event is InputEventKey and event.pressed and not event.echo and _emote_key(event):
+		pass
+	elif driving.is_on():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1, KEY_2]:
+			driving.racing.ask(Race.FOR_FUN if event.keycode == KEY_1 else Race.WITH_WINNER)
+		return  # there is nothing to build with in a car
 	elif event.is_action_pressed("look_at_all"):
 		_toggle_overview()
 	elif event.is_action_pressed("basket"):
 		collecting.toggle()
 	elif event.is_action_pressed("undo"):
 		_undo()
-	elif event.is_action_pressed("toggle_fps"):
-		hud.toggle_fps()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var group := Blocks.group_of(selected)
 		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
@@ -744,10 +772,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_0:
 			_select(Blocks.GROUPS[(group + 1) % Blocks.GROUPS.size()])
-			return
-		for i in NetProtocol.EMOTES.size():
-			if event.is_action_pressed("emote_%d" % i):
-				_emote(i)
+
+
+func _emote_key(event: InputEvent) -> bool:
+	for i in NetProtocol.EMOTES.size():
+		if event.is_action_pressed("emote_%d" % i):
+			_emote(i)
+			return true
+	return false
+
+
+## The block bar makes room for the map and the keys of the car.
+func show_driving(on: bool) -> void:
+	hud.show_building(not on)
+	collecting.view.visible = not on
+	driving.view.visible = on
 
 
 func _notification(what: int) -> void:
@@ -1067,6 +1106,8 @@ func _switch_language() -> void:
 	store.save()
 	hud.show_language()
 	collecting.view.show_language()
+	driving.view.show_language()
+	driving.racing.view.show_language()
 	panel.draw_again()
 
 
@@ -1112,6 +1153,7 @@ func _on_player_chosen(id: String) -> void:
 ## Somebody else may take over the keyboard: they go on where they were, with
 ## the block they had. At the start of the game, picking an island comes next.
 func _change_player(change: Callable) -> void:
+	driving.get_out()
 	if home_open and _ready_to_play:
 		_remember_my_place()
 	change.call()
@@ -1223,6 +1265,9 @@ func _open_door() -> bool:
 	h.nature = func(): return [clock.time, herd.state() if herd else PackedFloat32Array(), weather.kind]
 	h.pet_wanted.connect(_pet)
 	h.challenge_wanted.connect(_share_challenge)
+	h.race_wanted.connect(driving.racing.start)
+	h.race_finished.connect(func(slot, seconds): driving.racing.race.finish(slot, seconds))
+	h.cars = driving.cars if not driving.cars.cars.is_empty() else null
 	h.profiles = profiles
 	h.players_changed.connect(_on_players_changed)
 	h.last_places = meta.get("guests", {})
@@ -1401,6 +1446,9 @@ func visit(id: String, address: String, port: int, code := "") -> void:
 	guest.emote_received.connect(_on_emote)
 	guest.nature_received.connect(_on_nature)
 	guest.robots_received.connect(_show_robots)
+	guest.cars_received.connect(driving.on_cars)
+	guest.race_received.connect(driving.racing.on_race)
+	guest.places_received.connect(driving.racing.on_places)
 	guest.challenge_received.connect(_on_shared_challenge)
 	guest.challenge_done.connect(func(id): if shared and shared.challenge["id"] == id: _shared_done())
 	guest.stop_received.connect(desk.on_host_stop)
@@ -1416,6 +1464,7 @@ func _on_entered(start: Vector3, yaw: float) -> void:
 		_take_picture()
 		save_now()
 	_end_challenges()
+	driving.get_out()
 	_close_door()
 	home_open = false
 	herd = null
@@ -1461,6 +1510,7 @@ func _on_connection_lost() -> void:
 
 
 func _on_rejoined(chunks: Array[Vector2i]) -> void:
+	driving.get_out()  # the other PC gave the car back
 	view.refresh(chunks)
 	weather_view.refresh(chunks)
 	for r in [run, shared]:
@@ -1559,6 +1609,7 @@ func _on_roster_changed() -> void:
 			var a := Avatar.new()
 			a.setup(NetProtocol.COLORS[slot])
 			a.set_tint(_tint)
+			a.process_priority = 1  # after the car it may sit in
 			a.visible = false  # until its first position arrives
 			add_child(a)
 			avatars[slot] = a
@@ -1576,6 +1627,7 @@ func _update_friends() -> void:
 			pose = [g["position"], g["yaw"], g["pitch"]]
 		elif guest and guest.poses.has(slot):
 			pose = guest.poses[slot]
+		avatars[slot].sit_in(driving.view_of(slot))
 		if not pose.is_empty():
 			avatars[slot].set_pose(pose[0], pose[1], pose[2])
 			avatars[slot].visible = true
@@ -1657,6 +1709,7 @@ func _on_challenge_chosen(id: String) -> void:
 		return
 	_stop_challenge()
 	_hide_panel()
+	driving.get_out()
 	if c["goal"]["type"] == "robot":
 		_open_puzzle(c)
 		return
@@ -1916,7 +1969,7 @@ func _toggle_overview() -> void:
 		_update_pause()
 		return
 	var r := shared if shared else run
-	if r == null or not r.box().has_volume() or not _ready_to_play or panel.is_open() or panel.waiting() or hud.help_open():
+	if r == null or not r.box().has_volume() or not _ready_to_play or driving.is_on() or panel.is_open() or panel.waiting() or hud.help_open():
 		return
 	_overview = Camera3D.new()
 	_overview.far = 180.0
@@ -2004,6 +2057,7 @@ func _open_puzzle(c: Dictionary) -> void:
 
 ## The robot builds on the island, with the block the player has chosen.
 func _robot_helps() -> void:
+	driving.get_out()
 	_hide_panel()
 	var at := Vector3i(player.position.floor())
 	var side := posmod(-roundi(player.yaw / (PI / 2.0)), 4)

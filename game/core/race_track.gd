@@ -58,6 +58,18 @@ static func line() -> PackedVector2Array:
 	return _line
 
 
+## Where the car of this team waits: in the pit lane, in front of its garage.
+static func parking(world: VoxelWorld, team: int) -> Vector3:
+	var m := middle(world)
+	return Vector3(m.x + (team - TEAMS.size() / 2.0 + 0.5) * GARAGE.x + 0.5, HEIGHT + 1, m.y + PIT_Z + 1.8)
+
+
+## Where a car waits for the start of a race, just behind its white line. 0 is the first place.
+static func grid(world: VoxelWorld, place: int) -> Vector3:
+	var m := middle(world)
+	return Vector3(m.x - 6.5 - place * 7, HEIGHT + 1, m.y + ROAD_Z + (-1.5 if place % 2 == 0 else 2.5))
+
+
 static func middle(world: VoxelWorld) -> Vector2i:
 	return Vector2i(world.size_x(), world.size_z()) / 2
 
