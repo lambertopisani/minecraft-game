@@ -150,7 +150,7 @@ static func fingerprint(certificate: String) -> PackedByteArray:
 
 ## Answers PCs that ask "is anybody there?" with the port to connect to. `more` is only
 ## for PCs with this version: [is an island shared here, is a code for linking on the screen, a number
-## that changes with the picture of the island]. Returns the other messages for this version.
+## that changes with the picture of the island]. Returns the other messages for this version: [message, address, port].
 static func answer_searches(socket: PacketPeerUDP, device_id: String, port: int, players: int, more := []) -> Array:
 	var others := []
 	for i in 20:  # never let a flood of questions slow the game down
@@ -164,8 +164,8 @@ static func answer_searches(socket: PacketPeerUDP, device_id: String, port: int,
 		if m.size() < 3 or m[0] != FIND_MAGIC or not (m[1] is String) or not (m[2] is int):
 			continue
 		if m[1] != "ask":
-			if m[2] == VERSION:
-				others.append([m, address])
+			if m[2] == VERSION or m[1] == "update?":  # this one is about versions, see Updates
+				others.append([m, address, socket.get_packet_port()])
 			continue
 		var answer := [FIND_MAGIC, "here", VERSION, device_id, port, players]
 		if m[2] == VERSION:

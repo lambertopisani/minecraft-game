@@ -80,6 +80,7 @@ module.exports = [
       [1000, 482, { en: '<b>Link PC (grown-ups).</b> Link this PC with another one and bring its players here.', es: '<b>Vincular PC (adultos).</b> Vincula este PC con otro y trae aquí sus jugadores.' }],
       [1000, 576, { en: '<b>Language.</b> Spanish or English.', es: '<b>Idioma.</b> Español o inglés.' }],
       [1150, 146, { en: '<b>Red cross.</b> Closes this page.', es: '<b>Cruz roja.</b> Cierra esta página.' }],
+      [60, 66, { en: '<b>Version.</b> Give a new version to the other PCs. Yellow: there is one to give.', es: '<b>Versión.</b> Dar una versión nueva a los otros PC. En amarillo: hay una para dar.' }],
       [null, null, { en: '<b>To get here from an island:</b> press Esc, then click your own figure at the top right (the white card).', es: '<b>Para llegar aquí desde una isla:</b> pulsa Esc y haz clic en tu figura arriba a la derecha (la tarjeta blanca).' }],
     ],
   },
@@ -360,6 +361,16 @@ module.exports = [
       [464, 480, { en: '<b>End in 2 minutes.</b> The children see a clock, then each game saves and closes.', es: '<b>Terminar en 2 minutos.</b> Los niños ven un reloj y después cada juego guarda y se cierra.' }],
       [844, 480, { en: '<b>Go on playing.</b> Stops the clock, or wakes the islands up.', es: '<b>Seguir jugando.</b> Para el reloj o despierta las islas.' }],
       [null, null, { en: 'You type the PIN of this PC once. It works on every PC with the same PIN. A PC with another PIN says so: click it and type that one.', es: 'Escribes una vez el PIN de este PC. Vale en todos los PC con el mismo PIN. Un PC con otro PIN lo dice: haz clic en él y escribe el suyo.' }],
+    ],
+  },
+  {
+    id: 'versions',
+    title: { en: 'Grown-ups: give a new version to the other PCs', es: 'Adultos: dar una versión nueva a los otros PC' },
+    points: [
+      [110, 190, { en: '<b>Your linked PCs</b> and the version each one has.', es: '<b>Tus PC vinculados</b> y la versión que tiene cada uno.' }],
+      [400, 588, { en: '<b>Give it to the other PCs.</b> Click it once, on the PC where you ran the new installer, and type the PIN.', es: '<b>Dársela a los otros PC.</b> Haz clic una vez, en el PC donde ejecutaste el instalador nuevo, y escribe el PIN.' }],
+      [null, null, { en: '<b>Then nothing more to do.</b> The other PCs copy it while the game is open on both, and install it the next time the game starts there. That takes a few seconds.', es: '<b>Y ya está.</b> Los otros PC la copian mientras el juego está abierto en los dos, y la instalan la próxima vez que se abra el juego allí. Tarda unos segundos.' }],
+      [null, null, { en: 'Islands, players, points and links stay as they are. A PC that never had the installer needs it once by hand.', es: 'Las islas, los jugadores, los puntos y los vínculos se quedan como están. Un PC que nunca tuvo el instalador lo necesita una vez a mano.' }],
     ],
   },
   {

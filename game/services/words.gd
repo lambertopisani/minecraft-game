@@ -13,6 +13,34 @@ static var language := "es"
 static var extra := {}
 
 const SPANISH := {
+	"Version %d":
+		"Versión %d",
+	"Versions of the game":
+		"Versiones del juego",
+	"Version %d arrived, but Windows or the antivirus did not let it install. Run the installer on this PC yourself.":
+		"La versión %d llegó, pero Windows o el antivirus no dejaron instalarla. Ejecuta tú el instalador en este PC.",
+	"Version %d is here. It will be installed the next time the game starts on this PC.":
+		"La versión %d ya está aquí. Se instalará la próxima vez que se abra el juego en este PC.",
+	"A newer version is arriving: %d%%":
+		"Está llegando una versión más nueva: %d%%",
+	"This game was not put here by its installer, so it cannot give its version to other PCs.":
+		"Este juego no se puso con el instalador, así que no puede dar su versión a otros PC.",
+	"Linked PCs with an older version get this one by themselves while the game is open on both. They install it the next time the game starts there. The islands stay as they are.":
+		"Los PC vinculados con una versión anterior reciben esta solos mientras el juego está abierto en los dos. La instalan la próxima vez que se abra el juego allí. Las islas se quedan como están.",
+	"Shall the linked PCs get version %d too? They fetch it from this PC and install it the next time the game starts there. The islands stay as they are.":
+		"¿Quieres que los PC vinculados tengan también la versión %d? La copian de este PC y la instalan la próxima vez que se abra el juego allí. Las islas se quedan como están.",
+	"Give it to the other PCs":
+		"Dársela a los otros PC",
+	"Done. The other PCs can get it now.":
+		"Listo. Los otros PC ya pueden recibirla.",
+	"Game not open, or not installed yet":
+		"Juego cerrado, o aún sin instalar",
+	"%d at the next start":
+		"La %d, al abrir otra vez",
+	"%d did not install":
+		"La %d no se instaló",
+	"This PC has a new version. Click Grown-ups to give it to the other PCs.":
+		"Este PC tiene una versión nueva. Pulsa Adultos para dársela a los otros PC.",
 	"Building your island...":
 		"Preparando tu isla...",
 	"Opening your island...":

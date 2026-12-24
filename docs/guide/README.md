@@ -102,6 +102,10 @@
 
 ![Grown-ups: stop play on all PCs](all-pcs-en.png)
 
+## Grown-ups: give a new version to the other PCs
+
+![Grown-ups: give a new version to the other PCs](versions-en.png)
+
 ## Grown-ups: link this PC with another one
 
 ![Grown-ups: link this PC with another one](link-en.png)

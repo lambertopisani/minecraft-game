@@ -10,13 +10,14 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "versions"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
 var main: Node
 var finder: IslandFinder
 var all: SettingsPages  # about all PCs at once
+var versions: VersionsPage
 var link: ParentLink  # set while managing another PC
 var tab := "pcs"
 
@@ -38,6 +39,7 @@ func _init(p_panel: TogetherPanel) -> void:
 func setup(p_main: Node, find_port: int) -> void:
 	main = p_main
 	all = SettingsPages.new(self)
+	versions = VersionsPage.new(self)
 	finder = IslandFinder.new()
 	finder.setup(main.store, find_port)
 	finder.changed.connect(func(): if panel.mode() == "choose_pc": show_choose())
@@ -56,6 +58,7 @@ func _process(_delta: float) -> void:
 			main.parent_host.close_code()
 		return
 	all.look()
+	versions.look()
 	if panel.mode() == "show_code":
 		_show_code(main.parent_host.code, main.parent_host.code_seconds_left())
 	elif panel.mode() == "manage" and _id == "":
@@ -68,7 +71,8 @@ func show_menu() -> void:
 	_hang_up()
 	finder.stop()
 	panel._new_page("adults", "", PAGE)
-	panel._text(Words.t("Grown-ups"), 34, Vector2(130, 40), Vector2(PAGE.x - 260, 50))
+	panel._text(Words.t("Grown-ups"), 34, Vector2(300, 40), Vector2(PAGE.x - 600, 50))
+	versions.add_button()
 	var tiles := [
 		["Visit", "friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
 		["All", "sleep", Words.t("Stop play on all PCs"), Words.t("Pause or end play everywhere, after a clock of 2 minutes."), all.open_all],
@@ -101,6 +105,8 @@ func on_pin(purpose: String, pin: String) -> bool:
 		_open_code()
 	elif purpose == "all_pcs":
 		all.on_pin(pin)
+	elif purpose == "share_version":
+		versions.on_pin()
 	elif purpose == "game_settings":
 		all.show_settings()
 	elif purpose == "act_here":

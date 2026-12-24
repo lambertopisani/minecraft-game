@@ -304,3 +304,26 @@ Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of pl
 | Time is up | Only the child on this PC stops; the island goes on for visitors | It is a limit per child, not per island. |
 | Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
 | Network version | 13 | In a race, old and new cars would not be equally fast. |
+
+## New versions
+
+```
+dad's PC                                            child's PC
+installer --> game, installer kept next to it       "anything newer than 1?"  every 10 s, UDP 24681
+Grown-ups + PIN: give it                 ---------> "2, on port 24684"
+                                         <--------- fetch, over TLS, a little per frame
+                                                    signature right? keep it in KidsBlocks/update
+                                                    next start: run it, it swaps the program, the game opens
+```
+
+| Question | Choice | Why |
+|---|---|---|
+| What travels | The whole installer, 35 MB | One file for the first time and for updates, and a running program cannot replace itself on Windows. |
+| Who may give a version | A linked PC, after a grown-up said so there with the PIN. A PC that got it may pass it on | One click for the family. |
+| What is trusted | Only the RSA signature behind the installer (`Updates.read_build`), checked when it arrives and again before it runs. The version is part of what is signed and must be newer | Not even a linked PC can make another one run something else, or go back to an old version. |
+| Where the secret key is | Not in the repository, see [releases.md](releases.md) | The repository can be public. |
+| Between different versions | The question, the answer and the download never change, and do not depend on `NetProtocol.VERSION` | An old game has to understand a newer one just here. |
+| TCP | Only in `net/updates.gd`, only with addresses of the home network; a test checks it | Large files are what TCP is good at. |
+| Per Windows account | Installed in `%LOCALAPPDATA%`, without an administrator | A child's account can update itself. |
+| If it does not install | The program is swapped as the last step, so the old one still works. After two tries it stays with that one, and says so on the page on both PCs | An antivirus program must not lock a child out. |
+| Old islands | `tests/old_data` has the saved folder of older versions, and a test opens them | Nobody is there to help when an update arrives by itself. |

@@ -215,6 +215,15 @@ func _parents() -> void:
 	main.sharing.finder.found[FRIEND] = {"version": NetProtocol.VERSION, "sharing": false, "rev": 0, "address": "192.168.1.20", "port": 1}
 	pages.all.open_all()
 	await _shoot("all-pcs")
+	main.updates._own = main.updates.build
+	main.updates.others[FRIEND] = {"build": main.updates.build, "waiting": 0, "seen": Time.get_ticks_msec()}
+	main.updates.build += 1  # a newer one than Leo's
+	main.updates._own += 1
+	pages.versions.show_page()
+	await _shoot("versions")
+	main.updates.build -= 1
+	main.updates._own = 0
+	main.updates.others.clear()
 	main.store.family.members.erase(FRIEND)
 	main.store.notes.erase(FRIEND)
 	main.sharing.finder.found.erase(FRIEND)

@@ -46,3 +46,34 @@ jobs:
 
       - name: Sharing (four PCs on a pretend home network)
         run: sudo python3 tools/sharing_test.py ./godot
+
+      - name: A new version travels between two PCs
+        run: sudo python3 tools/update_test.py ./godot
+
+  windows:
+    # The installer itself, with a throwaway key. The real one is never on GitHub.
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GODOT_VERSION: "4.8-stable"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}"
+          curl -sSfL -o godot.zip "${base}_win64.exe.zip"
+          curl -sSfL -o templates.zip "${base}_export_templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot" "$APPDATA/Godot/export_templates/4.8.stable"
+          7z x -y -bso0 godot.zip "-o$RUNNER_TEMP/godot"
+          7z e -y -bso0 -tzip templates.zip "-o$APPDATA/Godot/export_templates/4.8.stable" "templates/version.txt" "templates/windows_*x86_64*"
+
+      - name: Import project
+        run: '"$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe" --headless --path game --import'
+
+      - name: Install, update from another PC, remove
+        run: python tools/windows_update_test.py "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe"

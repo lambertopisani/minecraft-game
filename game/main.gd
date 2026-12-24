@@ -69,6 +69,7 @@ var _overview_turn := 0.0
 var store: PairingStore
 var profiles: ProfileService  # who plays on this PC
 var sharing: Sharing  # what the other PCs share, and whether they see this one
+var updates: Updates  # newer versions of the game, from and for linked PCs
 var panel: TogetherPanel
 var host: NetHost  # set while this island is open to visitors
 var desk: ParentDesk  # what a parent can do to this PC
@@ -115,6 +116,13 @@ func _ready() -> void:
 	var data := _arg_value("--data=")
 	saves = SaveService.new(data if data != "" else "user://")
 	store = PairingStore.new(data if data != "" else "user://")
+	updates = Updates.new(store, data if data != "" else "user://", int(_arg_value("--port=")) + 4 if _arg_value("--port=") != "" else Updates.PORT,
+		int(_arg_value("--find-port=")) if _arg_value("--find-port=") != "" else NetProtocol.FIND_PORT, _arg_value("--setup="))
+	print("Block Island, version %d" % updates.build)
+	if not smoke and updates.install():
+		process_mode = Node.PROCESS_MODE_DISABLED
+		get_tree().quit()  # the installer starts the new version
+		return
 	profiles = ProfileService.new(data if data != "" else "user://")
 	voice.on = store.voice
 	add_child(voice)
@@ -954,6 +962,7 @@ func _make_together() -> void:
 	sharing.players_changed.connect(_on_players_changed)
 	sharing.device_paired.connect(_on_paired)
 	add_child(sharing)
+	add_child(updates)
 	panel = TogetherPanel.new()
 	panel.profiles = profiles
 	add_child(panel)
@@ -1011,6 +1020,7 @@ func _make_together() -> void:
 	panel.stop_waiting_pressed.connect(_on_stop_waiting)
 	panel.emote_pressed.connect(_emote)
 	panel.grown_ups_pressed.connect(panel.parents.show_menu)
+	panel.update_pressed.connect(func(): _unless_friends_mind(_start_newer))
 	panel.pin_entered.connect(_on_pin)
 	panel.code_entered.connect(_on_code)
 	panel.new_code_pressed.connect(_new_code)
@@ -1034,6 +1044,7 @@ func _make_together() -> void:
 	add_child(parent_host)
 	panel.parents.setup(self, _parent_find_port)
 	add_child(panel.parents)
+	updates.changed.connect(_on_versions)
 	parent_host.parent_linked.connect(panel.parents.on_parent_linked)
 
 
@@ -1052,8 +1063,35 @@ func _ask_who_plays() -> void:
 func _show_players() -> void:
 	if not _menu_ready or hud.help_open() or panel.waiting() or robots.is_open() or _overview:
 		return
+	_look_at_versions()
 	panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
 	_update_pause()
+
+
+func _look_at_versions() -> void:
+	panel.update_ready = updates.waiting > 0 and not updates.gave_up()
+	panel.grown_ups_news = panel.parents.versions.has_news()
+
+
+## A newer version is ready, or there is one here to give to the other PCs.
+func _on_versions() -> void:
+	var before := [panel.update_ready, panel.grown_ups_news]
+	_look_at_versions()
+	if panel.mode() == "players" and before != [panel.update_ready, panel.grown_ups_news]:
+		panel.show_players(profiles.players, profiles.current_id, profiles.can_add())
+	if panel.grown_ups_news and updates.can_share() and store.seen_build != updates.build:
+		store.seen_build = updates.build  # say it once
+		store.save()
+		panel.toast("update", Words.t("This PC has a new version. Click Grown-ups to give it to the other PCs."), 12.0)
+
+
+## Saves, and lets the installer open the newer version once this one has closed.
+func _start_newer() -> void:
+	if updates.install():
+		_save_and_quit()
+	else:
+		_look_at_versions()
+		_ask_who_plays()
 
 
 func _on_players_changed() -> void:
@@ -1308,6 +1346,7 @@ func _open_door() -> bool:
 	h.race_finished.connect(func(slot, seconds): driving.racing.race.finish(slot, seconds))
 	h.cars = driving.cars if not driving.cars.cars.is_empty() else null
 	h.profiles = profiles
+	h.updates = updates
 	h.players_changed.connect(_on_players_changed)
 	h.last_places = meta.get("guests", {})
 	if h.start(world, commands, store, _game_port, _find_port) != OK:
