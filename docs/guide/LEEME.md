@@ -102,6 +102,10 @@
 
 ![Adultos: parar el juego en todos los PC](all-pcs-es.png)
 
+## Adultos: dar una versión nueva a los otros PC
+
+![Adultos: dar una versión nueva a los otros PC](versions-es.png)
+
 ## Adultos: vincular este PC con otro
 
 ![Adultos: vincular este PC con otro](link-es.png)

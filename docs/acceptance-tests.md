@@ -281,3 +281,13 @@ Automatic: `test_settings.gd`, `test_play_time.gd`, `test_race_cars.gd`, the men
 - [ ] **Play time.** Give one child 15 minutes. After 13 a clock appears, after 15 the island sleeps for that child only. The same child has no time left on another linked PC, and a brother or sister can play.
 - [ ] **All PCs.** "Pause in 2 minutes" shows the clock on every other PC, also for a visitor. "Go on playing" wakes them up.
 - [ ] **Another PIN.** A PC with its own PIN says so, and follows after a click and its PIN.
+
+## Installer and new versions
+
+Automatic: `test_updates.gd`, `test_old_data.gd`, `tools/update_test.py` and, on Windows, `tools/windows_update_test.py`.
+
+- [ ] **From the zip.** Install on a PC that played with the zip. The same islands, players and links are there.
+- [ ] **Antivirus.** The installer runs, or say what the antivirus program does.
+- [ ] **Together.** After installing on two PCs, both see each other's shared island.
+- [ ] **Update.** Run a newer installer on one PC, give it to the others. A laptop has it after its next start, and nobody touched the laptop's Windows.
+- [ ] **While playing.** On the 2016 laptop nothing stutters while the new version arrives (F3).

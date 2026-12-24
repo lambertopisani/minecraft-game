@@ -1,6 +1,6 @@
 """Installs the game on Windows, updates it from "another PC", and removes it again.
 
-    python tools/windows_update_test.py path/to/godot_console.exe
+    python tools/windows_update_test.py path/to/godot_console.exe [folder for pictures of the installer]
 
 Only for a Windows computer that nobody uses, such as GitHub's: it fills %APPDATA%\\KidsBlocks,
 and stops if there is something in it. Makes two versions with a key of its own, so it needs
@@ -103,6 +103,26 @@ def link(godot, folder):
     return folder / "dad", folder / "kid"
 
 
+def picture(path):
+    """Of the whole screen."""
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
+                    "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
+                    "[System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('" + str(path) + "')"])
+
+
+def look_at_installer(setup, folder):
+    """The pages that a person sees. Closed again before anything is installed."""
+    folder.mkdir(parents=True, exist_ok=True)
+    window = subprocess.Popen([str(setup)])
+    time.sleep(6)
+    picture(folder / "1.png")
+    subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')"])
+    time.sleep(2)
+    picture(folder / "2.png")
+    window.kill()
+    window.wait(20)
+
+
 def main():
     godot = str(pathlib.Path(sys.argv[1]).resolve())
     data = pathlib.Path(os.environ["APPDATA"]) / "KidsBlocks"
@@ -110,6 +130,8 @@ def main():
         sys.exit(f"The game is in use on this computer ({data}). This test is not for it.")
     folder = pathlib.Path(tempfile.mkdtemp(prefix="windows-update-"))
     first, second = make_versions(godot, folder)
+    if len(sys.argv) > 2:
+        look_at_installer(first, pathlib.Path(sys.argv[2]))
     dad_data, kid_data = link(godot, folder)
     if data.exists():
         shutil.rmtree(data)  # made by the copies above, just now

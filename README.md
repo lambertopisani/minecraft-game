@@ -6,7 +6,7 @@ accounts, no internet features, no ads, no data collection.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
-**Status: Milestone 5: a parent manages the children's islands from their own PC, and the PCs encrypt what they send each other.** Each child picks their own
+**Status: Milestone 6: an installer, and linked PCs copy new versions from each other.** Each child picks their own
 picture, then an island, and plays: walking or flying, placing and removing
 blocks, undoing mistakes, petting the animals that live there, and doing challenges: paintings, models and robot puzzles. Islands are saved automatically. Up to five PCs on the home network can build on the same
 island at once (see [Play together](#3-play-together)).
@@ -432,21 +432,35 @@ The copies are in `%APPDATA%\KidsBlocks\from_other_pcs` on your PC. The game nev
 put one back yet. By hand: close the game, make a new folder in `%APPDATA%\KidsBlocks\worlds` on the PC that
 should have it, and unzip the copy into it, so that `world.json` is directly inside.
 
-## 5. Make an .exe for the kids' laptops
+## 5. Install it on the PCs, and update it
 
-1. In Godot: **Project > Export...**. The first time, Godot says export
-   templates are missing: click **Manage Export Templates > Download and
-   Install** (about 1 GB, once).
-2. Select **Windows Desktop** and click **Export Project**. It writes
-   `build/BlockIsland.exe` (one file, about 100 MB).
-3. Copy the `.exe` to each laptop (USB stick or a shared folder) and
-   double-click it. Windows SmartScreen will warn about an unknown app the
-   first time: click **More info > Run anyway**. (The warning appears because
-   the file is not code-signed; a proper installer comes in Milestone 6.)
+The game is one installer, `BlockIslandSetup-<version>.exe`.
+
+**The first time, on each PC,** in the Windows account in which the child plays:
+
+1. Copy the installer there and double-click it. Windows warns about an unknown app, because the file is not signed by a company:
+   **More info > Run anyway**.
+2. Choose the folder, or leave it. No administrator is needed. For **Let the PCs at home see each other**, Windows asks for one,
+   because it allows the game in the firewall. Without it, Windows asks when an island is shared, as before.
+3. Open the game from the picture on the desktop. An old `BlockIsland.exe` from a zip can be deleted.
+
+Islands, players, points and links are not in that folder but in `%APPDATA%\KidsBlocks`. So they are there right away, also when you came from the zip, and stay
+when you install a newer version, move the game (run the installer again and choose another folder) or remove it.
+
+**After that, one PC is enough:**
+
+![Giving a new version to the other PCs](docs/guide/versions-en.png)
+
+1. Run the new installer on your PC and open the game.
+2. **Grown-ups > Version > Give it to the other PCs**, and type the PIN.
+3. The linked PCs copy it while the game is open on both, also while a child plays. They install it the next time the game starts there. Who does not want to wait
+   clicks the blue arrow on "Who is playing?".
+
+A PC only accepts an installer with the signature of this project, and only a newer one, from a PC it is linked with. How to make an installer: [docs/releases.md](docs/releases.md).
 
 ## 6. Tests
 
-There are five kinds of automated check.
+These checks run by themselves.
 
 * **Unit tests** (162 tests: points, parent controls, encryption, blocks, the basket, race cars, challenges, the robot, undo, landscapes, weather, meshing, aiming, saving,
   backups, walking, collisions, players and shared play). In Godot's FileSystem panel (bottom left),
@@ -465,6 +479,9 @@ There are five kinds of automated check.
   `python tools/play_together_test.py path\to\godot.exe` (about a minute).
 * **Parent test**: runs three copies (a child, a friend who visits, and a parent) and does all four actions
   over the network. `python tools/parent_test.py path\to\godot.exe`
+
+* **Update test**: a new version travels between two copies of the game. Needs Linux and root: `sudo python tools/update_test.py path/to/godot`
+* **Windows test**: installs, updates and removes the game on a real Windows computer of GitHub, see `tools/windows_update_test.py`.
 
 All run automatically on GitHub for every push (see the Actions tab).
 
