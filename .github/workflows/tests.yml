@@ -76,12 +76,4 @@ jobs:
         run: '"$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe" --headless --path game --import'
 
       - name: Install, update from another PC, remove
-        run: python tools/windows_update_test.py "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe" "$RUNNER_TEMP/pictures"
-
-      - name: Pictures of the installer
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: installer-pictures
-          path: ${{ runner.temp }}/pictures
-          retention-days: 7
+        run: python tools/windows_update_test.py "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_win64_console.exe"

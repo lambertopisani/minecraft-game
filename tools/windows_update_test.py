@@ -1,6 +1,6 @@
 """Installs the game on Windows, updates it from "another PC", and removes it again.
 
-    python tools/windows_update_test.py path/to/godot_console.exe [folder for pictures of the installer]
+    python tools/windows_update_test.py path/to/godot_console.exe
 
 Only for a Windows computer that nobody uses, such as GitHub's: it fills %APPDATA%\\KidsBlocks,
 and stops if there is something in it. Makes two versions with a key of its own, so it needs
@@ -103,24 +103,31 @@ def link(godot, folder):
     return folder / "dad", folder / "kid"
 
 
-def picture(path):
-    """Of the whole screen."""
-    subprocess.run(["powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-                    "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
-                    "[System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('" + str(path) + "')"])
-
-
-def look_at_installer(setup, folder):
-    """The pages that a person sees. Closed again before anything is installed."""
-    folder.mkdir(parents=True, exist_ok=True)
+def look_at_installer(setup):
+    """The words on its pages, as a person sees them. Closed again before anything is installed."""
+    script = """
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$all = [System.Windows.Automation.Condition]::TrueCondition
+function Words {
+    $by = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, PID)
+    foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $by)) {
+        $w.FindAll('Descendants', $all) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }
+    }
+}
+Words; '===='
+(New-Object -ComObject WScript.Shell).AppActivate(PID) | Out-Null
+(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}'); Start-Sleep 2
+Words
+"""
     window = subprocess.Popen([str(setup)])
     time.sleep(6)
-    picture(folder / "1.png")
-    subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')"])
-    time.sleep(2)
-    picture(folder / "2.png")
+    seen = subprocess.run(["powershell", "-NoProfile", "-Command", script.replace("PID", str(window.pid))], capture_output=True, text=True, errors="replace")
     window.kill()
     window.wait(20)
+    print(seen.stdout, seen.stderr)
+    first, _, second = seen.stdout.partition("====")
+    check("Block Island" in first, "the installer asks for the folder")
+    check("Let the PCs at home see each other" in second, "and then what to do")
 
 
 def main():
@@ -130,8 +137,7 @@ def main():
         sys.exit(f"The game is in use on this computer ({data}). This test is not for it.")
     folder = pathlib.Path(tempfile.mkdtemp(prefix="windows-update-"))
     first, second = make_versions(godot, folder)
-    if len(sys.argv) > 2:
-        look_at_installer(first, pathlib.Path(sys.argv[2]))
+    look_at_installer(first)
     dad_data, kid_data = link(godot, folder)
     if data.exists():
         shutil.rmtree(data)  # only logs, from Godot and the copies above
@@ -149,6 +155,8 @@ def main():
         logs[name] = folder / f"{name}.log"
         return subprocess.Popen([str(exe), "--headless", "--log-file", str(logs[name]), "--", *more])
 
+    # The game writes its log out after an error or at the end. The child's always has one: dad's copy, on
+    # the same computer, has the port of the game already.
     def said(name, what):
         return name in logs and logs[name].exists() and what in logs[name].read_text(encoding="utf-8", errors="replace")
 
@@ -161,9 +169,9 @@ def main():
         link_file = pathlib.Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Block Island.lnk"
         check(link_file.exists(), "the game is in the start menu")
 
-        play(dad_exe, "dad", f"--data={dad_data.as_posix()}")
-        check(until(lambda: said("dad", "version 2"), 60), "dad opens the game")
-        time.sleep(5)
+        dad = play(dad_exe, "dad", f"--data={dad_data.as_posix()}")
+        time.sleep(8)
+        check(dad.poll() is None, "dad opens the game")
         kid = play(kid_exe, "kid")
         check(until(lambda: said("kid", "version 1"), 60), "the child opens the game: version 1")
         waiting = data / "update" / "BlockIslandSetup-2.exe"
