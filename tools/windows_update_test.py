@@ -126,7 +126,7 @@ def look_at_installer(setup, folder):
 def main():
     godot = str(pathlib.Path(sys.argv[1]).resolve())
     data = pathlib.Path(os.environ["APPDATA"]) / "KidsBlocks"
-    if data.exists() or installed_version():
+    if (data / "together.json").exists() or (data / "worlds").exists() or installed_version():
         sys.exit(f"The game is in use on this computer ({data}). This test is not for it.")
     folder = pathlib.Path(tempfile.mkdtemp(prefix="windows-update-"))
     first, second = make_versions(godot, folder)
@@ -134,7 +134,7 @@ def main():
         look_at_installer(first, pathlib.Path(sys.argv[2]))
     dad_data, kid_data = link(godot, folder)
     if data.exists():
-        shutil.rmtree(data)  # made by the copies above, just now
+        shutil.rmtree(data)  # only logs, from Godot and the copies above
     shutil.copytree(kid_data, data)
     before = islands(data)
     store = json.loads((dad_data / "together.json").read_text(encoding="utf-8"))
