@@ -20,7 +20,7 @@ extends Node
 ## Something about the versions changed: here, on the way, or on another PC.
 signal changed
 
-const BUILD := 2
+const BUILD := 3
 const PUBLIC_KEY := "-----BEGIN PUBLIC KEY-----
 MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAthdVAzVtacR/NBn5FZJq
 K6gLHz1DL4JICckFDGabWiGOpSnS5E6KU9wwahlmcYtdajzhFidB/nQuihyXKUYU

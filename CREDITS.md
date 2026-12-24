@@ -7,6 +7,10 @@
 * Fonts: Godot's built-in default font. The words in the help pictures are drawn
   with [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License 1.1).
 * Help pictures: original, drawn by `tools/help_picture/`.
+* Voice: recorded with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0 licence, by `tools/voices/make_voices.py`.
 
-Any asset added later must be listed here with its author and licence. Only
+Everybody who gets the game gets these notices too, with the full texts of the licences and all parts of
+Godot: `tools/notices.gd` writes them to `Credits and licenses.txt`, next to the installed game and in the zip.
+
+Any asset added later must be listed here and in `tools/notices.gd` with its author and licence. Only
 CC0, CC-BY or OFL assets, or our own, are allowed.

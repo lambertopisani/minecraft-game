@@ -15,6 +15,7 @@ SetCompressor /SOLID lzma
 !define NAME "Block Island"
 !define EXE "BlockIsland.exe"
 !define SETUP "BlockIslandSetup.exe"
+!define CREDITS "Credits and licenses.txt"
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\BlockIsland"
 !define RULE "Block Island (home network)"
 
@@ -140,6 +141,10 @@ Section "$(GameName)" SecGame
   ${If} $EXEPATH != "$INSTDIR\${SETUP}"
     CopyFiles /SILENT "$EXEPATH" "$INSTDIR\${SETUP}"
   ${EndIf}
+  ; "try": a text that cannot be written must not stop an update.
+  SetOverwrite try
+  File "/oname=${CREDITS}" "${NOTICES}"
+  SetOverwrite on
   CreateDirectory "$SMPROGRAMS"
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -196,6 +201,7 @@ Section "Uninstall"
     Abort
   ${EndIf}
   Delete "$INSTDIR\${SETUP}"
+  Delete "$INSTDIR\${CREDITS}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"  ; only if nothing else is in it
   Delete "$SMPROGRAMS\${NAME}.lnk"
