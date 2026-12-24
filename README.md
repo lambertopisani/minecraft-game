@@ -1,6 +1,6 @@
 # Block Island
 
-A private, friendly block-building game for two kids (ages 5 and 7), built with
+A private, friendly block-building game for young children, built with
 [Godot 4.8](https://godotengine.org/). It runs entirely offline on home PCs: no
 accounts, no internet features, no ads, no data collection.
 
