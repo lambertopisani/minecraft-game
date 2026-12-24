@@ -19,6 +19,8 @@ signal show_code_pressed
 ## "What can I do?", when PCs do not see each other.
 signal trouble_pressed
 signal grown_ups_pressed
+## Start the newer version that is waiting on this PC.
+signal update_pressed
 signal new_code_pressed
 signal link_pressed
 signal address_entered(address: String)
@@ -84,6 +86,10 @@ const BADGE_COLORS: Array[Color] = [
 const INK := Color("1d3557")
 const PAGE := Vector2(1040, 560)
 
+## A newer version of the game is ready on this PC, see Updates.
+var update_ready := false
+## Something about versions is waiting for a grown-up.
+var grown_ups_news := false
 ## Where the photos of the players come from.
 var profiles: ProfileService
 var islands := IslandPages.new(self)
@@ -444,7 +450,13 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 	var grown_ups := _text_button(Words.t("Grown-ups"), Vector2(116, 80), func(): grown_ups_pressed.emit())
 	grown_ups.add_theme_font_size_override("font_size", 19)
 	grown_ups.position = Vector2(PAGE.x - 138, PAGE.y - 292)
+	if grown_ups_news:
+		grown_ups.add_theme_stylebox_override("normal", _box(Color("ffd93d"), 18, INK, 4))
 	_page.add_child(grown_ups)
+	if update_ready:
+		var newer := _picture_button(ICONS["update"], Vector2(84, 84), func(): update_pressed.emit())
+		newer.position = Vector2(24, 16)
+		_page.add_child(newer)
 	var grid := _picture_grid()
 	grid.position.y = 96
 	var colors := profiles.colors()

@@ -135,6 +135,25 @@ func _obey(o: Dictionary) -> void:
 			_say("busy", {"telling": main.sharing._to_tell.keys(), "greeting": main.sharing._peeks.keys()})
 		"stopped":
 			_say("stopped", {"stopping": main.desk.stopping, "frozen": main.desk.is_frozen()})
+		"version":  # pretends to be this version of the game, see tools/update_test.py
+			main.updates.build = int(o["build"])
+			main.updates.public_key = o["key"]
+			main.updates.ask_seconds = 1.0
+			main.updates._ask = 0.0
+			main.updates.look_here()
+			_say("version")
+		"give_version":  # the button for grown-ups
+			main.panel.parents.versions.show_page()
+			main.panel._page.find_child("Give", true, false).pressed.emit()
+			var asked: bool = main.panel.mode() == "pin"
+			main.panel.pin_entered.emit(o["pin"])
+			_say("give_version", {"asked": asked, "shared": main.updates.is_shared()})
+			main._close_panel()
+		"versions":
+			var u: Updates = main.updates
+			_say("versions", {"can": u.can_share(), "news": main.panel.parents.versions.has_news(), "progress": u.progress, "waiting": u.waiting, "others": u.others,
+				"files": Array(DirAccess.get_files_at(u.folder)) if DirAccess.dir_exists_absolute(u.folder) else [], "slowest": _slowest})
+			_slowest = 0.0
 		"my_color":
 			_say("my_color", {"mine": main.profiles.color_of(main.profiles.current_id), "taken": Array(main.profiles.taken_colors(main.profiles.current_id))})
 		"color":

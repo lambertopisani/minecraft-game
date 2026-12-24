@@ -82,17 +82,21 @@ func poll(delta: float) -> void:
 
 ## The whole-network address, plus the same for each network card. (Windows
 ## sends the first one through a single card, which may be the wrong one.)
-func _ask_everyone() -> void:
+static func everyone(store: PairingStore) -> Array:
 	var targets := {"255.255.255.255": true}
 	for a in NetProtocol.my_addresses():
 		targets[a.get_basename() + ".255"] = true
 	for a in store.known_addresses():
 		if NetProtocol.is_home_address(a):
 			targets[a] = true
+	return targets.keys()
+
+
+func _ask_everyone() -> void:
 	var questions := [NetProtocol.encode([NetProtocol.FIND_MAGIC, "ask", NetProtocol.VERSION])]
 	if want_knocks:
 		questions.append(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock?", NetProtocol.VERSION, find_port]))
-	for t in targets:
+	for t in everyone(store):
 		_udp.set_dest_address(t, find_port)
 		for question in questions:
 			_udp.put_packet(question)

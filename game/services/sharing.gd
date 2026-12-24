@@ -97,6 +97,7 @@ func _keep_doorman(needed := false) -> void:
 	elif _doorman == null and Time.get_ticks_msec() >= _doorman_retry:
 		var h := NetHost.new()
 		h.profiles = main.profiles
+		h.updates = main.updates
 		if h.start(null, null, store, _port, finder.find_port) != OK:
 			h.free()  # the game is open in another window
 			_doorman_retry = Time.get_ticks_msec() + 5000

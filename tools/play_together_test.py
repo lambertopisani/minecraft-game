@@ -65,13 +65,13 @@ class BadWifi(threading.Thread):
 class Copy:
     """One running copy of the game."""
 
-    def __init__(self, godot, folder, name, new=False, bot="play_together_bot", inside=(), port=None):
+    def __init__(self, godot, folder, name, new=False, bot="play_together_bot", inside=(), port=None, more=()):
         self.name, self.folder, self.heard = name, folder / name, []
         self.folder.mkdir(exist_ok=True)
         self.log = open(folder / f"{name}.log", "a")
         self.process = subprocess.Popen(
             [*inside, godot, "--headless", "--path", str(GAME), "-s", f"res://tests/{bot}.gd", "--",
-             *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={port or PORT}", f"--find-port={FIND_PORT}"],
+             *([] if new else [f"--name={name.capitalize()}"]), f"--data={self.folder.as_posix()}", f"--port={port or PORT}", f"--find-port={FIND_PORT}", *more],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=self._listen, daemon=True).start()
 

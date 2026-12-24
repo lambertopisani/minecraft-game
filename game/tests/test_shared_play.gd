@@ -737,13 +737,18 @@ func test_grown_up_pin() -> void:
 ## The safety promise: the game has no way to reach the internet.
 func test_no_internet_code_anywhere() -> void:
 	var banned := ["HTTPClient", "HTTPRequest", "UPNP", "WebSocket", "StreamPeerTCP", "TCPServer", "WebRTC", "OS.shell_open"]
-	var own_network := ["net_protocol.gd", "net_host.gd", "net_guest.gd", "island_finder.gd", "parent_host.gd", "parent_link.gd"]
+	var own_network := ["net_protocol.gd", "net_host.gd", "net_guest.gd", "island_finder.gd", "parent_host.gd", "parent_link.gd", "updates.gd"]
 	for dir in ["core", "render", "player", "services", "ui", "net", "."]:
 		for f in DirAccess.get_files_at("res://" + dir):
 			if not f.ends_with(".gd"):
 				continue
 			var text := FileAccess.get_file_as_string("res://%s/%s" % [dir, f])
-			for word in banned:
+			# Only the installer for linked PCs travels over TCP, and only inside the home network.
+			var allowed := ["StreamPeerTCP", "TCPServer"] if dir == "net" and f == "updates.gd" else []
+			if not allowed.is_empty():
+				assert_eq(text.count("StreamPeerTCP.new()") + text.count("take_connection()"), 2, "one way out and one way in")
+				assert_eq(text.count("not NetProtocol.is_home_address("), 2, "and each looks at the address first")
+			for word in banned.filter(func(w): return not w in allowed):
 				assert_false(text.contains(word), "%s uses %s" % [f, word])
 			if not f in own_network:
 				for word in ["PacketPeerUDP", "ENetMultiplayerPeer", "ENetConnection"]:

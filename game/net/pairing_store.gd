@@ -31,6 +31,10 @@ var parents := {}
 var managed := {}
 ## A parent paused play. Kept here, so that starting the game again does not end it.
 var paused := false
+## The version of the game that a grown-up gave to the other PCs, see Updates.
+var shared_build := 0
+## The newest version that was started on this PC.
+var seen_build := 0
 ## What this PC proves with who it is, made the first time.
 var tls_key := ""
 var tls_certificate := ""
@@ -83,6 +87,8 @@ func _load() -> void:
 	if data.get("managed") is Dictionary:
 		managed = data["managed"]
 	paused = data.get("paused", false) == true
+	shared_build = int(data.get("shared_build", 0))
+	seen_build = int(data.get("seen_build", 0))
 	tls_key = str(data.get("tls_key", ""))
 	tls_certificate = str(data.get("tls_certificate", ""))
 	if data.get("extra_addresses") is Array:
@@ -98,7 +104,7 @@ func save() -> void:
 	f.store_string(JSON.stringify({
 		"device_id": device_id, "hosting": hosting, "voice": voice, "language": language, "pin_salt": pin_salt, "pin_hash": pin_hash,
 		"family": family.to_dict(), "notes": notes, "old_links": old_links, "extra_addresses": extra_addresses,
-		"parents": parents, "managed": managed, "paused": paused, "tls_key": tls_key, "tls_certificate": tls_certificate,
+		"parents": parents, "managed": managed, "paused": paused, "shared_build": shared_build, "seen_build": seen_build, "tls_key": tls_key, "tls_certificate": tls_certificate,
 	}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):

@@ -52,6 +52,8 @@ var nature: Callable
 var cars: RaceCars
 ## The family's players, shared with every paired PC.
 var profiles: ProfileService
+## Knows whether this PC has a newer version of the game for others.
+var updates: Updates
 ## The name of the player on this PC.
 var my_name := "":
 	set(value):
@@ -773,6 +775,11 @@ func _answer_searches() -> void:
 			# From another port than the answers: a strict firewall only lets those in.
 			_knocker.set_dest_address(one[1], m[3])
 			_knocker.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "knock", NetProtocol.VERSION, store.device_id]))
+		elif m[1] == "update?" and updates:
+			updates.on_question(m)
+			if updates.offer[0] > m[2]:
+				_find.set_dest_address(one[1], one[2])
+				_find.put_packet(NetProtocol.encode([NetProtocol.FIND_MAGIC, "update", updates.offer[0], store.device_id, updates.offer[1]]))
 
 
 ## What other PCs show of this island has changed.

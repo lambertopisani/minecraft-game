@@ -10,7 +10,7 @@ func test_every_text_is_translated() -> void:
 	var said := {}
 	for file in ["res://main.gd", "res://ui/hud.gd", "res://ui/island_pages.gd", "res://ui/together_panel.gd",
 			"res://ui/challenge_pages.gd", "res://ui/robot_panel.gd", "res://ui/challenge_tracker.gd",
-			"res://ui/parent_pages.gd", "res://ui/settings_pages.gd", "res://ui/stop_page.gd", "res://services/parent_desk.gd",
+			"res://ui/parent_pages.gd", "res://ui/settings_pages.gd", "res://ui/versions_page.gd", "res://ui/stop_page.gd", "res://services/parent_desk.gd",
 			"res://ui/basket_view.gd", "res://player/collecting.gd",
 			"res://player/driving.gd", "res://ui/drive_view.gd",
 			"res://player/racing.gd", "res://player/rewards.gd", "res://ui/points_view.gd", "res://ui/race_view.gd"]:
