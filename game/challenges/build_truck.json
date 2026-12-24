@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 9,
+  "level": { "little": 3, "big": 2 },
   "area": "engineering",
   "say": {
     "en": "Build a truck, layer by layer. Start with the wheels.",

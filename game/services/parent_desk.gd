@@ -1,7 +1,7 @@
 class_name ParentDesk
 extends Node
 ## Everything a parent can do to this PC: link and remove PCs, bring back a
-## deleted island, copy an island, and pause or end play.
+## deleted island, copy an island, put points back to zero, and pause or end play.
 ##
 ## The pages for grown-ups on this PC and a parent's PC on the home network
 ## (ParentHost) both come in through perform(), so the rules are the same: every
@@ -61,7 +61,7 @@ func state() -> Dictionary:
 	}
 
 
-## The islands of this PC and the deleted ones, with small pictures.
+## The islands of this PC and the deleted ones, with small pictures, and the players with their points.
 func islands() -> Dictionary:
 	var saves: SaveService = main.saves
 	var here := []
@@ -77,7 +77,9 @@ func islands() -> Dictionary:
 			"days": clampi(days, 0, SaveService.RECYCLE_DAYS), "deleted": one["deleted"],
 			"picture": saves.small_picture(saves.recycle_dir() + one["folder"] + "/")})
 	bin.sort_custom(func(a, b): return a["deleted"] > b["deleted"])
-	return {"here": here, "bin": bin}
+	var profiles: ProfileService = main.profiles
+	return {"here": here, "bin": bin, "players": profiles.players.map(func(p):
+		return {"id": p["id"], "name": p["name"], "picture": p["picture"], "points": profiles.points_of(p["id"]), "stars": p["earned"].size()})}
 
 
 # ---------- what a parent does ----------
@@ -99,6 +101,8 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 			return [_restore(str(args.get("folder", "")), str(args.get("instead", ""))), {}]
 		"copy":
 			return _copy(str(args.get("name", "")))
+		"zero":
+			return [_back_to_zero(str(args.get("id", ""))), {}]
 		"pause", "end":
 			_begin_stop(action)
 			return ["ok", {}]
@@ -111,6 +115,16 @@ func perform(pin: String, action: String, args: Dictionary) -> Array:
 ## The island is only closed to visitors, so a grown-up can open its door.
 func _can_open() -> bool:
 	return main.home_open and main._ready_to_play
+
+
+## id "" means everybody.
+func _back_to_zero(id: String) -> String:
+	var ids: Array = main.profiles.players.map(func(p): return p["id"]).filter(func(one): return id == "" or one == id)
+	if ids.is_empty():
+		return "gone"
+	main.profiles.back_to_zero(ids)
+	main._share_players()
+	return "ok"
 
 
 func _remove_pc(id: String) -> String:

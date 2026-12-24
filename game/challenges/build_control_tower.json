@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 3,
+  "level": { "little": 2, "big": 1 },
   "area": "engineering",
   "say": {
     "en": "Build the control tower of the airport. The people up there tell the planes when to land.",

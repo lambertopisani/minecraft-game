@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 60,
+  "level": 1,
   "area": "maths",
   "say": {
     "en": "Two yellow blocks and two blue blocks!",

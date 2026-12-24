@@ -232,3 +232,21 @@ By hand, with the new `.exe` on every PC (older versions cannot play with it):
 - [ ] **End.** The game closes on the child's PC, and everything built is there the next time.
 - [ ] **Remove a PC.** It cannot visit any more. Link it again with a new code.
 - [ ] **Speed.** On the 2016 laptop F3 stays above 30 while two PCs play, now that messages are encrypted.
+
+## Points and cups
+
+Automated (run on every push):
+
+- [ ] Unit tests cover what everything is worth, the cups, repeating, the daily limit for playing, stars from before, two PCs
+      that played apart, and a reset that reaches three PCs.
+- [ ] Play-together test: five copies know the same points for everybody. Parent test: one child, then everybody, back to zero.
+
+By hand, with the new `.exe` on every PC (older versions cannot play with it):
+
+- [ ] **Old stars.** Children who had stars before start with the points for them.
+- [ ] **Earning.** A child finishes a painting, sees "+10" or "+20" and understands the jewels on the cards.
+- [ ] **A cup.** At 50 points the bronze cup appears, with a voice.
+- [ ] **Two PCs.** Points from one laptop are there on the other, after a visit.
+- [ ] **Back to zero.** From your PC, put one child back to zero. The other child keeps everything, and the old points do not come back
+      after the next visit.
+- [ ] **Speed.** On the 2016 laptop F3 stays above 30.

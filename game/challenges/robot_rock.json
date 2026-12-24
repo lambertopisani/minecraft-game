@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 100,
+  "level": 3,
   "area": "programming",
   "say": {
     "en": "There is a rock in the way. Help the robot go around it!",

@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 70,
+  "level": 3,
   "area": "programming",
   "say": {
     "en": "Zigzag! Find the steps that repeat.",

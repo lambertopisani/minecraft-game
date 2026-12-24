@@ -379,6 +379,8 @@ func show_players(players: Array[Dictionary], current: String, can_add: bool) ->
 		pic.position = Vector2(10, 6)
 		b.add_child(pic)
 		b.add_child(_name_label(p["name"], Vector2(4, 110), Vector2(192, 40)))
+		if Points.cups(profiles.points_of(id)) > 0:
+			b.add_child(PointsView._picture(PointsView.cup_picture(profiles.points_of(id)), 44, Vector2(4, 72)))
 		var pencil := _picture_button(ICONS["pencil"], Vector2(80, 80), func(): name_edit_pressed.emit(id))
 		pencil.position = Vector2(116, 18)
 		b.add_child(pencil)

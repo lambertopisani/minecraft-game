@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 90,
+  "level": 3,
   "area": "programming",
   "say": {
     "en": "The robot can put down blocks. Build a wall with it.",

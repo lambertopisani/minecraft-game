@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 20,
+  "level": { "little": 2, "big": 1 },
   "area": "creativity",
   "say": {
     "en": "Paint a race car in the colours of your own team!",

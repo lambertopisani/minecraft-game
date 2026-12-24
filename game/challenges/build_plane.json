@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 1,
+  "level": 1,
   "area": "engineering",
   "say": {
     "en": "Build a plane! Fill in the see-through blocks, one layer after another.",

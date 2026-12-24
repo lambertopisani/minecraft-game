@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 90,
+  "level": 2,
   "area": "maths",
   "say": {
     "en": "Make a row: red, yellow, red, yellow, red, yellow!",

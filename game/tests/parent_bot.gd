@@ -50,6 +50,13 @@ func _obey(o: Dictionary) -> void:
 			_say("look", {"frozen": main.desk.is_frozen(), "covered": main.desk.page.covers(), "clock": main.desk.page._clock.visible, "visiting": main.visiting,
 				"islands": main.desk.islands_here().size(), "bin": main.saves.list_recycled().map(func(r): return r["name"]),
 				"sum": main.world.checksum(), "page": main.panel.mode(), "pcs": main.store.allowed.size()})
+		"earn":  # points for who plays here, told to the others like any others
+			main.rewards._give(func(me): return main.profiles.earn(me, o["points"]))
+			await create_timer(0.8).timeout
+			_say("earn")
+		"points":
+			_say("points", {"points": main.profiles.players.reduce(func(all, p): return all.merged({p["name"]: main.profiles.points_of(p["id"])}), {}),
+				"ids": main.profiles.players.reduce(func(all, p): return all.merged({p["name"]: p["id"]}), {}), "shown": pages._islands.get("players", []).size()})
 		"red":  # tries to build
 			main._on_place(Vector3i(main.player.position) + Vector3i(2, 3, 0))
 			_say("red")

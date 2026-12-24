@@ -1,8 +1,8 @@
 class_name ParentPages
 extends Node
 ## The pages for grown-ups about PCs, drawn in the TogetherPanel window: a menu,
-## choosing which PC to manage, and the four things a parent can do there (linked
-## PCs, bring back a deleted island, copy an island, pause or end play).
+## choosing which PC to manage, and the five things a parent can do there (linked
+## PCs, bring back a deleted island, copy an island, points, pause or end play).
 ##
 ## The same pages manage this PC itself and, through ParentLink, another PC on
 ## the home network. Either way ParentDesk on the managed PC does the work, and
@@ -11,7 +11,7 @@ extends Node
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
 const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin"]
-const TABS := ["pcs", "bin", "copy", "stop"]
+const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
 var main: Node
@@ -70,7 +70,7 @@ func show_menu() -> void:
 		["door_open", Words.t("Let another PC visit"), Words.t("Shows a code for a PC that wants to play on this island."), _let_visit],
 		["friends", Words.t("Manage another PC"), Words.t("Pause play, copy islands and more, on a child's PC."), show_choose],
 		["lock", Words.t("Let a parent's PC manage this one"), Words.t("Shows a code. Do this once, on the child's PC."), func(): main._ask_pin("parent_code")],
-		["bin", Words.t("This PC"), Words.t("Remove linked PCs and bring back deleted islands."), _manage_here],
+		["bin", Words.t("This PC"), Words.t("Remove linked PCs, bring back deleted islands, and put points back to zero."), _manage_here],
 	]
 	for i in rows.size():
 		var b := panel._card_button(Color.WHITE, rows[i][3])
@@ -258,7 +258,7 @@ func _on_state(now: Dictionary) -> void:
 
 
 func _on_islands(now: Dictionary) -> void:
-	_islands = {"here": _checked_cards(now.get("here"), "name"), "bin": _checked_cards(now.get("bin"), "folder")}
+	_islands = {"here": _checked_cards(now.get("here"), "name"), "bin": _checked_cards(now.get("bin"), "folder"), "players": _checked_players(now.get("players"))}
 	if panel.mode() == "manage":
 		_show_manage()
 
@@ -284,6 +284,15 @@ static func _checked_cards(list, key: String) -> Array:
 				var picture = one.get("picture")
 				out.append({key: one[key], "maker": ProfileService.clean_name(str(one.get("maker", ""))), "open": one.get("open") == true,
 					"days": int(one.get("days", 0)), "picture": picture if picture is PackedByteArray else PackedByteArray()})
+	return out
+
+
+static func _checked_players(list) -> Array:
+	var out := []
+	for one in list if list is Array else []:
+		if one is Dictionary and str(one.get("id", "")).is_valid_hex_number() and out.size() < ProfileService.MAX_PLAYERS:
+			out.append({"id": str(one["id"]), "name": ProfileService.clean_name(str(one.get("name", ""))), "picture": str(one.get("picture", "")),
+				"points": int(one.get("points", 0)), "stars": int(one.get("stars", 0))})
 	return out
 
 
@@ -313,24 +322,25 @@ func _show_manage() -> void:
 		looking.modulate.a = 0.6
 		panel._page.add_child(looking)
 		return
-	var names := {"pcs": Words.t("Linked PCs"), "bin": Words.t("Deleted islands"), "copy": Words.t("Copy an island"), "stop": Words.t("Stop play")}
+	var names := {"pcs": Words.t("Linked PCs"), "bin": Words.t("Deleted islands"), "copy": Words.t("Copy an island"), "points": Words.t("Points"), "stop": Words.t("Stop play")}
 	var x := 36
 	for t in TABS:
 		if _id == "" and t in ["copy", "stop"]:
 			continue  # these are for another PC
-		var b := panel._text_button(names[t], Vector2(272, 80), func():
+		var b := panel._text_button(names[t], Vector2(216, 80), func():
 			tab = t
 			_show_manage())
 		b.name = "Tab_" + t
 		if t == tab:
 			b.add_theme_stylebox_override("normal", panel._box(Color("ffd93d"), 18, TogetherPanel.INK, 4))
 		b.position = Vector2(x, 128)
-		x += 285
+		x += 228
 		panel._page.add_child(b)
 	match tab:
 		"pcs": _draw_pcs()
 		"bin": _draw_bin()
 		"copy": _draw_copy()
+		"points": _draw_points()
 		"stop": _draw_stop()
 
 
@@ -429,6 +439,66 @@ func _draw_copy() -> void:
 		grid.add_child(_card(one, Words.t("Open now") if one["open"] else "", _ask.bind("copy", {"name": one["name"]})))
 
 
+func _draw_points() -> void:
+	var players: Array = _islands.get("players", [])
+	if players.is_empty():
+		panel._text(Words.t("Nobody has played on that PC yet."), 26, Vector2(36, 360), Vector2(1128, 60))
+		return
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	_scroll(Rect2(36, 230, 760, 406)).add_child(rows)
+	for p in players:
+		var row := Panel.new()
+		row.custom_minimum_size = Vector2(736, 98)
+		row.add_theme_stylebox_override("panel", panel._box(Color.WHITE, 18, TogetherPanel.INK, 3))
+		row.add_child(PointsView._picture(_face(p), 78, Vector2(10, 10)))
+		row.add_child(panel._name_label(p["name"], Vector2(98, 30), Vector2(186, 40), HORIZONTAL_ALIGNMENT_LEFT))
+		row.add_child(PointsView._picture(PointsView.cup_picture(p["points"]), 60, Vector2(288, 19)))
+		row.add_child(PointsView._picture(PointsView.POINT, 40, Vector2(358, 29)))
+		row.add_child(panel._name_label(str(p["points"]), Vector2(404, 30), Vector2(90, 40), HORIZONTAL_ALIGNMENT_LEFT))
+		var zero := panel._text_button(Words.t("Back to zero"), Vector2(220, 80), _ask_zero.bind([p]))
+		zero.name = "Zero_" + p["id"]
+		zero.position = Vector2(504, 9)
+		zero.size = zero.custom_minimum_size
+		row.add_child(zero)
+		rows.add_child(row)
+	var all := panel._text_button(Words.t("Everybody back to zero"), Vector2(340, 90), _ask_zero.bind(players))
+	all.name = "ZeroAll"
+	all.position = Vector2(824, 230)
+	panel._page.add_child(all)
+	panel._text(Words.t("For a new start, for example every month. First it shows who, and then asks for the PIN."), 21,
+		Vector2(824, 336), Vector2(340, 130), HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## A photo is only on the PCs that play together, so elsewhere there is a plain head.
+func _face(p: Dictionary) -> Texture2D:
+	var known: Dictionary = main.profiles.player(p["id"])
+	if not known.is_empty():
+		return panel._portrait(known)
+	return TogetherPanel.FACES.get(p["picture"], preload("res://ui/together/player_head.svg"))
+
+
+## One player, or everybody.
+func _ask_zero(players: Array) -> void:
+	var one := players.size() == 1
+	panel._new_page("sure", Words.t("Put the points of %s back to zero?") % players[0]["name"] if one else Words.t("Put everybody's points back to zero?"))
+	var size := 130.0 if one else minf(130.0, 900.0 / players.size() - 12.0)
+	var x := TogetherPanel.PAGE.x / 2 - (size + 12.0) * players.size() / 2.0 + 6.0
+	for p in players:
+		panel._page.add_child(PointsView._picture(_face(p), size, Vector2(x, 104)))
+		panel._page.add_child(panel._name_label(str(p["points"]), Vector2(x - 6, 108 + size), Vector2(size + 12, 40)))
+		x += size + 12.0
+	panel._text(Words.t("Points, cups and stars start again, also on the linked PCs when they next meet. This cannot be undone."), 22,
+		Vector2(140, 300), Vector2(760, 70))
+	var no := panel._text_button(Words.t("Keep"), Vector2(240, 90), _show_manage)
+	no.position = Vector2(260, 400)
+	panel._page.add_child(no)
+	var yes := panel._text_button(Words.t("Back to zero"), Vector2(240, 90), _ask.bind("zero", {"id": players[0]["id"] if one else ""}))
+	yes.name = "Yes"
+	yes.position = Vector2(540, 400)
+	panel._page.add_child(yes)
+
+
 func _draw_stop() -> void:
 	_note = panel._text(_stop_text(), 30, Vector2(60, 232), Vector2(1080, 50))
 	var choices := []
@@ -513,6 +583,7 @@ func _on_done(action: String, result: String, data: Dictionary) -> void:
 			"restore": panel.toast("yes", Words.t("The island is back."))
 			"remove_pc": panel.toast("yes", Words.t("That PC is removed."))
 			"copy": _keep(data)
+			"zero": panel.toast("yes", Words.t("Back to zero. A new start!"))
 			"resume": panel.toast("yes", Words.t("The children can play again."))
 	if _id == "":
 		_islands = main.desk.islands()

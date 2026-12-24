@@ -201,10 +201,30 @@ challenges/*.json --> Challenges --> ChallengeRun --> marks on the island, card 
 | Content | One JSON file per challenge, checked when it is read | More figures without code. See [challenges.md](challenges.md). |
 | Blocks | Painting, filling in and the robot all go through `WorldCommands` | The same rules, Undo and network as a normal click. |
 | Whose challenge | Each player has their own, on their own PC, saved with the island. Only one that is *together* is shared, by the host | A child can paint while the other builds. |
-| Stars | In the player's profile. Paired PCs add them up, so none is lost | Children swap laptops. |
+| Stars and points | In the player's profile, see "Points and cups" | Children swap laptops. |
 | Fits the screen | The player is put where all of it is in view, on the side without trees; `G` uses a second camera that backs away by the size of the model | Large models are the fun ones. |
 | Robot puzzles | A small board above the land, only on that PC (`RobotMat`) | Nothing on the island changes, and no hill is in the way. |
 | Robot on the island | The same cards, on the real blocks (`RobotIsland`). Others see where it is | |
+
+## Points and cups
+
+```
+challenge done, race finished,          Rewards (this PC, this child) --> "+20", perhaps a cup
+ten minutes played              -->        |
+                                        ProfileService: earned {challenge: points}, more {PC: points}, round
+                                           ^
+                     linked PCs: the highest number of each counts <--> the other PCs
+                     back to zero (parent, PIN): a later round wins over everything before
+```
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| What gives points | `core/points.gd`: challenges 10, 20 or 30 by level and half when done again (once a day), a race 10 and 5 more for winning against others, 10 minutes of play 10, at most 30 a day | Effort counts most. Playing longer, or repeating the shortest challenge, does not. |
+| Losing points | Never, only by a grown-up | Nobody fails. |
+| Adding up | A number per challenge and per PC, not one total | With one total, two PCs that played apart would lose points or count them twice. |
+| Back to zero | Starts a new round (a time). A PC with an older round takes over the new one | Without it, the other laptop would bring the old points back. |
+| Known limit | Points earned on a PC after a reset it has not heard of yet are lost when it does | It cannot tell them from the old ones, because clocks of PCs differ. |
+| Cups | Bronze 50, silver 150, gold 300, then another gold one every 300 | Pictures, for a child who does not read yet. |
 
 ## The basket
 

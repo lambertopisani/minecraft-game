@@ -227,6 +227,11 @@ def main():
         ends = [c.wait("podium", 10) for c in racers]
         check([e["place"] for e in ends] == [3, 1, 2, 4], f"the quickest wins {[e['place'] for e in ends]}")
         check(all(e["places"] == ends[0]["places"] for e in ends), "and everybody sees the same podium")
+        points = [c.ask("report")["points"] for c in everybody]
+        want = {c.name.capitalize(): 20 + (0 if c is not ann else 10) for c in everybody}  # together: 10 for the plane, 10 for the circles
+        for c, place in zip(racers, [3, 1, 2, 4]):
+            want[c.name.capitalize()] += 15 if place == 1 else 10
+        check(all(p == want for p in points), f"every PC knows the same points for everybody {points[0]}")
         for c, on in zip(everybody, riding):
             if on:
                 c.order("get_out")

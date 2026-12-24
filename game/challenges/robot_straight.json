@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 20,
+  "level": 1,
   "area": "programming",
   "say": {
     "en": "Help the robot get to the flower!",

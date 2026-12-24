@@ -28,17 +28,29 @@ const AGES: Array[String] = ["little", "big"]
 ## ones that are shown ("copy", follow the leader).
 const COLOURS: Array[String] = ["free", "copy"]
 const REMOVED_TO_KEEP := 20
-const MAX_STARS := 200
+const MAX_STARS := 120
+const MAX_PCS := 16  # that add to the points of one player
+const MAX_POINTS := 1000000
 
 var path: String
 ## [{"id", "name", "picture": a drawn face or PHOTO, "photo": its file name or "",
 ## "age": see AGES, "changed": seconds, "island": the island last played on this
-## PC, "stars": the challenges they have done, "colours": see COLOURS}]. A photo stays available while a
-## drawn face is in use.
+## PC, "colours": see COLOURS, and three things about points:
+## "round": when a grown-up last put this player back to zero (seconds, 0: never),
+## "earned": challenge -> points it gave the first time (a star on its card),
+## "more": PC -> all other points that were earned there,
+## "today": [day, minutes played] and "again": [day, challenges done again], both only on this PC}]. A photo stays available while a drawn face is in use.
+##
+## PCs that meet add up what each of them knows: for every challenge and every PC the
+## highest number counts. So nothing is lost and nothing counts twice, in any order.
+## Back to zero starts a new round, and the later round always wins. Otherwise the old points
+## would come back from the next PC.
 var players: Array[Dictionary] = []
 var current_id := ""
 ## Removed players: id -> when (seconds).
 var removed := {}
+## Name of this list on this PC, for "more". Made once.
+var pc := ""
 
 var _photo_dir: String
 var _round_photos := {}  # file name -> texture
@@ -48,6 +60,8 @@ func _init(root: String = "user://") -> void:
 	path = "user://profiles.json" if root == "user://" else root.trim_suffix("/") + "/profiles.json"
 	_photo_dir = path.get_base_dir().path_join("photos")
 	_load()
+	if pc == "":
+		pc = Crypto.new().generate_random_bytes(4).hex_encode()
 
 
 func _load() -> void:
@@ -67,9 +81,17 @@ func _load() -> void:
 				kept["age"] = one["age"] if str(one.get("age")) in AGES else AGES[0]
 				kept["colours"] = one["colours"] if str(one.get("colours")) in COLOURS else COLOURS[0]
 				kept["changed"] = int(one.get("changed", 0))
-				kept["stars"] = _clean_stars(one.get("stars"))
+				kept["round"] = maxi(0, int(one.get("round", 0)))
+				kept["earned"] = _clean_earned(one.get("earned"))
+				kept["more"] = _clean_more(one.get("more"))
+				for star in one["stars"] if one.get("stars") is Array else []:  # from before there were points
+					var c := Challenges.get_one(str(star))
+					if not c.is_empty() and not kept["earned"].has(star):
+						kept["earned"][star] = Points.for_challenge(c, kept["age"], false)
+				kept.erase("stars")
 				players.append(kept)
 		current_id = str(data.get("current", ""))
+		pc = str(data.get("pc", "")) if _is_pc(data.get("pc")) else ""
 		if data.get("removed") is Dictionary:
 			for id in data["removed"]:
 				removed[id] = int(data["removed"][id])
@@ -82,7 +104,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Could not save " + path)
 		return
-	f.store_string(JSON.stringify({"current": current_id, "players": players, "removed": removed}, "  "))
+	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -151,24 +173,120 @@ func set_colours(id: String, colours: String) -> void:
 		save()
 
 
+# ---------- points ----------
+
 ## Ids of the challenges this player has done, on any of the paired PCs.
 func stars_of(id: String) -> Array:
-	return player(id).get("stars", [])
+	return player(id).get("earned", {}).keys()
 
 
-func add_star(id: String, challenge: String) -> void:
+func points_of(id: String) -> int:
 	var p := player(id)
-	if not p.is_empty() and not p["stars"].has(challenge) and _clean_stars([challenge]) != []:
-		p["stars"].append(challenge)
-		save()
+	var sum := 0
+	for part in ["earned", "more"]:
+		for n in p.get(part, {}).values():
+			sum += n
+	return sum
 
 
-static func _clean_stars(list) -> Array:
-	var out := []
-	for one in list if list is Array else []:
-		if one is String and one.length() <= 32 and one.is_valid_filename() and one != "" and not out.has(one) \
-				and out.size() < MAX_STARS:
-			out.append(one)
+## This player finished a challenge. Returns how many points that gave: all of them the first time, half
+## of them again, and that once a day. Otherwise the shortest challenge would be a machine for points.
+func finish_challenge(id: String, challenge: String, day := Time.get_date_string_from_system()) -> int:
+	var p := player(id)
+	var c := Challenges.get_one(challenge)
+	if p.is_empty() or c.is_empty():
+		return 0
+	var before: bool = p["earned"].has(challenge)
+	var points := Points.for_challenge(c, p["age"], before)
+	if before or p["earned"].size() >= MAX_STARS:
+		var again = p.get("again")
+		if not (again is Array and again.size() == 2 and again[1] is Array and str(again[0]) == day):
+			again = [day, []]
+		if again[1].has(challenge):
+			return 0
+		again[1].append(challenge)
+		p["again"] = again
+		return earn(id, points)
+	p["earned"][challenge] = points
+	save()
+	return points
+
+
+## Any other points: races, playing, doing something again.
+func earn(id: String, points: int) -> int:
+	var p := player(id)
+	if p.is_empty() or points <= 0 or (not p["more"].has(pc) and p["more"].size() >= MAX_PCS):
+		return 0
+	p["more"][pc] = mini(p["more"].get(pc, 0) + points, MAX_POINTS)
+	save()
+	return points
+
+
+## One more minute of play today. Returns the points for it, mostly 0.
+func play_minute(id: String, day: String) -> int:
+	var p := player(id)
+	if p.is_empty():
+		return 0
+	var today = p.get("today")
+	var minutes := 1
+	if today is Array and today.size() == 2 and str(today[0]) == day:
+		minutes += int(today[1])
+	p["today"] = [day, minutes]
+	save()
+	return earn(id, Points.for_minute(minutes))
+
+
+## Points, cups and stars of these players go back to zero, here and (when they next meet) on paired PCs.
+func back_to_zero(ids: Array) -> void:
+	for id in ids:
+		var p := player(id)
+		if not p.is_empty():
+			_new_round(p, maxi(int(Time.get_unix_time_from_system()), p["round"] + 1))
+	save()
+
+
+func _new_round(p: Dictionary, when: int) -> void:
+	p["round"] = when
+	p["earned"] = {}
+	p["more"] = {}
+	p.erase("today")
+	p.erase("again")
+
+
+func _merge_points(p: Dictionary, when: int, earned: Dictionary, more: Dictionary) -> bool:
+	if when < p["round"]:
+		return false
+	var news: bool = when > p["round"]
+	if news:
+		_new_round(p, when)
+	for part in [["earned", _clean_earned(earned), MAX_STARS], ["more", _clean_more(more), MAX_PCS]]:
+		var mine: Dictionary = p[part[0]]
+		for key in part[1]:
+			if part[1][key] > mine.get(key, 0) and (mine.has(key) or mine.size() < part[2]):
+				mine[key] = part[1][key]
+				news = true
+	return news
+
+
+static func _clean_earned(list) -> Dictionary:
+	return _clean_numbers(list, MAX_STARS, Points.PER_LEVEL * Points.LEVELS,
+		func(key): return key.length() <= 32 and key != "" and key.is_valid_filename())
+
+
+static func _clean_more(list) -> Dictionary:
+	return _clean_numbers(list, MAX_PCS, MAX_POINTS, _is_pc)
+
+
+static func _is_pc(value) -> bool:
+	return value is String and value.length() == 8 and value.is_valid_hex_number()
+
+
+static func _clean_numbers(list, room: int, most: int, key_ok: Callable) -> Dictionary:
+	var out := {}
+	for key in list if list is Dictionary else {}:
+		var n = list[key]
+		if key is String and key_ok.call(key) and (n is int or n is float) and n >= 1 and n <= most and out.size() < room:
+			out[key] = int(n)
 	return out
 
 
@@ -226,7 +344,7 @@ func add(player_name: String, picture: String, photo := "") -> void:
 		return
 	var id := Crypto.new().generate_random_bytes(8).hex_encode()
 	players.append({"id": id, "name": n, "picture": picture, "photo": photo,
-		"age": AGES[0], "colours": COLOURS[0], "stars": [], "changed": int(Time.get_unix_time_from_system())})
+		"age": AGES[0], "colours": COLOURS[0], "round": 0, "earned": {}, "more": {}, "changed": int(Time.get_unix_time_from_system())})
 	choose(id)
 
 
@@ -279,9 +397,10 @@ func taken_pictures(id: String) -> Array[String]:
 func to_message() -> Array:
 	var out := []
 	for p in players:
-		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["stars"], p["colours"]])
+		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["colours"],
+			p["round"], p["earned"], p["more"]])
 	for id in removed:
-		out.append([id, "", "", removed[id], "", "", [], ""])
+		out.append([id, "", "", removed[id], "", "", "", 0, {}, {}])
 	return out
 
 
@@ -289,36 +408,35 @@ func to_message() -> Array:
 func merge(list: Array) -> bool:
 	var news := false
 	for one in list:
-		if not (one is Array) or one.size() != 8 or not (one[0] is String) or not (one[1] is String) \
-				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is Array) or not (one[7] is String):
+		if not (one is Array) or one.size() != 10 or not (one[0] is String) or not (one[1] is String) \
+				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is String) \
+				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary):
 			continue
 		if one[0].length() != 16 or not one[0].is_valid_hex_number():
 			continue
 		if one[1] == "":
 			news = _merge_removed(one[0], one[3]) or news
 			continue
-		if clean_name(one[1]) == "" or not one[5] in AGES or not one[7] in COLOURS or one[3] <= removed.get(one[0], -1) \
+		if clean_name(one[1]) == "" or not one[5] in AGES or not one[6] in COLOURS or one[3] <= removed.get(one[0], -1) \
 				or (one[4] != "" and not _is_photo_name(one[4])) or not _is_picture(one[2], one[4]):
 			continue
 		var known := false
 		for p in players:
 			if p["id"] == one[0]:
 				known = true
-				for star in _clean_stars(one[6]):  # stars add up, whoever changed what
-					if not p["stars"].has(star) and p["stars"].size() < MAX_STARS:
-						p["stars"].append(star)
-						news = true
+				news = _merge_points(p, one[7], one[8], one[9]) or news  # whoever changed what
 				if one[3] > p["changed"]:
 					p["name"] = clean_name(one[1])
 					p["picture"] = one[2]
 					p["photo"] = one[4]
 					p["age"] = one[5]
-					p["colours"] = one[7]
+					p["colours"] = one[6]
 					p["changed"] = one[3]
 					news = true
 		if not known and can_add():
 			players.append({"id": one[0], "name": clean_name(one[1]), "picture": one[2],
-				"changed": one[3], "photo": one[4], "age": one[5], "stars": _clean_stars(one[6]), "colours": one[7]})
+				"changed": one[3], "photo": one[4], "age": one[5], "colours": one[6],
+				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9])})
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true
 	if news:

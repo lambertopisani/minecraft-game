@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 210,
+  "level": 1,
   "area": "together",
   "say": {
     "en": "One of you builds the plane, and the other one paints it!",

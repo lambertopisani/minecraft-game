@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 4,
+  "level": { "little": 2, "big": 1 },
   "area": "engineering",
   "say": {
     "en": "Build the runway, twelve blocks long. Then the airport is ready!",

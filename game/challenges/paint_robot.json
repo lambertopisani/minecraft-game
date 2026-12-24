@@ -1,6 +1,7 @@
 {
   "age": ["little", "big"],
   "order": 16,
+  "level": 1,
   "area": "creativity",
   "say": {
     "en": "Paint the robot!",

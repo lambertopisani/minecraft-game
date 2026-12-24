@@ -30,7 +30,7 @@ func _init(p_panel: TogetherPanel) -> void:
 
 ## tab: a page of PAGES, or "" for the one that suits this child best.
 ## stars: ids this player has done. active: the one that is open now, or "".
-func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "", animals_here := true) -> void:
+func show_all(age: String, stars: Array, active: String, friends_here: bool, tab := "", animals_here := true, points := 0) -> void:
 	panel._new_page("challenges", "", IslandPages.PAGE)
 	match tab:
 		"paint": panel._ask("Pictures to paint!")
@@ -40,14 +40,13 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 	if tab == "":  # everybody can open all three; the age only says which one is first
 		tab = Challenges.page_of(Challenges.get_one(active)) if active != "" else "paint" if age == "little" else "build"
 	var page := panel._page
-	var star := panel._icon(ART["star"], 84)
-	star.position = Vector2(256, 20)
-	page.add_child(star)
-	panel._text(str(stars.size()), 48, Vector2(346, 28), Vector2(90, 70), HORIZONTAL_ALIGNMENT_LEFT)
+	for row in [[ART["star"], stars.size(), 12], [PointsView.POINT, points, 62]]:
+		page.add_child(PointsView._picture(row[0], 46, Vector2(262, row[2])))
+		panel._text(str(row[1]), 34, Vector2(320, row[2] - 2), Vector2(116, 48), HORIZONTAL_ALIGNMENT_LEFT)
 	for i in PAGES.size():
 		var name: String = PAGES.keys()[i]
 		var b := panel._card_button(Color("ffd93d") if name == tab else Color.WHITE,
-			func(): show_all(age, stars, active, friends_here, name, animals_here))
+			func(): show_all(age, stars, active, friends_here, name, animals_here, points))
 		b.name = "Tab_" + name
 		b.custom_minimum_size = Vector2(170, 92)
 		b.position = Vector2(440 + 182 * i, 14)
@@ -110,11 +109,13 @@ func show_all(age: String, stars: Array, active: String, friends_here: bool, tab
 		done.position = Vector2(94, 98)
 		b.add_child(done)
 		if together:
-			var two := panel._icon(ART["two"], 46)
-			two.position = Vector2(10, 95)
+			var two := panel._icon(ART["two"], 40)
+			two.position = Vector2(8, 98)
 			b.add_child(two)
 			if not friends_here:
 				picture.modulate.a = 0.35
+		for i in Points.level(c, age):  # what it is worth: one, two or three
+			b.add_child(PointsView._picture(PointsView.POINT, 25, Vector2((48 if together else 12) + 22 * i, 107)))
 		grid.add_child(b)
 
 

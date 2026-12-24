@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 30,
+  "level": 1,
   "area": "maths",
   "say": {
     "en": "Build a tower twelve blocks high.",

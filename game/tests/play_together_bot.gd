@@ -89,7 +89,8 @@ func _obey(o: Dictionary) -> void:
 			_say("report", {"sum": main.world.checksum(), "friends": seen, "names": main.player_names().values(), "placed": _placed,
 				"ping": main.guest.ping_ms() if main.guest else 0, "frames": _frames, "slow_frames": _slow_frames,
 				"slowest_ms": int(_slowest * 1000), "animals": main.animals.views.size(), "time": main.clock.time, "weather": [main.weather.kind], "hearts": _hearts(), "robots": main.robot_views.size(),
-				"together": [main.shared.challenge["id"], main.shared.rank, main.shared.players] if main.shared else [], "stars": main.profiles.stars_of(main.profiles.current_id), "position": var_to_str(main.player.position)})
+				"together": [main.shared.challenge["id"], main.shared.rank, main.shared.players] if main.shared else [], "stars": main.profiles.stars_of(main.profiles.current_id),
+				"points": main.profiles.players.reduce(func(all, p): return all.merged({p["name"]: main.profiles.points_of(p["id"])}), {}), "position": var_to_str(main.player.position)})
 		"menu":  # as at the start of the game, before an island is open
 			main._leave_island()
 			main.world_name = ""
@@ -141,7 +142,9 @@ func _obey(o: Dictionary) -> void:
 				main._close_robot()
 		"collect":  # takes a block away, builds with it, and tries once more
 			var c: Collecting = main.collecting
-			main.player.position.x += 4.0 * (main.guest.my_slot if main.visiting else 0)  # each at their own spot
+			# Each at their own spot in the middle of the track. Where they got out of their cars, two may
+			# stand on the same block, and only one can have it.
+			main.player.position = Vector3(108.5 + 8.0 * (main.guest.my_slot if main.visiting else 0), 40, 128.5)
 			if not c.on:
 				c.toggle()
 			main.player.flying = true
@@ -164,7 +167,7 @@ func _obey(o: Dictionary) -> void:
 			await create_timer(0.5).timeout
 			counts.append(c.basket.count(got))
 			c.toggle()
-			_say("collect", {"counts": counts, "spots": hash(c.field._spots)})
+			_say("collect", {"counts": counts, "spots": hash(c.field._spots), "took": "%s at %s" % [Blocks.display_name(got), ground]})
 		"race":  # the host opens an island with a race track
 			await main._open_island("race", Landscapes.RACE_TRACK)
 			_say("race")
@@ -195,6 +198,7 @@ func _obey(o: Dictionary) -> void:
 				r.on_lap(Race.LAPS)
 			while r.kind != Race.NONE:
 				await process_frame
+			await create_timer(0.8).timeout  # the points of the others are on their way
 			_say("podium", {"place": r._place, "places": Array(r._places)})
 		"get_out":
 			driving = false

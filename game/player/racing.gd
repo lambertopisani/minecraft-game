@@ -116,6 +116,7 @@ func on_places(places: PackedFloat32Array) -> void:
 				prompt.emit("You won the race!")
 			else:
 				prompt.emit("You reached the finish! Well done!")
+			_main.rewards.race_done(kind == Race.WITH_WINNER and _place == 1 and _racers > 1)
 
 
 func _over() -> void:

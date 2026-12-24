@@ -1,6 +1,7 @@
 {
   "age": ["big"],
   "order": 80,
+  "level": 2,
   "area": "science",
   "say": {
     "en": "Find and pet all six kinds of animals. One of them lives in the water.",

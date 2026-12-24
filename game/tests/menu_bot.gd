@@ -178,11 +178,13 @@ func _race() -> void:
 	await create_timer(0.6).timeout
 	await _shoot("lap")
 	_hold(KEY_UP, false)
+	var points: int = main.profiles.points_of(main.profiles.current_id)
 	await _start_race(KEY_1, Race.FOR_FUN)
 	await _drive_until(func(): return d.racing.kind == Race.NONE, "three laps for fun")
 	await _until(func(): return d.racing.view.end_shown(), "the end of the race for fun", 10.0)
 	await create_timer(0.6).timeout
 	await _shoot("race-for-fun")
+	_check(main.profiles.points_of(main.profiles.current_id) == points + Points.RACE, "finishing a race gives points")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _start_race(KEY_2, Race.WITH_WINNER)
 	_check(not d.racing.view.end_shown() and not d.racing.view._start[0].visible, "a new race clears the screen")
@@ -242,6 +244,7 @@ func _star_page() -> void:
 
 ## A painting, a model and a robot puzzle, from the star button to the star.
 func _play_challenges() -> void:
+	var points: int = main.profiles.points_of(main.profiles.current_id)
 	await _star_page()
 	_check(main.panel.mode() == "challenges", "the star button opens the challenges")
 	_check(_named("paint_heart") != null, "a younger child sees the paintings first")
@@ -286,9 +289,26 @@ func _play_challenges() -> void:
 		await _click(_with_picture(RobotPanel.CARDS["right"], main.robots))
 	await _click(_named("Go", main.robots))
 	await _until(func(): return main.robots.finished(), "the flower")
-	_check(main.profiles.stars_of(main.profiles.current_id).has("robot_straight"), "three steps bring a star")
+	var me: String = main.profiles.current_id
+	_check(main.profiles.stars_of(me).has("robot_straight"), "three steps bring a star")
+	_check(main.profiles.points_of(me) == points + 10, "and 10 points")
 	await _shoot("robot-star")
 	await _until(func(): return not main.robots.is_open(), "the end of the puzzle")
+	_check(Points.cups(points) == 0 and Points.cups(points + 10) == 0, "not enough for a cup yet")
+	main.profiles.earn(me, Points.CUP_POINTS[0] - Points.WINNER - main.profiles.points_of(me))
+	main.rewards.race_done(true)
+	_check(main.profiles.points_of(me) == Points.CUP_POINTS[0] + Points.RACE, "winning a race gives a little more")
+	await _frames(20)
+	await _shoot("points-gained")
+	await _until(func(): return main.voice.last_said == Words.t("You won a cup!"), "the first cup", 6.0)
+	await create_timer(0.8).timeout
+	await _shoot("cup-won")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(main.rewards.view.button)
+	_check(main.panel.mode() == "points", "the button with the cup shows all points and cups")
+	await _shoot("points")
+	await _click(_icon("close"))
+	_check(_playing(), "and back to the game")
 	await _star_page()
 	await _click(_named("Robot"))
 	_check(main.robots.is_open(), "the robot helps on the island too")
@@ -317,6 +337,19 @@ func _play_parents() -> void:
 	await _click(_named("Yes"))
 	await _pin()
 	_check(main.store.allowed.is_empty() and main.panel.mode() == "manage", "and then for the PIN")
+	var me: String = main.profiles.current_id
+	await _click(_named("Tab_points"))
+	await _shoot("parent-points")
+	await _click(_named("Zero_" + me))
+	_check(main.panel.mode() == "sure" and main.profiles.points_of(me) > 0, "back to zero asks first")
+	await _shoot("back-to-zero")
+	await _click(_button_named(Words.t("Keep")))
+	_check(main.panel.mode() == "manage" and main.profiles.points_of(me) > 0, "Keep changes nothing")
+	await _click(_named("ZeroAll"))
+	await _click(_named("Yes"))
+	_check(main.panel.mode() == "pin" and main.profiles.points_of(me) > 0, "then for the PIN")
+	await _pin()
+	_check(main.panel.mode() == "manage" and main.profiles.points_of(me) == 0 and main.profiles.stars_of(me).is_empty(), "and then all start again")
 	await _click(_named("Tab_bin"))
 	await _shoot("deleted-islands")
 	var bin: Array = main.saves.list_recycled()

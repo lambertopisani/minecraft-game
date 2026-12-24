@@ -84,7 +84,7 @@ func _ready() -> void:
 	add_child(_fps)
 	_fly = Label.new()
 	_fly.visible = false
-	_fly.position = Vector2(728, 34)
+	_fly.position = Vector2(728, 108)
 	_fly.add_theme_font_size_override("font_size", 26)
 	_fly.add_theme_color_override("font_outline_color", Color("1d3557"))
 	_fly.add_theme_constant_override("outline_size", 8)
@@ -392,8 +392,9 @@ func show_challenge(run: ChallengeRun, with_words: bool) -> void:
 	_tracker.show_run(run, with_words)
 
 
-## A star with the picture of the challenge and confetti. The game goes on meanwhile.
-static func celebrate(layer: CanvasLayer, challenge: Dictionary) -> void:
+## A star with the picture of the challenge, or a cup, with confetti and the points it gave.
+## The game goes on meanwhile.
+static func celebrate(layer: CanvasLayer, prize: Texture2D, picture: Control = null, points := 0) -> void:
 	var all := Control.new()
 	all.set_anchors_preset(Control.PRESET_FULL_RECT)
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -417,7 +418,7 @@ static func celebrate(layer: CanvasLayer, challenge: Dictionary) -> void:
 		all.add_child(confetti)
 		confetti.emitting = true
 	var star := TextureRect.new()
-	star.texture = STAR
+	star.texture = prize
 	star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -425,10 +426,14 @@ static func celebrate(layer: CanvasLayer, challenge: Dictionary) -> void:
 	star.position = middle - star.size / 2.0
 	star.pivot_offset = star.size / 2.0
 	all.add_child(star)
-	var picture := ChallengePicture.new(challenge)
-	picture.size = Vector2(120, 80)
-	picture.position = Vector2(100, 130)
-	star.add_child(picture)
+	if picture:
+		picture.size = Vector2(120, 80)
+		picture.position = Vector2(100, 130)
+		star.add_child(picture)
+	if points > 0:
+		var gain := PointsView.gain(points, 64)
+		gain.position = Vector2(70, 310)
+		star.add_child(gain)
 	star.scale = Vector2.ZERO
 	var t := star.create_tween()
 	t.tween_property(star, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -1,6 +1,7 @@
 {
   "age": ["little"],
   "order": 30,
+  "level": 1,
   "area": "science",
   "say": {
     "en": "Pet three different animals!",
