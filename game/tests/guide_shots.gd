@@ -162,6 +162,19 @@ func _pages() -> void:
 	panel.set_players({0: true, 1: true, 2: true}, 0, {0: "Papa", 1: "Anna", 2: "Leo"},
 		{0: NetProtocol.COLORS[0], 1: NetProtocol.COLORS[1], 2: NetProtocol.COLORS[2]})
 	await _shoot("game")
+	main.player.pitch = -0.12
+	main.player.stepped_back = true
+	main.hud.show_stepped_back(true)
+	for i in 60:
+		main.player._place_camera(0.1)
+	main._update_figure()
+	await _shoot("further")
+	main.player.stepped_back = false
+	main.hud.show_stepped_back(false)
+	for i in 60:
+		main.player._place_camera(0.1)
+	main.player.pitch = -0.05
+	main.player._apply_look()
 	panel.set_players({0: true}, 0, {0: "Anna"}, {0: NetProtocol.COLORS[1]})
 	panel.show_name("", "")
 	await _shoot("start")
@@ -204,12 +217,28 @@ func _pages() -> void:
 ## The pages for managing PCs, with a made-up PC of a child.
 func _parents() -> void:
 	var pages: ParentPages = main.panel.parents
+	var anna: String = main.profiles.players[0]["id"]
+	var leo: String = main.profiles.players[1]["id"]
+	main.desk.clock = func(): return 1798822200.0  # a Friday, 16:50
+	main.desk.zone = func(): return 0
+	for one in [[anna, 45, 25], [leo, 30, 10]]:
+		var time := PlayTime.new()
+		time.played("aaaaaaaa", one[2] * 60, PlayTime.today())
+		time.set_limit(one[1], PlayTime.today())
+		main.profiles._times[one[0]] = time
+	var school := [[960, 1080]]
+	var weekend := [[540, 630], [960, 1110]]
+	main.profiles.hours_of(anna).set_week([school, school, school, school, school, weekend, weekend])
 	pages.show_menu()
 	await _shoot("adults")
 	pages.all.show_settings()
 	await _shoot("game-settings")
 	pages.all.show_play_time()
 	await _shoot("play-time")
+	pages.all.hours.show_week(anna)
+	await _shoot("hours")
+	pages.all.hours._change([960, 1080])
+	await _shoot("hours-time")
 	main.store.family.members[FRIEND] = {"certificate": "", "added": 1}
 	main.store.notes[FRIEND] = {"name": "Leo"}
 	main.sharing.finder.found[FRIEND] = {"version": NetProtocol.VERSION, "sharing": false, "rev": 0, "address": "192.168.1.20", "port": 1}
@@ -262,6 +291,22 @@ func _parents() -> void:
 	await _shoot("paused")
 	main.desk.frozen = false
 	main.desk.stopping = ""
+	main.desk.clock = func(): return 1798822200.0 + 70 * 60  # 18:00
+	for i in 3:
+		await process_frame
+	main.profiles.hours_of(main.profiles.players[0]["id"]).decide(0, 0)
+	main.desk._rules_when = main.desk._rules()
+	await _shoot("hours-up")
+	main.panel.parents.all.show_more()
+	await _shoot("more")
+	main.panel.close()
+	for p in main.profiles.players:
+		main.profiles._times.erase(p["id"])
+		main.profiles._hours.erase(p["id"])
+	main.desk.clock = PlayHours.now
+	main.desk.zone = PlayHours.ahead
+	for i in 3:
+		await process_frame
 
 
 ## The page with the challenges, a painting, a model and a robot puzzle. Clears

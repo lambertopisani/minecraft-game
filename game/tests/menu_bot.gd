@@ -17,6 +17,7 @@ var _shot := 0
 
 func _initialize() -> void:
 	Engine.max_fps = 60
+	RenderingServer.render_loop_enabled = false  # drawing what nobody sees takes most of the time
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	data = main._arg_value("--data=")
@@ -47,10 +48,12 @@ func _shoot(name: String) -> void:
 	var folder: String = main._arg_value("--shots=")
 	if folder == "":
 		return
+	RenderingServer.render_loop_enabled = true  # only for the pictures, see _initialize
 	await _frames(4)
 	await RenderingServer.frame_post_draw
 	_shot += 1
 	root.get_texture().get_image().save_png("%s/%02d-%s.png" % [folder, _shot, name])
+	RenderingServer.render_loop_enabled = false
 
 
 func _mouse(at: Vector2, down: bool) -> void:
@@ -265,6 +268,7 @@ func _play_challenges() -> void:
 	await _shoot("see-it-all")
 	await _press_key(KEY_G)
 	_check(main._overview == null and main.player.camera.current, "and G goes back")
+	await _further_back()
 	await _star_page()
 	await _click(_named("PutAway"))
 	_check(main.run == null, "a model can be put away")
@@ -356,6 +360,63 @@ func _share() -> void:
 	_check(main.sharing.answering() == null, "closing the page ends it")
 
 
+## Tab looks from behind the child, and G works without a challenge too.
+func _further_back() -> void:
+	var open: ChallengeRun = main.run
+	main.run = null
+	await _press_key(KEY_TAB)
+	await _until(func(): return main.player.sees_self() or main.player.camera.position.z > 1.0, "the camera to step back", 5.0)
+	await _frames(30)
+	_check(main._figure != null and main._figure.visible == main.player.sees_self(), "Tab looks from behind the child")
+	await _shoot("further-back")
+	await _press_key(KEY_G)
+	_check(main._overview != null, "G shows what was built, also without a challenge")
+	await _shoot("see-it-all-anywhere")
+	await _press_key(KEY_G)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(main.hud._step_back_button)
+	await _until(func(): return not main.player.sees_self(), "the camera to go back", 5.0)
+	await _frames(2)
+	_check(not main.player.stepped_back and not main._figure.visible, "the button goes back into the eyes")
+	main.run = open
+
+
+## At what times a child may play: the first time for the whole week, a second one, and today.
+func _hours(child: String) -> void:
+	var h: PlayHours = main.profiles.hours_of(child)
+	await _click(_named("Hours_" + child))
+	_check(main.panel.mode() == "hours" and not h.on, "a page with the week of one child")
+	await _click(_named("Times"))
+	_check(main.panel.mode() == "hours_time", "the first time comes first")
+	await _click(_named("From_60"))
+	await _click(_named("To_15"))
+	await _shoot("hours-time")
+	await _click(_named("Save"))
+	_check(h.on and h.week.all(func(day): return day == [[1020, 1155]]), "the first time is for every day")
+	await _click(_named("Add_5"), true)
+	for i in 6:
+		await _click(_named("From_-60"))
+	await _click(_named("Day_6"))
+	await _click(_named("Save"))
+	_check(h.week[5].size() == 2 and h.week[5] == h.week[6] and h.week[0].size() == 1, "a second time at the weekend")
+	await _shoot("hours")
+	await _click(_named("Time_0_1020"), true)
+	for d in [1, 2, 3, 4, 5, 6]:
+		await _click(_named("Day_%d" % d))
+	await _click(_named("Remove"))
+	_check(h.week[0].is_empty() and h.week[1].size() == 1, "one day without a time")
+	await _click(_named("Closed"))
+	_check(h.closed_until > PlayHours.now() and h.left(PlayHours.now(), PlayHours.ahead()) <= PlayTime.WARNING and main.panel.mode() == "hours", "not today")
+	await _shoot("hours-not-today")
+	await _click(_named("Open"))
+	_check(h.left(PlayHours.now(), PlayHours.ahead()) > 0.0 and h.closed_until == 0, "or all day")
+	await _click(_named("Week"))
+	await _click(_named("Any"))
+	_check(h.left(PlayHours.now(), PlayHours.ahead()) == -1.0 and h.week[1].size() == 1, "and at any time again, with the week kept")
+	await _click(_named("Back"))
+	_check(main.panel.mode() == "play_time", "back to the minutes")
+
+
 ## The pages for grown-ups about this PC and others, up to a pause.
 func _play_parents() -> void:
 	await _share()
@@ -365,6 +426,10 @@ func _play_parents() -> void:
 	await _click(_button_named(Words.t("Grown-ups")))
 	_check(main.panel.mode() == "adults", "the first page leads to the pages for grown-ups")
 	await _shoot("adults")
+	await _click(_named("Today"), true)
+	await _pin()
+	_check(main.panel.mode() == "play_time", "today's minutes lead to the page about them")
+	main.panel.parents.show_menu()
 	await _click(_named("Settings"))
 	_check(main.panel.mode() == "pin", "the settings need the PIN")
 	await _pin()
@@ -382,6 +447,7 @@ func _play_parents() -> void:
 	await _frames(2)
 	_check(main.panel._page.find_children("*", "Label", true, false).any(func(l): return l.text == main.panel.parents.all.minutes_of(child)),
 		"the minutes on the open page follow the game")
+	await _hours(child)
 	await _click(_named(child + "_0"))
 	_check(main.profiles.time_of(child).limit == 0, "and no limit again")
 	var other := ProfileService.new(data.path_join("other_account"))  # the same child typed the name again there
@@ -423,8 +489,22 @@ func _play_parents() -> void:
 	_check(main.desk.page.covers(), "but not the same child")
 	await _click(main.desk.page._lock)
 	await _pin()
+	_check(main.panel.mode() == "more", "with the PIN a grown-up chooses how many minutes more")
+	await _shoot("more-minutes")
+	await _click(_named("More_10"))
 	await _frames(3)
-	_check(not main.desk.page.covers() and main.desk.time_left() > 800, "with the PIN they get 15 minutes more")
+	_check(not main.desk.page.covers() and absf(main.desk.time_left() - 600) < 5, "ten of them")
+	main.profiles.set_limit(child, 0)
+	main.profiles.hours_of(child).decide(0, PlayHours.midnight(PlayHours.now(), PlayHours.ahead()))
+	await _frames(3)
+	_check(main.desk._warned, "hours that end now give the warning too")
+	main.desk._grace = 0.0  # as if the two minutes were over
+	await _frames(3)
+	_check(main.desk.page.covers() and main.desk.page._again.text != "", "then the island sleeps, and says until when")
+	await _shoot("hours-up")
+	main.profiles.hours_of(child).decide(0, 0)
+	await _frames(3)
+	_check(not main.desk.page.covers(), "and wakes up by itself")
 	main.profiles.set_limit(child, 0)
 	main.panel.parents.show_menu()
 	main._update_pause()

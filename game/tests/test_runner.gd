@@ -4,14 +4,18 @@ extends RefCounted
 ## Used by run_tests.gd (from a terminal) and run_tests.tscn (from the editor).
 
 
-## Runs all tests, prints a line per test, returns the number that failed.
+## Runs all tests, prints a line per test, returns the number that failed. With names of files,
+## such as "-- test_play_time test_words", only those.
 static func run_all() -> int:
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return a.begins_with("test_"))
 	var total := 0
 	var failed := 0
 	var files := DirAccess.get_files_at("res://tests")
 	files.sort()
 	for f in files:
 		if not (f.begins_with("test_") and f.ends_with(".gd")) or f == "test_case.gd" or f == "test_runner.gd":
+			continue
+		if not only.is_empty() and not f.get_basename() in only:
 			continue
 		var script: GDScript = load("res://tests/" + f)
 		for m in script.get_script_method_list():

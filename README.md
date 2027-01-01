@@ -245,7 +245,8 @@ Nothing has a clock and nothing can go wrong. A finished one gives a star, which
   Only this page is different for a younger and an older child.
 
 **Too large for the screen?** The finished picture always stays in the corner, and the
-**eye** button (or G) moves the view back until everything fits, and turns around a model.
+**eye** button (or G) moves the view back until everything fits, and turns around a model. It also works without a challenge:
+then it turns around what was built nearby.
 
 **Colours** are free at first. The lock on "who is playing" has the choice for each player:
 *Free colours*, or *Follow the leader* to copy the colours that are shown.
@@ -297,7 +298,8 @@ together, because points earned on a PC that has not heard of the reset yet are 
 | Collect things, or go back to all blocks | T, or the basket button |
 | Pick a flower, firewood or bricks (while collecting) | Point at it and click |
 | Challenges and robot | R, or the star button |
-| See all of a model or painting | G, or the eye button |
+| Look from further back, and go on building | Tab, or the button with the magnifying glass |
+| See all of what you are building | G, or the eye button |
 | Undo | Ctrl+Z, or the curved-arrow button (top left) |
 | Let go of the mouse | Esc |
 | Help: a picture of all the keys | H to open and close, or the Help button (when the mouse pointer is showing) |
@@ -385,19 +387,27 @@ seconds or the next time they meet:
 | Setting | Choices (the usual one in bold) |
 |---|---|
 | Play time a day, for each child | **Off**, 15, 30, 45, 60, 90, 120 minutes |
+| Hours, for each child | **Any time**, or a week with up to four times a day |
 | Speed of the race cars | Calm, **fast** (1.5 times), very fast (2 times) |
 | Laps in a race | 1, **3**, 5 |
 | Points for a challenge | **By age** (a castle: 30 for the younger child, 20 for the older), the same for all (30 each) |
 | Night on the islands | **Yes**, always day |
 
 **Play time a day** counts only while the child uses the keyboard or the mouse: an open game that nobody touches stops counting after
-a minute. The page shows for each child how many minutes they played today and how many are left. It asks the other PCs
-again every 10 seconds while it is open.
+a minute. **Grown-ups** shows today's minutes of each child at the top, and the page about play time also how many are left. The game asks the other PCs
+again every 10 seconds while one of them is open. If a PC is off, its last minutes count.
 
 It counts on all linked PCs together, so changing to another laptop does not start it again. With 30
 minutes, a clock appears after 28. After 30 the island is saved and sleeps for that child. Another child can take over
-with their own time, and visitors play on. The lock and the PIN give 15 more minutes for today. A new player starts with
-the lowest limit in the family. A PC that is not linked, or cannot see the others, only knows its own minutes.
+with their own time, and visitors play on. After the lock and the PIN you choose 5, 10, 15, 30 or 60 more minutes for today. A new player starts with
+the lowest limit in the family, and with hours if somebody has them. A PC that is not linked, or cannot see the others, only knows its own minutes.
+
+**Hours** are on the same page, in the last column. Click the plus of a day, choose from when until when, and on which days. On
+these days the child may play only then. **Only today** opens the whole day or closes it, and ends by itself at midnight.
+
+The clock wins: with hours until 18:00 and 45 minutes a day, a child who starts at 17:40 sees the clock at 17:58 and stops at 18:00. The
+island then says when they may play again, and wakes up by itself. Extra minutes with the PIN also count after the hours. The game
+trusts the clock and the time zone of Windows.
 
 **The same child twice?** A new Windows account on a PC starts with an empty game. Click **Link PC** on its first page
 instead of typing the name again; then the child is already on the list. If a name is there twice, each has its own minutes and limit.

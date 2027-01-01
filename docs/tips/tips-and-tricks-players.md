@@ -31,9 +31,11 @@ Keep the left mouse button down and the blocks keep coming. In a painting, it wo
 
 > **Try it:** Anna builds four walls, presses F and puts on the roof from above.
 
-### 5. Too big to see? Press G
+### 5. What am I building? Press Tab or G
 
-A model or painting from the challenges (**R**) does not fit on the screen? **G** shows all of it. Press **G** again to go on.
+Up close, you only see blocks. **Tab** looks from behind you, and you can go on building. **G** turns around all of it. Press the same key again to go back.
+
+> **Try it:** Leo builds a dog. He presses Tab and sees that one ear is missing.
 
 ## Animals and collecting
 

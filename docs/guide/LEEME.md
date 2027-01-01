@@ -34,6 +34,10 @@
 
 ![La pantalla del juego](game-es.png)
 
+## Desde más atrás (tecla Tab)
+
+![Desde más atrás (tecla Tab)](further-es.png)
+
 ## La canasta: juntar cosas para construir (tecla T)
 
 ![La canasta: juntar cosas para construir (tecla T)](basket-es.png)
@@ -98,6 +102,14 @@
 
 ![Adultos: tiempo de juego al día](play-time-es.png)
 
+## Adultos: el horario de un niño
+
+![Adultos: el horario de un niño](hours-es.png)
+
+## Adultos: un horario de la semana
+
+![Adultos: un horario de la semana](hours-time-es.png)
+
 ## Adultos: parar el juego en todos los PC
 
 ![Adultos: parar el juego en todos los PC](all-pcs-es.png)
@@ -149,6 +161,14 @@
 ## Lo que ven los niños: la isla duerme
 
 ![Lo que ven los niños: la isla duerme](paused-es.png)
+
+## Lo que ven los niños: se acabó el tiempo de uno
+
+![Lo que ven los niños: se acabó el tiempo de uno](hours-up-es.png)
+
+## Adultos: ¿cuántos minutos más?
+
+![Adultos: ¿cuántos minutos más?](more-es.png)
 
 ## Adultos: ajustes de un jugador
 

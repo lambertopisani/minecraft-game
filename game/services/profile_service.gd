@@ -56,6 +56,8 @@ var joined := {}
 var pc := ""
 ## Player -> PlayTime: how long they play each day.
 var _times := {}
+## Player -> PlayHours: at what times they may play.
+var _hours := {}
 ## The settings of the game, which all linked PCs share.
 var settings := GameSettings.new()
 
@@ -99,6 +101,7 @@ func _load() -> void:
 						kept["earned"][star] = Points.for_challenge(c, kept["age"], false)
 				kept.erase("stars")
 				time_of(kept["id"]).merge(one.get("time"), PlayTime.today())
+				hours_of(kept["id"]).merge(one.get("hours"))
 				players.append(kept)
 		current_id = str(data.get("current", ""))
 		pc = str(data.get("pc", "")) if _is_pc(data.get("pc")) else ""
@@ -121,6 +124,7 @@ func save() -> void:
 		return
 	for p in players:
 		p["time"] = time_of(p["id"]).to_array()
+		p["hours"] = hours_of(p["id"]).to_array()
 	f.store_string(JSON.stringify({"current": current_id, "pc": pc, "players": players, "removed": removed, "joined": joined, "settings": settings.to_dict()}, "  "))
 	f.close()
 	if FileAccess.file_exists(path):
@@ -256,13 +260,17 @@ func set_limit(id: String, minutes: int) -> void:
 	save()
 
 
-func give_more_time(id: String) -> void:
-	time_of(id).give_more(PlayTime.today())
-	save()
+func hours_of(id: String) -> PlayHours:
+	if not _hours.has(id):
+		_hours[id] = PlayHours.new()
+	return _hours[id]
 
 
-func leave_time(id: String, seconds: int) -> void:
-	time_of(id).at_least(seconds, PlayTime.today())
+## At least so many seconds from now, for the minutes of today and for the hours. `unsaved`: seconds
+## that were played but are not in the list yet.
+func leave_time(id: String, seconds: int, unsaved: int, at: float, zone: int) -> void:
+	time_of(id).at_least(seconds + unsaved, PlayTime.today())
+	hours_of(id).at_least(seconds, at, zone)
 	save()
 
 
@@ -450,6 +458,8 @@ func join(a: String, b: String) -> void:
 		if p["more"].has(one) or p["more"].size() < MAX_PCS:
 			p["more"][one] = mini(p["more"].get(one, 0) + other["more"][one], MAX_POINTS)
 	time_of(stay).join(time_of(go), PlayTime.today())
+	if hours_of(go).on and not hours_of(stay).on:
+		hours_of(stay).copy(hours_of(go))
 	var when := maxi(int(Time.get_unix_time_from_system()), other["changed"] + 1)
 	p["changed"] = maxi(when, p["changed"] + 1)  # joined the other way round on another PC: one of them stays
 	_forget(go, when, stay)
@@ -502,6 +512,11 @@ func add(player_name: String, picture: String, photo := "") -> void:
 	var limits := players.map(func(p): return time_of(p["id"]).limit).filter(func(minutes): return minutes > 0)
 	if not limits.is_empty():
 		time_of(id).set_limit(limits.min(), PlayTime.today())
+	for p in [player(current_id)] + players:
+		var hours := hours_of(p.get("id", ""))
+		if hours.on or hours.closed_until > PlayHours.now():
+			hours_of(id).copy(hours)
+			break
 	choose(id)
 
 
@@ -556,9 +571,9 @@ func to_message() -> Array:
 	var out := []
 	for p in players:
 		out.append([p["id"], p["name"], p["picture"], p["changed"], p["photo"], p["age"], p["colours"],
-			p["round"], p["earned"], p["more"], p["color"], p["color_when"], time_of(p["id"]).to_array()])
+			p["round"], p["earned"], p["more"], p["color"], p["color_when"], time_of(p["id"]).to_array(), hours_of(p["id"]).to_array()])
 	for id in removed:
-		out.append([id, "", joined.get(id, ""), removed[id], "", "", "", 0, {}, {}, -1, 0, []])
+		out.append([id, "", joined.get(id, ""), removed[id], "", "", "", 0, {}, {}, -1, 0, [], []])
 	out.append(["settings", settings.to_dict()])
 	return out
 
@@ -570,7 +585,7 @@ func merge(list: Array) -> bool:
 		if one is Array and one.size() == 2 and one[0] is String and one[0] == "settings":
 			news = settings.merge(one[1]) or news
 			continue
-		if not (one is Array) or one.size() != 13 or not (one[0] is String) or not (one[1] is String) \
+		if not (one is Array) or one.size() != 14 or not (one[0] is String) or not (one[1] is String) \
 				or not (one[2] is String) or not (one[3] is int) or not (one[4] is String) or not (one[5] is String) or not (one[6] is String) \
 				or not (one[7] is int) or not (one[8] is Dictionary) or not (one[9] is Dictionary) \
 				or not (one[10] is int) or not (one[11] is int) or one[10] < -1 or one[10] >= NetProtocol.COLORS.size():
@@ -589,6 +604,7 @@ func merge(list: Array) -> bool:
 				known = true
 				news = _merge_points(p, one[7], one[8], one[9]) or news  # whoever changed what
 				news = time_of(one[0]).merge(one[12], PlayTime.today()) or news
+				news = hours_of(one[0]).merge(one[13]) or news
 				if one[11] > p["color_when"]:
 					p["color"] = one[10]
 					p["color_when"] = one[11]
@@ -607,6 +623,7 @@ func merge(list: Array) -> bool:
 				"round": maxi(0, one[7]), "earned": _clean_earned(one[8]), "more": _clean_more(one[9]),
 				"color": one[10], "color_when": one[11]})
 			time_of(one[0]).merge(one[12], PlayTime.today())
+			hours_of(one[0]).merge(one[13])
 			joined.erase(one[0])
 			removed.erase(one[0])  # changed on another PC after it was removed
 			news = true

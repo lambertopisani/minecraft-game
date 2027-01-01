@@ -18,7 +18,7 @@ extends RefCounted
 ## 7: black, road and chequered blocks, a second shared model,
 ## 8: encryption, "time to stop", 9: race cars, 10: races, 11: points,
 ## 12: one family of linked PCs, pictures of shared islands, a colour for each player
-const VERSION := 13
+const VERSION := 14
 const GAME_PORT := 24680  # the shared game (UDP)
 const FIND_PORT := 24681  # "is anybody hosting?" questions (UDP)
 const PARENT_PORT := 24682  # a parent's PC, see ParentHost (UDP)

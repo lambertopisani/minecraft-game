@@ -31,8 +31,8 @@ func test_a_new_limit_still_leaves_time_for_the_warning() -> void:
 	t.played(A, 120, DAY)
 	t.set_limit(15, DAY)
 	assert_eq(t.left(DAY), 0, "but not again and again")
-	t.give_more(DAY)
-	assert_eq(t.left(DAY), PlayTime.MORE)
+	t.at_least(600, DAY)
+	assert_eq(t.left(DAY), 600, "a grown-up gave ten minutes, counted from now")
 	t.set_limit(0, DAY)
 	assert_eq(t.left(DAY), -1)
 
@@ -83,6 +83,7 @@ class PC extends Node:
 	var driving := Quiet.new()
 	func _share_players() -> void: pass
 	func freeze() -> void: pass
+	func _close_panel() -> void: pass
 	func _update_pause() -> void: pass
 
 
@@ -129,6 +130,63 @@ func test_fifteen_minutes_are_fifteen_minutes() -> void:
 	var rest := _play(desk, 300)
 	assert_eq(desk.main.voice.said.size(), 2, "a warning, and the end")
 	assert_true(absf(770 + rest - 900) < 2.0, "it took %f s" % (770 + rest))
+	_clean([desk])
+
+
+## The clock of the wall goes on while this child plays.
+func _play_at(desk: ParentDesk, start: float, seconds: float) -> float:
+	var t := [0.0]
+	desk.clock = func(): return start + t[0]
+	desk.zone = func(): return 0
+	while t[0] < seconds and not desk._time_up:
+		desk._last_input = Time.get_ticks_msec()
+		desk._count_time(1.0)
+		t[0] += 1.0
+	return t[0]
+
+
+func test_the_clock_wins_from_the_minutes() -> void:
+	var desk := _pc("Leo")
+	var p: ProfileService = desk.main.profiles
+	var leo := p.current_id
+	var monday := 1798416000.0
+	p.set_limit(leo, 45)
+	p.hours_of(leo).set_week([[[960, 1080]], [], [], [], [], [], [[600, 660]]])
+	desk._playing = leo
+	desk._rules_when = desk._rules()
+	var played := _play_at(desk, monday + 17.0 * 3600 + 40 * 60, 3600)
+	assert_true(absf(played - 1200) < 3.0, "from 17:40 to 18:00, not 45 minutes: %f s" % played)
+	assert_eq(desk.main.voice.said.size(), 2, "with the warning")
+	var words := Words.language
+	Words.language = "en"
+	assert_eq(desk._again(), "You can play again on Sunday at 10:00")
+	Words.language = words
+	desk._played = 0.0
+	desk.more_time(10)
+	var start: float = desk.clock.call()
+	desk._count_time(0.0)
+	assert_false(desk._time_up, "a grown-up gave ten minutes")
+	played = _play_at(desk, start, 3600)
+	assert_true(absf(played - 600) < 3.0, "%f s" % played)
+	p.hours_of(leo).decide(PlayHours.midnight(start, 0), 0)
+	desk._count_time(0.0)
+	played = _play_at(desk, start + 601, 3600)
+	assert_true(absf(played - 900) < 5.0, "all day is open, but 45 minutes are 45 minutes: %f s" % played)
+	desk.more_time(5)
+	desk._count_time(0.0)
+	played = _play_at(desk, start + 1600, 3600)
+	assert_true(absf(played - 300) < 3.0, "%f s" % played)
+	_clean([desk])
+
+
+func test_new_hours_give_the_whole_warning() -> void:
+	var desk := _pc("Leo")
+	var p: ProfileService = desk.main.profiles
+	var monday := 1798416000.0
+	_play_at(desk, monday + 12 * 3600, 60)
+	p.hours_of(p.current_id).set_week([[[960, 1080]], [], [], [], [], [], []])
+	var rest := _play_at(desk, monday + 12 * 3600 + 60, 600)
+	assert_true(absf(rest - PlayTime.WARNING) < 3.0, "%f s" % rest)
 	_clean([desk])
 
 

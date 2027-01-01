@@ -27,12 +27,16 @@ var frozen := false
 var _host_left := -1.0
 var _host_frozen := false
 var _left := 0.0
-## The play time of the child who plays here now, see PlayTime.
+## The time, and how far this PC is ahead of UTC. Tests choose their own.
+var clock: Callable = PlayHours.now
+var zone: Callable = PlayHours.ahead
+## The play time of the child who plays here now, see PlayTime and PlayHours.
 var _playing := ""
 var _played := 0.0  # seconds that are not in their list yet
 var _since_told := 0.0
-var _limit_when := 0  # which choice of a limit counted in the last frame
+var _rules_when := []  # which choices of a grown-up counted in the last frame
 var _left_before := -1.0
+var _grace := 0.0  # until then the child here can go on, although the hours are over: the warning
 var _last_input := 0  # milliseconds
 var _warned := false
 var _time_up := false
@@ -253,10 +257,35 @@ func _input(event: InputEvent) -> void:
 		_last_input = Time.get_ticks_msec()
 
 
-## Seconds the child here can still play, or -1.
+## Seconds the child here can still play, or -1: what ends first, the minutes of today or the hours.
 func time_left() -> float:
-	var left: int = main.profiles.time_of(main.profiles.current_id).left(PlayTime.today())
-	return maxf(0.0, left - _played) if left >= 0 else -1.0
+	var me: String = main.profiles.current_id
+	var minutes := float(main.profiles.time_of(me).left(PlayTime.today()))
+	if minutes >= 0.0:
+		minutes = maxf(0.0, minutes - _played)
+	var hours: float = main.profiles.hours_of(me).left(clock.call(), zone.call())
+	if hours >= 0.0:
+		hours = maxf(hours, _grace - clock.call())
+	return maxf(minutes, hours) if minutes < 0.0 or hours < 0.0 else minf(minutes, hours)
+
+
+## When the child here may play again, in words. "" if the coming week has no such time.
+func _again() -> String:
+	var me: String = main.profiles.current_id
+	var at: float = clock.call()
+	var tomorrow := PlayHours.midnight(at, zone.call())
+	var used_up: bool = main.profiles.time_of(me).left(PlayTime.today()) == 0
+	var start: float = main.profiles.hours_of(me).next_start(float(tomorrow) if used_up else at, zone.call())
+	if start < 0.0:
+		return ""
+	var time := PlayHours.clock(int(fposmod(start + zone.call(), 86400.0)) / 60)
+	if start < tomorrow:
+		return Words.t("You can play again at %s") % time
+	if start == tomorrow:
+		return Words.t("You can play again tomorrow")
+	if start < tomorrow + 86400:
+		return Words.t("You can play again tomorrow at %s") % time
+	return Words.t("You can play again on %s at %s") % [HoursPages.day_name(PlayHours.weekday(start, zone.call()), true), time]
 
 
 func _count_time(delta: float) -> void:
@@ -266,7 +295,8 @@ func _count_time(delta: float) -> void:
 		_played = 0.0  # less than a second
 		_playing = me
 		_warned = false
-		_limit_when = main.profiles.time_of(me).limit_when
+		_grace = 0.0
+		_rules_when = _rules()
 		_left_before = time_left()
 	if main._ready_to_play and me != "" and not is_frozen() and Time.get_ticks_msec() - _last_input < IDLE_MS:
 		_played += delta
@@ -297,16 +327,23 @@ func _count_time(delta: float) -> void:
 		main._update_pause()
 
 
-## A grown-up at another PC may choose a limit without knowing the latest minutes from here.
-## Whoever could still play gets the whole warning.
+func _rules() -> Array:
+	var hours: PlayHours = main.profiles.hours_of(main.profiles.current_id)
+	return [main.profiles.time_of(main.profiles.current_id).limit_when, hours.week_when, hours.now_when]
+
+
+## A grown-up at another PC may choose a limit without knowing the latest minutes from here, or
+## hours that are over already. Whoever could still play gets the whole warning.
 func _warn_before_a_new_limit() -> void:
-	var time: PlayTime = main.profiles.time_of(main.profiles.current_id)
-	if time.limit_when == _limit_when:
+	if _rules() == _rules_when:
 		return
-	_limit_when = time.limit_when
+	_rules_when = _rules()
+	_grace = 0.0
 	var left := time_left()
 	if _left_before != 0.0 and left >= 0.0 and left < PlayTime.WARNING:
-		main.profiles.leave_time(main.profiles.current_id, PlayTime.WARNING + ceili(_played))
+		_grace = clock.call() + PlayTime.WARNING  # only here, or it could undo what a grown-up chooses next
+		main.profiles.time_of(main.profiles.current_id).at_least(PlayTime.WARNING + ceili(_played), PlayTime.today())
+		main.profiles.save()
 		main._share_players()
 		main.sharing.spread()
 
@@ -325,9 +362,9 @@ func _write_time(tell_others: bool) -> void:
 		main.sharing.spread()
 
 
-## A grown-up typed the PIN.
-func more_time() -> void:
-	main.profiles.give_more_time(main.profiles.current_id)
+## A grown-up typed the PIN and chose how long the child here can go on, from now.
+func more_time(minutes: int) -> void:
+	main.profiles.leave_time(main.profiles.current_id, minutes * 60, ceili(_played), clock.call(), zone.call())
 	main._share_players()
 	main.sharing.spread()
 	main._close_panel()
@@ -377,7 +414,7 @@ func show_stop() -> void:
 	elif all_stopped() or (_time_up and main.panel.is_open()):
 		page.hide_all()
 	elif _time_up:
-		page.show_frozen(true, true)
+		page.show_frozen(true, _again())
 	elif stopping != "":
 		page.show_clock(_left, stop_seconds)
 	elif main.visiting and _host_left >= 0.0:

@@ -16,7 +16,8 @@ extends RefCounted
 ##   Play together P, or the friends button
 ##   Challenges .. R, or the star button
 ##   Basket ...... T, or the basket button
-##   See it all ... G, while building a model or painting
+##   See it all ... G: what is being built, slowly turning
+##   Step back .... Tab: the camera goes behind the child, and back
 ##   Race car .... point at it and click or E to get in, drive with the arrow keys or
 ##                 W A S D, Space to stop and get out, 1 or 2 for a race (shown on screen while driving)
 ##   Emotes ...... X C V B N (shown on screen while playing together)
@@ -48,6 +49,7 @@ static func setup() -> void:
 	_keys("together", [KEY_P])
 	_keys("challenges", [KEY_R])
 	_keys("look_at_all", [KEY_G])
+	_keys("step_back", [KEY_TAB])
 	_keys("basket", [KEY_T])
 	for i in EMOTE_KEYS.size():
 		_keys("emote_%d" % i, [EMOTE_KEYS[i]])
