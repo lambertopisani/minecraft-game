@@ -31,9 +31,11 @@ Con **F** vuelas. **Espacio** sube y **Mayús** baja. Pulsa **F** otra vez para 
 
 > **Pruébalo:** Anna hace cuatro paredes, pulsa F y pone el techo desde arriba.
 
-### 5. ¿Es muy grande y no lo ves entero? Pulsa G
+### 5. ¿Qué estoy construyendo? Pulsa Tab o G
 
-¿Un modelo o un dibujo de los retos (**R**) no cabe en la pantalla? **G** lo muestra entero. Pulsa **G** otra vez para seguir.
+De cerca solo ves bloques. Con **Tab** miras desde detrás de ti y puedes seguir construyendo. Con **G** la vista gira alrededor de todo. Pulsa la misma tecla otra vez para volver.
+
+> **Pruébalo:** Leo construye un perro. Pulsa Tab y ve que le falta una oreja.
 
 ## Animales y canasta
 

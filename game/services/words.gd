@@ -535,8 +535,96 @@ const SPANISH := {
 		"Juega otra persona",
 	"Play time a day, speed of the cars, laps, points and night.":
 		"Tiempo de juego al día, velocidad de los coches, vueltas, puntos y noche.",
-	"Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. With the lock and the PIN you give 15 more.":
-		"Minutos al día para cada niño, sumando todos los PC vinculados. Dos minutos antes del final ven un reloj. Con el candado y el PIN das 15 más.",
+	"Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. Hours: at what times of the day they may play.":
+		"Minutos al día para cada niño, sumando todos los PC vinculados. Dos minutos antes del final ven un reloj. Horario: a qué horas del día puede jugar.",
+	"%d min today":
+		"%d min hoy",
+	"%d of %d min":
+		"%d de %d min",
+	"How many more minutes?":
+		"¿Cuántos minutos más?",
+	"They count from now, also after the hours of today. Two minutes before the end the clock comes again.":
+		"Cuentan desde ahora, también fuera del horario de hoy. Dos minutos antes del final vuelve a salir el reloj.",
+	"Hours:\non":
+		"Horario:\nsí",
+	"Hours:\noff":
+		"Horario:\nno",
+	"All day\ntoday":
+		"Hoy, todo\nel día",
+	"Not\ntoday":
+		"Hoy\nno",
+	"When %s may play":
+		"Cuándo puede jugar %s",
+	"Every week":
+		"Cada semana",
+	"At any time":
+		"A cualquier hora",
+	"Only at these times":
+		"Solo a estas horas",
+	"Only today":
+		"Solo hoy",
+	"Like every week":
+		"Como siempre",
+	"All day":
+		"Todo el día",
+	"Not today":
+		"Hoy no",
+	"The minutes a day still count.":
+		"Los minutos al día siguen contando.",
+	"No playing":
+		"No se juega",
+	"Now: may play":
+		"Ahora: puede jugar",
+	"Now: may play until %s":
+		"Ahora: puede jugar hasta %s",
+	"Now: may not play":
+		"Ahora: no puede jugar",
+	"Now: may not play until %s":
+		"Ahora: no puede jugar hasta %s",
+	"Add a time":
+		"Añadir un horario",
+	"Change this time":
+		"Cambiar este horario",
+	"From":
+		"Desde",
+	"Until":
+		"Hasta",
+	"On the yellow days. Click a day to add it or leave it out.":
+		"Los días en amarillo. Haz clic en un día para ponerlo o quitarlo.",
+	"Remove this time":
+		"Quitar este horario",
+	"Save":
+		"Guardar",
+	"Choose at least one day.":
+		"Elige al menos un día.",
+	"A day can have four times at most.":
+		"Un día puede tener cuatro horarios como máximo.",
+	"Monday":
+		"Lunes",
+	"Tuesday":
+		"Martes",
+	"Wednesday":
+		"Miércoles",
+	"Thursday":
+		"Jueves",
+	"Friday":
+		"Viernes",
+	"Saturday":
+		"Sábado",
+	"Sunday":
+		"Domingo",
+	"You can play again at %s":
+		"Puedes volver a jugar a las %s",
+	"You can play again tomorrow":
+		"Puedes volver a jugar mañana",
+	"You can play again tomorrow at %s":
+		"Puedes volver a jugar mañana a las %s",
+	"You can play again on %s at %s":
+		"Puedes volver a jugar el %s a las %s",
+	"From further back (Tab)":
+		"Desde más atrás (Tab)",
+	"See all of it (G)":
+		"Verlo entero (G)",
 	"Pick your colour!":
 		"¡Elige tu color!",
 	"Play together":

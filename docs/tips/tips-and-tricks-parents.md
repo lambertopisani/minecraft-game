@@ -14,7 +14,7 @@ the news when the game is open on both. Some things travel, others stay where th
 | --- | --- |
 | The list of players, with their photos and colours | The islands (friends *visit* them, they are not copied) |
 | Points, cups and stars | The baskets with collected blocks |
-| Minutes played today, and the limit | The PIN |
+| Minutes played today, the limit and the hours | The PIN |
 | Settings of the game, such as the speed of the cars | The language, and the voice on or off |
 
 Most tips below follow from this table.
@@ -31,16 +31,22 @@ It also means that the warning never comes while nobody is playing.
 
 ### 2. Know what the minutes mean
 
-**Grown-ups > Settings of the game > Play time a day** shows how much each child *played today* and how much is *still left*. The warning is a clock that
+**Grown-ups** shows at the top how much each child played today. Click that line, and the page shows how much each child *played today* and how much is *still left*. The warning is a clock that
 appears 2 minutes before the end.
 
 > **Example:** with a limit of 30, the clock appears after 28 minutes of playing. After 30, the island is saved and sleeps for that child.
 
-### 3. Give 15 more minutes with your PIN
+### 3. Give more minutes with your PIN
 
-When the island sleeps, click the lock and type the PIN. That child gets 15 more minutes, only for today. The limit itself does not change.
+When the island sleeps, click the lock and type the PIN. Then choose 5, 10, 15, 30 or 60 more minutes, counted from now and only
+for today. The limit and the hours do not change.
 
-> **Example:** Leo is one wall away from a finished castle. Give 15 minutes, and tomorrow the limit is 30 again.
+> **Example:** Leo is one wall away from a finished castle. Give 10 minutes, and tomorrow the limit is 30 again.
+
+**Minutes or hours?** Minutes say *how much* a child plays, hours say *when*. With both, whatever ends first counts, so dinner is always on time.
+
+> **Example:** Leo may play from 16:00 to 18:00, 45 minutes a day. If he starts at 17:40, he stops at 18:00. On a rainy Saturday, click **Hours** next
+> to his name and then **All day**. That ends by itself at midnight, but the 45 minutes still count.
 
 ### 4. Choose a PIN on every PC
 

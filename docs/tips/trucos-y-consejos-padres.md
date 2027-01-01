@@ -14,7 +14,7 @@ está abierto en los dos. Unas cosas viajan y otras se quedan donde están:
 | --- | --- |
 | La lista de jugadores, con sus fotos y colores | Las islas (los amigos las *visitan*, no se copian) |
 | Los puntos, las copas y las estrellas | Las canastas con los bloques juntados |
-| Los minutos jugados hoy y el límite | El PIN |
+| Los minutos jugados hoy, el límite y el horario | El PIN |
 | Los ajustes del juego, como la velocidad de los coches | El idioma, y la voz encendida o apagada |
 
 Casi todos los consejos salen de esta tabla.
@@ -31,15 +31,20 @@ Por eso el aviso tampoco sale nunca cuando no hay nadie jugando.
 
 ### 2. Qué significan los minutos
 
-**Adultos > Ajustes del juego > Tiempo de juego al día** muestra cuánto *ha jugado hoy* cada niño y cuánto *le queda*. El aviso es un reloj que sale 2 minutos antes del final.
+**Adultos** muestra arriba cuánto ha jugado hoy cada niño. Haz clic en esa línea y la página muestra cuánto *ha jugado hoy* cada niño y cuánto *le queda*. El aviso es un reloj que sale 2 minutos antes del final.
 
 > **Ejemplo:** con un límite de 30, el reloj sale a los 28 minutos de juego. A los 30, la isla se guarda y duerme para ese niño.
 
-### 3. Da 15 minutos más con tu PIN
+### 3. Da más minutos con tu PIN
 
-Cuando la isla duerme, haz clic en el candado y escribe el PIN. Ese niño tiene 15 minutos más, solo por hoy. El límite no cambia.
+Cuando la isla duerme, haz clic en el candado y escribe el PIN. Después elige 5, 10, 15, 30 o 60 minutos más, que cuentan desde ahora y solo por hoy. El límite y el horario no cambian.
 
-> **Ejemplo:** a Leo le falta una pared para terminar el castillo. Dale 15 minutos, y mañana el límite vuelve a ser 30.
+> **Ejemplo:** a Leo le falta una pared para terminar el castillo. Dale 10 minutos, y mañana el límite vuelve a ser 30.
+
+**¿Minutos u horario?** Los minutos dicen *cuánto* juega un niño; el horario dice *cuándo*. Con los dos, cuenta lo que termina antes, y así la cena siempre es a su hora.
+
+> **Ejemplo:** Leo puede jugar de 16:00 a 18:00, 45 minutos al día. Si empieza a las 17:40, termina a las 18:00. Un sábado de lluvia, haz clic en **Horario** junto a
+> su nombre y luego en **Todo el día**. Eso termina solo a medianoche, pero los 45 minutos siguen contando.
 
 ### 4. Elige un PIN en cada PC
 

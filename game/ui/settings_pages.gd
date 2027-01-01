@@ -4,11 +4,13 @@ extends RefCounted
 ## and one button to stop play everywhere. ParentPages opens them.
 
 const CARD := Vector2(170, 200)
+const MOST_TODAY := 7  # children in one line
 const ASK_EVERY := 10000  # milliseconds, for the minutes on the other PCs
 
 var panel: TogetherPanel
 var main: Node
 var pages: ParentPages
+var hours: HoursPages
 
 var _off := {}  # PCs that a grown-up left out
 var _answers := {}  # device id -> "wait", "ok", "pin", "pin_wait" or "none"
@@ -23,6 +25,7 @@ func _init(p_pages: ParentPages) -> void:
 	pages = p_pages
 	panel = pages.panel
 	main = pages.main
+	hours = HoursPages.new(self)
 
 
 # ---------- the settings ----------
@@ -77,7 +80,7 @@ func show_play_time() -> void:
 	_today.clear()
 	panel._new_page("play_time", Words.t("Play time a day"), ParentPages.PAGE)
 	pages._back(show_settings)
-	panel._text(Words.t("Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. With the lock and the PIN you give 15 more."), 21,
+	panel._text(Words.t("Minutes a day for each child, on all linked PCs together. Two minutes before the end they see a clock. Hours: at what times of the day they may play."), 21,
 		Vector2(60, 100), Vector2(1080, 60))
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
@@ -98,12 +101,19 @@ func show_play_time() -> void:
 		_today[p["id"]] = pages._words(row, "", 18, Vector2(90, 38), Vector2(230, 50))
 		for i in PlayTime.LIMITS.size():
 			var minutes := PlayTime.LIMITS[i]
-			var b := panel._text_button(Words.t("Off") if minutes == 0 else str(minutes), Vector2(100, 80), _limit.bind(p["id"], minutes))
+			var b := panel._text_button(Words.t("Off") if minutes == 0 else str(minutes), Vector2(84, 80), _limit.bind(p["id"], minutes))
 			b.name = "%s_%d" % [p["id"], minutes]
-			b.position = Vector2(326 + 109 * i, 4)
+			b.position = Vector2(326 + 90 * i, 4)
 			if minutes == time.limit:
 				b.add_theme_stylebox_override("normal", panel._box(Color("ffd93d"), 18, TogetherPanel.INK, 4))
 			row.add_child(b)
+		var when := panel._text_button(hours.short(p["id"]), Vector2(130, 80), hours.show_week.bind(p["id"]))
+		when.name = "Hours_" + p["id"]
+		when.position = Vector2(960, 4)
+		when.add_theme_font_size_override("font_size", 20)
+		if hours.short(p["id"]) != Words.t("Hours:\noff"):
+			when.add_theme_stylebox_override("normal", panel._box(Color("ffd93d"), 18, TogetherPanel.INK, 4))
+		row.add_child(when)
 	_show_minutes()
 	if at > 0:
 		_list.set_deferred("scroll_vertical", at)
@@ -111,7 +121,7 @@ func show_play_time() -> void:
 
 func _show_minutes() -> void:
 	for id in _today:
-		_today[id].text = minutes_of(id)
+		_today[id].text = minutes_of(id) if panel.mode() == "play_time" else short_minutes_of(id)
 
 
 func minutes_of(id: String) -> String:
@@ -125,7 +135,7 @@ func minutes_of(id: String) -> String:
 
 ## What needs another page when it changes. The minutes only need other words.
 func _limits() -> int:
-	return hash(main.profiles.players.map(func(p): return [p["id"], p["name"], p["picture"], p["photo"], main.profiles.time_of(p["id"]).limit]))
+	return hash(main.profiles.players.map(func(p): return [p["id"], p["name"], p["picture"], p["photo"], main.profiles.time_of(p["id"]).limit, hours.short(p["id"])]))
 
 
 func _twins_row(twins: Array) -> Control:
@@ -174,9 +184,66 @@ func _join(twins: Array) -> void:
 
 func _limit(id: String, minutes: int) -> void:
 	main.profiles.set_limit(id, minutes)
+	tell_all()
+	show_play_time()
+
+
+func tell_all() -> void:
 	main._share_players()
 	main.sharing.spread()
-	show_play_time()
+
+
+## The time of the child here is up, and a grown-up typed the PIN.
+func show_more() -> void:
+	panel._new_page("more", Words.t("How many more minutes?"))
+	var me: Dictionary = main.profiles.player(main.profiles.current_id)
+	var face := panel._icon(pages._face(me), 110)
+	face.position = Vector2(200, 110)
+	panel._page.add_child(face)
+	panel._text(me["name"] + "\n" + minutes_of(me["id"]), 24, Vector2(330, 108), Vector2(560, 116), HORIZONTAL_ALIGNMENT_LEFT)
+	for i in PlayTime.MORE.size():
+		var b := panel._text_button(str(PlayTime.MORE[i]), Vector2(160, 130), main.desk.more_time.bind(PlayTime.MORE[i]))
+		b.name = "More_%d" % PlayTime.MORE[i]
+		b.add_theme_font_size_override("font_size", 44)
+		b.position = Vector2(84 + 178 * i, 260)
+		panel._page.add_child(b)
+	panel._text(Words.t("They count from now, also after the hours of today. Two minutes before the end the clock comes again."), 22,
+		Vector2(120, 424), Vector2(800, 70))
+
+
+# ---------- today's minutes in the menu for grown-ups ----------
+
+## A line with what each child played today. Clicking it opens the page about play time.
+func add_today(area: Rect2) -> void:
+	_today.clear()
+	_next_ask = 0
+	var all: Array = main.profiles.players.duplicate()
+	if all.is_empty():
+		return
+	var line := panel._card_button(Color.WHITE, func(): main._ask_pin("play_time"))
+	line.name = "Today"
+	line.custom_minimum_size = area.size
+	line.position = area.position
+	panel._page.add_child(line)
+	if all.size() > MOST_TODAY:  # those who played
+		all.sort_custom(func(a, b): return main.profiles.time_of(a["id"]).used(PlayTime.today()) > main.profiles.time_of(b["id"]).used(PlayTime.today()))
+		all = all.slice(0, MOST_TODAY)
+	var wide := area.size.x / maxi(all.size(), 4)
+	for i in all.size():
+		var face := panel._icon(pages._face(all[i]), 48)
+		face.position = Vector2(wide * i + 12, 8)
+		line.add_child(face)
+		pages._words(line, all[i]["name"], 18, Vector2(wide * i + 68, 5), Vector2(wide - 70, 26))
+		_today[all[i]["id"]] = pages._words(line, "", 19, Vector2(wide * i + 68, 30), Vector2(wide - 70, 28))
+	_show_minutes()
+
+
+## Like "25 of 45 min".
+func short_minutes_of(id: String) -> String:
+	var time: PlayTime = main.profiles.time_of(id)
+	var used := time.used(PlayTime.today())
+	var left := time.left(PlayTime.today())
+	return Words.t("%d min today") % (used / 60) if left < 0 else Words.t("%d of %d min") % [used / 60, ceili((used + left) / 60.0)]
 
 
 # ---------- all PCs at once ----------
@@ -244,8 +311,9 @@ func _is_here(id: String) -> bool:
 
 ## Something about the PCs that the page shows has changed.
 func look() -> void:
-	if panel.mode() == "play_time":
-		if _limits() != _shown:
+	hours.look()
+	if panel.mode() in ["play_time", "adults"]:
+		if panel.mode() == "play_time" and _limits() != _shown:
 			show_play_time()
 		_show_minutes()
 		if Time.get_ticks_msec() >= _next_ask:

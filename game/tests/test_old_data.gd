@@ -29,6 +29,8 @@ func test_everything_from_before_the_installer_is_still_there() -> void:
 	var profiles := ProfileService.new(root)
 	assert_eq(profiles.players.map(func(p): return p["name"]), ["Ann", "Ben"])
 	assert_true(loaded["meta"]["players"].has(profiles.players[0]["id"]), "where Ann stood")
+	for one in profiles.players:
+		assert_eq(profiles.hours_of(one["id"]).left(PlayHours.now(), 0), -1.0, "no hours, unless a grown-up chooses them")
 	var store := PairingStore.new(root)
 	assert_eq(store.device_id, "97e3ab55e9eff9c0a7871c6f1883caf5")
 	assert_eq(store.linked_pcs().size(), 1, "still linked")

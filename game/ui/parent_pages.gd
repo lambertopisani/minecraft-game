@@ -10,7 +10,7 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "join", "versions"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "hours", "hours_time", "more", "join", "versions"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
@@ -73,6 +73,7 @@ func show_menu() -> void:
 	panel._new_page("adults", "", PAGE)
 	panel._text(Words.t("Grown-ups"), 34, Vector2(300, 40), Vector2(PAGE.x - 600, 50))
 	versions.add_button()
+	all.add_today(Rect2(37, 112, 1126, 64))
 	var tiles := [
 		["Visit", "friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
 		["All", "sleep", Words.t("Stop play on all PCs"), Words.t("Pause or end play everywhere, after a clock of 2 minutes."), all.open_all],
@@ -85,14 +86,14 @@ func show_menu() -> void:
 		var t: Array = tiles[i]
 		var b := panel._card_button(Color.WHITE, t[4])
 		b.name = t[0]
-		b.custom_minimum_size = Vector2(362, 250)
-		b.position = Vector2(37 + 382 * (i % 3), 118 + 266 * (i / 3))
+		b.custom_minimum_size = Vector2(362, 218)
+		b.position = Vector2(37 + 382 * (i % 3), 188 + 232 * (i / 3))
 		panel._page.add_child(b)
 		var icon := panel._icon(TogetherPanel.ICONS[t[1]], 90)
-		icon.position = Vector2(14, 20)
+		icon.position = Vector2(14, 14)
 		b.add_child(icon)
-		_words(b, t[2], 26, Vector2(116, 14), Vector2(236, 108)).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_words(b, t[3], 21, Vector2(20, 134), Vector2(326, 100))
+		_words(b, t[2], 26, Vector2(116, 8), Vector2(236, 102)).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_words(b, t[3], 20, Vector2(20, 108), Vector2(326, 96))
 
 
 func _let_join() -> void:
@@ -109,6 +110,10 @@ func on_pin(purpose: String, pin: String) -> bool:
 		versions.on_pin()
 	elif purpose == "game_settings":
 		all.show_settings()
+	elif purpose == "play_time":
+		all.show_play_time()
+	elif purpose == "more_time":
+		all.show_more()
 	elif purpose == "act_here":
 		_show_manage()
 		var answer: Array = main.desk.perform(pin, _todo[0], _todo[1])

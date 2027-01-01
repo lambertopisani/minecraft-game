@@ -105,6 +105,13 @@ func _obey(o: Dictionary) -> void:
 					main.panel.parents.all._limit(p["id"], int(o["minutes"]))
 			main._close_panel()
 			_say("limit")
+		"today":  # "open", "closed" or "week" for the player with this name
+			for p in main.profiles.players:
+				if p["name"] == o["name"]:
+					main.panel.parents.all.hours._id = p["id"]
+					main.panel.parents.all.hours._decide(o["hours"])
+			main._close_panel()
+			_say("today")
 		"play_until":  # as if this child had played until so many seconds are left
 			main.profiles.played(main.profiles.current_id, int(main.desk.time_left()) - int(o["left"]))
 			main.desk._last_input = Time.get_ticks_msec()
@@ -115,7 +122,7 @@ func _obey(o: Dictionary) -> void:
 				limits[p["name"]] = main.profiles.time_of(p["id"]).left(PlayTime.today())
 			_say("time", {"left": limits, "up": main.desk._time_up, "clock": main.desk.page._clock.visible, "covered": main.desk.page.covers()})
 		"more_time":
-			main.desk.more_time()
+			main.desk.more_time(int(o["minutes"]))
 			_say("more_time")
 		"set_pin":
 			main.store.set_pin(o["pin"])

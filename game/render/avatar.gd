@@ -6,7 +6,8 @@ extends Node3D
 ## between them.
 
 const EMOTE_SECONDS := 3.5
-const GLIDE := 12.0
+
+var glide := 12.0
 
 var color := Color.WHITE
 var _target := Vector3.ZERO
@@ -161,7 +162,7 @@ func _process(delta: float) -> void:
 		_sit(delta)
 		return
 	var before := position
-	var t := 1.0 - exp(-GLIDE * delta)
+	var t := 1.0 - exp(-glide * delta)
 	position = position.lerp(_target, t)
 	rotation.y = lerp_angle(rotation.y, _yaw, t)
 	var step := Vector2(position.x - before.x, position.z - before.z).length()

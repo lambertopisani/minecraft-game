@@ -8,7 +8,7 @@ extends RefCounted
 
 const LIMITS: Array[int] = [0, 15, 30, 45, 60, 90, 120]  # minutes a day, 0: as long as they like
 const WARNING := 120  # seconds before the end
-const MORE := 15 * 60  # what a grown-up can add for today
+const MORE: Array[int] = [5, 10, 15, 30, 60]  # minutes that a grown-up can give when the time is up
 const DAY := 86400
 const MAX_PCS := 16
 
@@ -49,11 +49,6 @@ func set_limit(minutes: int, on: String) -> void:
 	limit_when = maxi(int(Time.get_unix_time_from_system()), limit_when + 1)
 	if could_play:
 		at_least(WARNING, on)
-
-
-func give_more(on: String) -> void:
-	_start(on)
-	extra = clampi(used(on) - limit * 60, extra, DAY - MORE) + MORE  # counts from now, also after the limit went down
 
 
 ## At least so many seconds are left on that day.

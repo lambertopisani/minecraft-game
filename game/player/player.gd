@@ -33,6 +33,9 @@ const REACH := 6.0
 const MOUSE_SENSITIVITY := 0.0025
 const KEY_TURN_SPEED := 2.2  # radians per second with the arrow keys
 const NOWHERE := Vector3i(-1, -1, -1)
+## From further back: how far behind the eyes and how far above them the camera goes.
+const BACK := 8.0
+const UP := 1.6
 const REPEAT_DELAY := 0.25  # holding the mouse button keeps building
 
 var world: VoxelWorld
@@ -61,6 +64,10 @@ var fill := {}
 ## Finds it: (eye, direction) -> such a place.
 var find_fill: Callable
 var camera: Camera3D
+## The child chose to look from further back.
+var stepped_back := false
+var _back := 0.0  # where the camera is now
+var _up := 0.0
 var _repeat_timer := 0.0
 var _painted := NOWHERE  # painted last while the button is down
 var _pressed := false  # the button was already down
@@ -135,6 +142,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_keyboard_look(delta)
 	_move(delta)
+	_place_camera(delta)
 	_update_target()
 	_building(delta)
 
@@ -153,6 +161,52 @@ func _apply_look() -> void:
 	rotation = Vector3(0, yaw, 0)
 	if camera:
 		camera.rotation = Vector3(pitch, 0, 0)
+		_hold_camera()
+
+
+## In the eyes, or behind and above them, as far as no block is in the way. In a narrow place it
+## stays in the eyes.
+func _place_camera(delta: float) -> void:
+	var up := 0.0
+	var back := 0.0
+	if stepped_back:
+		var look := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+		up = _room(eye_position(), look.y, UP)
+		back = _room(eye_position() + look.y * up, look.z, BACK)
+		if back < 1.5:
+			up = 0.0
+			back = 0.0
+	var glide := 1.0 - exp(-8.0 * delta)
+	_back = lerpf(_back, back, glide) if back > _back or not stepped_back else back  # never inside a block
+	_up = lerpf(_up, up, glide) if up > _up or not stepped_back else up
+	if not stepped_back and _back < 0.05:
+		_back = 0.0
+		_up = 0.0
+	_hold_camera()
+
+
+func _hold_camera() -> void:
+	camera.position = Vector3(0, EYE_HEIGHT, 0) + Basis(Vector3.RIGHT, pitch) * Vector3(0, _up, _back)
+
+
+## How far there is no block in this direction, up to `far`.
+func _room(from: Vector3, direction: Vector3, far: float) -> float:
+	var hit := VoxelRay.cast(world, from, direction, far + 0.3)
+	if hit.is_empty():
+		return far
+	var at = AABB(Vector3(hit["pos"]), Vector3.ONE).intersects_ray(from, direction)
+	return clampf(from.distance_to(at) - 0.3, 0.0, far) if at != null else 0.0
+
+
+## The camera is far enough away to see the child.
+func sees_self() -> bool:
+	return _back > 1.2
+
+
+## Where the line through the aiming dot passes the player. Near the eyes, so the reach is the same
+## from further back.
+func aim_from() -> Vector3:
+	return eye_position() + (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).y * _up
 
 
 func _move(delta: float) -> void:
@@ -284,20 +338,21 @@ func respawn() -> void:
 
 
 func _update_target() -> void:
-	target = VoxelRay.cast(world, eye_position(), look_direction(), REACH)
+	var from := aim_from()
+	target = VoxelRay.cast(world, from, look_direction(), REACH)
 	var reach := REACH
 	if not target.is_empty():  # animals behind a block are out of reach
-		var hit = AABB(Vector3(target["pos"]), Vector3.ONE).intersects_ray(eye_position(), look_direction())
+		var hit = AABB(Vector3(target["pos"]), Vector3.ONE).intersects_ray(from, look_direction())
 		if hit != null:
-			reach = eye_position().distance_to(hit)
-	fill = find_fill.call(eye_position(), look_direction()) if find_fill.is_valid() else {}
+			reach = from.distance_to(hit)
+	fill = find_fill.call(from, look_direction()) if find_fill.is_valid() else {}
 	if not fill.is_empty():
-		var before := VoxelRay.cast(world, eye_position(), look_direction(), fill["distance"])
+		var before := VoxelRay.cast(world, from, look_direction(), fill["distance"])
 		if not before.is_empty() and before["pos"] != fill["pos"]:
 			fill = {}  # something is in front of it
-	animal = find_animal.call(eye_position(), look_direction(), reach) if find_animal.is_valid() else -1
-	thing = find_thing.call(eye_position(), look_direction(), reach) if find_thing.is_valid() and animal < 0 else -1
-	car = find_car.call(eye_position(), look_direction(), reach) if find_car.is_valid() and animal < 0 and thing < 0 else -1
+	animal = find_animal.call(from, look_direction(), reach) if find_animal.is_valid() else -1
+	thing = find_thing.call(from, look_direction(), reach) if find_thing.is_valid() and animal < 0 else -1
+	car = find_car.call(from, look_direction(), reach) if find_car.is_valid() and animal < 0 and thing < 0 else -1
 
 
 func _building(delta: float) -> void:

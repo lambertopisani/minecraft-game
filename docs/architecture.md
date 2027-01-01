@@ -219,7 +219,7 @@ challenges/*.json --> Challenges --> ChallengeRun --> marks on the island, card 
 | Blocks | Painting, filling in and the robot all go through `WorldCommands` | The same rules, Undo and network as a normal click. |
 | Whose challenge | Each player has their own, on their own PC, saved with the island. Only one that is *together* is shared, by the host | A child can paint while the other builds. |
 | Stars and points | In the player's profile, see "Points and cups" | Children swap laptops. |
-| Fits the screen | The player is put where all of it is in view, on the side without trees; `G` uses a second camera that backs away by the size of the model | Large models are the fun ones. |
+| Fits the screen | The player is put where all of it is in view, on the side without trees; `G` uses a second camera that backs away by the size of the model. Without a challenge, `BuiltThings` guesses what is being built: the nearest group of blocks that do not grow by themselves | Large models are the fun ones. |
 | Robot puzzles | A small board above the land, only on that PC (`RobotMat`) | Nothing on the island changes, and no hill is in the way. |
 | Robot on the island | The same cards, on the real blocks (`RobotIsland`). Others see where it is | |
 
@@ -287,6 +287,12 @@ only draw pages and report clicks.
 | Language | `Words.t("English text")` looks up the Spanish | One short list to edit; a test finds what is missing. |
 | Voice | Recordings in `game/voices` | The voice of Windows was silent in Spanish on a real PC. Recordings are 0.6 MB, need no setup and sound the same everywhere. |
 
+## Looking from further back
+
+`Player` keeps one camera. With Tab it glides 8 blocks back and 1.6 up, parallel to where the child looks, and stops in front of the first
+block. With less than 1.5 blocks of room it stays in the eyes. The line through the aiming dot starts beside the head
+(`Player.aim_from`) and not at the camera, so the reach is the same and nothing behind the child can be hit. `main.gd` shows the child's own `Avatar` then.
+
 ## Settings and orders for all PCs
 
 ```
@@ -301,11 +307,13 @@ Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of pl
 | Who may stop play | A linked PC, with the PIN of the PC that stops. Only pause, end and go on; everything else needs a parent's PC | One click for all, without more power for a child's PC. |
 | A PC without a PIN | Does it | The PIN was asked for on the sending PC. |
 | Play time | `PlayTime` per player: seconds per PC for today, the highest number per PC counts. Sent every two minutes, when it is up, when the child changes or does nothing for a minute; the page for grown-ups fetches it | Adding up over PCs, in any order, without counting twice. |
+| Hours | `PlayHours` per player: a week of times in minutes after midnight, and "open until" and "closed until" in UTC seconds. Strongest first: open, closed, week. Two stamps, one for the week and one for those two; the later choice wins. `ParentDesk.time_left` takes what ends first, minutes or hours | A decision for today ends by itself, without anybody cleaning up. Another device, such as a phone page, can send the same six values without knowing the time zone of the PC. |
+| Another day or more minutes | `at_least(seconds)` on both, counted from now. It never takes time away | One button for "the minutes are used up" and "the hours are over". |
 | A limit from another PC | The child's PC adds what is missing to a whole warning (`ParentDesk._warn_before_a_new_limit`) | The other PC may not know the latest minutes. |
 | The same child twice | `ProfileService.join`: the one with more points stays, the other is removed, and the removal says who stays | No other message, so older versions still understand it: they only see a removed player. |
 | Time is up | Only the child on this PC stops; the island goes on for visitors | It is a limit per child, not per island. |
 | Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
-| Network version | 13 | In a race, old and new cars would not be equally fast. |
+| Network version | 14 | The list of players has the hours. |
 
 ## New versions
 

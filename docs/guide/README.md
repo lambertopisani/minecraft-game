@@ -34,6 +34,10 @@
 
 ![The game screen](game-en.png)
 
+## From further back (Tab key)
+
+![From further back (Tab key)](further-en.png)
+
 ## The basket: collect things to build with (T key)
 
 ![The basket: collect things to build with (T key)](basket-en.png)
@@ -98,6 +102,14 @@
 
 ![Grown-ups: play time a day](play-time-en.png)
 
+## Grown-ups: the hours of a child
+
+![Grown-ups: the hours of a child](hours-en.png)
+
+## Grown-ups: one time of the week
+
+![Grown-ups: one time of the week](hours-time-en.png)
+
 ## Grown-ups: stop play on all PCs
 
 ![Grown-ups: stop play on all PCs](all-pcs-en.png)
@@ -149,6 +161,14 @@
 ## What children see: the island sleeps
 
 ![What children see: the island sleeps](paused-en.png)
+
+## What children see: the time of one child is up
+
+![What children see: the time of one child is up](hours-up-en.png)
+
+## Grown-ups: how many more minutes?
+
+![Grown-ups: how many more minutes?](more-en.png)
 
 ## Grown-ups: settings of a player
 

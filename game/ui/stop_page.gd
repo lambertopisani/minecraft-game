@@ -19,6 +19,7 @@ var _cover: ColorRect
 var _lock: Control
 var _home: Control
 var _players: Control
+var _again: Label
 var _part := 1.0
 
 
@@ -81,8 +82,16 @@ func _init(panel: TogetherPanel) -> void:
 	_home.position = Vector2(-60, 200)
 	middle.add_child(_home)
 	_players = panel._text_button(Words.t("Somebody else plays"), Vector2(420, 96), func(): players_pressed.emit())
-	_players.position = Vector2(-210, 200)
+	_players.position = Vector2(-210, 176)
 	middle.add_child(_players)
+	_again = Label.new()
+	_again.position = Vector2(-400, 282)
+	_again.size = Vector2(800, 44)
+	_again.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_again.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_again.add_theme_font_size_override("font_size", 28)
+	_again.add_theme_color_override("font_color", Color("ffe9a8"))
+	middle.add_child(_again)
 	_lock = panel._text_button("", Vector2(96, 96), func(): lock_pressed.emit())
 	var picture := panel._icon(ICONS["lock"], 76)
 	picture.position = Vector2(10, 10)
@@ -112,13 +121,16 @@ func show_clock(seconds: float, whole: float) -> void:
 
 ## `mine`: this PC is the one that was paused, so the lock can wake it up. On a
 ## visitor's PC there is the way home instead.
-## `one_child`: only the time of the child who plays here is up, so another one can go on.
-func show_frozen(mine: bool, one_child := false) -> void:
+## `again`: only the time of the child who plays here is up, so another one can go on. Says when
+## this child may play again.
+func show_frozen(mine: bool, again = null) -> void:
 	_clock.visible = false
 	_cover.visible = true
 	_lock.visible = mine
 	_home.visible = not mine
-	_players.visible = one_child
+	_players.visible = again != null
+	(_players as Button).text = Words.t("Somebody else plays")  # the language may have changed
+	_again.text = again if again != null else ""
 
 
 func covers() -> bool:

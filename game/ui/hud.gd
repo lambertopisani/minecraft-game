@@ -14,6 +14,7 @@ signal together_pressed
 signal islands_pressed
 signal challenges_pressed
 signal look_pressed
+signal step_back_pressed
 
 const SLOT := 80
 const HELP_PICTURES := {
@@ -27,6 +28,8 @@ const ISLAND := preload("res://ui/together/island.svg")
 const HEART := preload("res://ui/together/heart.svg")
 const WHEEL := preload("res://ui/cars/wheel.svg")
 const CHALLENGES := preload("res://ui/challenges/button.svg")
+const EYE := preload("res://ui/challenges/eye.svg")
+const STEP_BACK := preload("res://ui/together/step_back.svg")
 const STAR := preload("res://ui/challenges/star.svg")
 const MOUSE := preload("res://ui/together/mouse.svg")
 const GROUP_ICONS: Array[Texture2D] = [
@@ -55,6 +58,8 @@ var _islands_button: TextureButton
 var _friends_button: TextureButton
 var _challenges_button: TextureButton
 var _tracker: ChallengeTracker
+var _step_back_button: Button
+var _look_button: Button
 var _fps: Label
 ## Extra line under the fps counter (start-up timings), shown with F3.
 var stats_text := ""
@@ -71,6 +76,7 @@ func _ready() -> void:
 	_build_undo()
 	_build_click_card()
 	_build_islands_button()
+	_build_views()
 	_build_help_button()
 	_build_friends_button()
 	_build_challenges()
@@ -104,6 +110,8 @@ func show_language() -> void:
 	_islands_button.tooltip_text = Words.t("Islands")
 	_friends_button.tooltip_text = Words.t("Play together (P)")
 	_challenges_button.tooltip_text = Words.t("Challenges (R)")
+	_step_back_button.tooltip_text = Words.t("From further back (Tab)")
+	_look_button.tooltip_text = Words.t("See all of it (G)")
 	_help_button.texture_normal = HELP_BUTTONS[Words.language]
 	_help_picture.texture = HELP_PICTURES[Words.language]
 
@@ -193,6 +201,8 @@ func show_aim(on_animal: bool, on_car: bool, building: bool) -> void:
 func show_building(on: bool) -> void:
 	_bar.visible = on
 	_undo_button.visible = on
+	_step_back_button.visible = on
+	_look_button.visible = on
 
 
 # ---------- picture bar ----------
@@ -293,6 +303,64 @@ class _UndoIcon extends Control:
 			tip + Vector2(-12, -2), tip + Vector2(10, -6), tip + Vector2(0, 14)]), Color.WHITE)
 
 
+# ---------- looking from further back ----------
+
+## On the left above the block bar, each with its key.
+func _build_views() -> void:
+	_step_back_button = _view_button(STEP_BACK, "Tab", -294, func(): step_back_pressed.emit())
+	_step_back_button.name = "StepBack"
+	_look_button = _view_button(EYE, "G", -200, func(): look_pressed.emit())
+	_look_button.name = "SeeAll"
+	show_stepped_back(false)
+
+
+func _view_button(icon: Texture2D, key: String, y: float, action: Callable) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	b.offset_left = 14
+	b.offset_right = 14 + 84
+	b.offset_top = y
+	b.offset_bottom = y + 84
+	var pic := TextureRect.new()
+	pic.texture = icon
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.position = Vector2(14, 4)
+	pic.size = Vector2(56, 52)
+	b.add_child(pic)
+	var l := Label.new()
+	l.text = key
+	l.position = Vector2(0, 53)
+	l.size = Vector2(84, 28)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", Color("1d3557"))
+	b.add_child(l)
+	b.pressed.connect(action)
+	add_child(b)
+	_paint(b, Color(1, 1, 1, 0.85))
+	return b
+
+
+func _paint(b: Button, color: Color) -> void:
+	for state in ["normal", "hover", "pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = color if state == "normal" else Color("fff3c4")
+		box.set_corner_radius_all(18)
+		box.set_border_width_all(4)
+		box.border_color = Color("1d3557")
+		b.add_theme_stylebox_override(state, box)
+
+
+func show_stepped_back(on: bool) -> void:
+	_paint(_step_back_button, Color("ffd93d") if on else Color(1, 1, 1, 0.85))
+
+
 # ---------- click to play ----------
 
 func _build_click_card() -> void:
@@ -383,7 +451,6 @@ func _build_challenges() -> void:
 	add_child(b)
 	_tracker = ChallengeTracker.new()
 	_tracker.pressed.connect(func(): challenges_pressed.emit())
-	_tracker.look_pressed.connect(func(): look_pressed.emit())
 	add_child(_tracker)
 
 

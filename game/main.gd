@@ -64,6 +64,8 @@ var _look_timer := 0.0
 var _moved := false  # something happened, so draw it again and see whether it is done
 var _overview: Camera3D  # set while looking at a whole model or picture
 var _overview_turn := 0.0
+var _placed := {}  # blocks that somebody put on this island while it was open
+var _figure: Avatar  # this player, as seen from further back
 
 # Shared play
 var store: PairingStore
@@ -179,6 +181,7 @@ func _start() -> void:
 	hud.islands_pressed.connect(_show_islands)
 	hud.challenges_pressed.connect(_show_challenges)
 	hud.look_pressed.connect(_toggle_overview)
+	hud.step_back_pressed.connect(_step_back)
 	hud.show_click_card(false)
 	hud.show_sky()
 	panel.show_play_buttons(false)
@@ -466,6 +469,9 @@ func _take_picture() -> void:
 	camera.cull_mask &= ~MARKER_LAYER
 	box.add_child(camera)
 	add_child(box)
+	var figure := _figure != null and _figure.visible
+	if figure:
+		_figure.visible = false
 	_colour_everything(Color.WHITE)  # pictures are always taken by day
 	var now := clock.time
 	clock.time = DayClock.SUNSET / 2.0
@@ -476,6 +482,8 @@ func _take_picture() -> void:
 	var image := box.get_texture().get_image()
 	clock.time = now
 	_show_time()
+	if figure:
+		_figure.visible = true
 	box.queue_free()
 	if image and not image.is_empty():
 		image.convert(Image.FORMAT_RGB8)
@@ -485,6 +493,7 @@ func _take_picture() -> void:
 ## Replaces whatever island is on screen with this one. owner: the PC it belongs to.
 func _show_island(island: VoxelWorld, owner_id: String) -> void:
 	world = island
+	_placed.clear()
 	if view:
 		view.queue_free()
 	view = WorldView.new()
@@ -625,6 +634,7 @@ func _process(delta: float) -> void:
 	driving.tick(delta)
 	rewards.tick(delta)
 	_update_friends()
+	_update_figure()
 	_update_challenges(delta)
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
@@ -668,6 +678,8 @@ func _colour_everything(tint: Color) -> void:
 	driving.material.albedo_color = tint
 	if driving._me:
 		driving._me.set_tint(tint)
+	if _figure:
+		_figure.set_tint(tint)
 	for slot in avatars:
 		avatars[slot].set_tint(tint)
 
@@ -784,6 +796,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # there is nothing to build with in a car
 	elif event.is_action_pressed("look_at_all"):
 		_toggle_overview()
+	elif event.is_action_pressed("step_back"):
+		_step_back()
 	elif event.is_action_pressed("basket"):
 		collecting.toggle()
 	elif event.is_action_pressed("undo"):
@@ -926,6 +940,10 @@ func _undo() -> void:
 
 func _on_block_changed(pos: Vector3i, old: int, new_id: int) -> void:
 	collecting.on_block(pos, old, new_id, selected)
+	if new_id == Blocks.AIR:
+		_placed.erase(pos)
+	else:
+		_placed[pos] = true
 	if home_open and new_id != Blocks.AIR:
 		meta["built"] = [pos.x, pos.y, pos.z, player.yaw]
 	if Blocks.is_solid(new_id) and player.occupies(pos):
@@ -1220,6 +1238,8 @@ func _on_player_chosen(id: String) -> void:
 ## Then they pick their colour, if they have not done so or are changing their picture.
 func _change_player(change: Callable, pick_color := false) -> void:
 	driving.get_out()
+	if player and player.stepped_back:
+		_step_back()
 	if home_open and _ready_to_play:
 		_remember_my_place()
 	change.call()
@@ -1423,9 +1443,6 @@ func _on_pin(pin: String) -> void:
 		return
 	if _after_pin == "resume":
 		desk.resume()
-		return
-	if _after_pin == "more_time":
-		desk.more_time()
 		return
 	if panel.parents.on_pin(_after_pin, pin):
 		return
@@ -2109,19 +2126,48 @@ func _toggle_overview() -> void:
 		_update_pause()
 		return
 	var r := shared if shared else run
-	if r == null or not r.box().has_volume() or not _ready_to_play or driving.is_on() or panel.is_open() or panel.waiting() or hud.help_open():
+	if not _ready_to_play or _overview or robots.is_open() or driving.is_on() or panel.is_open() or panel.waiting() or hud.help_open():
 		return
 	_overview = Camera3D.new()
 	_overview.far = 180.0
 	add_child(_overview)
-	_overview.set_meta("box", r.box())
-	_overview.set_meta("turns", r.goal["type"] == "build")
+	var of_challenge := r != null and r.box().has_volume()
+	var box := r.box() if of_challenge else BuiltThings.around(world, player.position, _placed)
+	_overview.set_meta("box", box)
+	_overview.set_meta("turns", not of_challenge or r.goal["type"] == "build")
 	_overview_turn = 0.0
-	if r.goal["type"] == "build":
-		_find_clear_view(r.box())
+	if _overview.get_meta("turns"):
+		_find_clear_view(box)
 	_turn_overview(0.0)
 	_overview.make_current()
 	_update_pause()
+
+
+## The camera goes behind the child, or back into their eyes.
+func _step_back() -> void:
+	if _overview or not _ready_to_play or driving.is_on() or robots.is_open():
+		return
+	player.stepped_back = not player.stepped_back
+	hud.show_stepped_back(player.stepped_back)
+
+
+## The figure of this player, which only shows from further back.
+func _update_figure() -> void:
+	var wanted := (player.sees_self() or _overview != null) and not driving.is_on() and not robots.is_open()
+	var colour := color_of(guest.my_slot if visiting and guest else 0)
+	if _figure and _figure.color != colour:
+		_figure.queue_free()
+		_figure = null
+	if wanted and _figure == null:
+		_figure = Avatar.new()
+		_figure.setup(colour)
+		_figure.hide_marker()
+		_figure.set_tint(_tint)
+		_figure.glide = 60.0  # it is here, not on another PC
+		add_child(_figure)
+	if _figure:
+		_figure.visible = wanted
+		_figure.set_pose(player.position, player.yaw, player.pitch)
 
 
 ## A model slowly turns around, so a child sees the back too. A painting stays still.
