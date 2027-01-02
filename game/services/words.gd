@@ -13,6 +13,40 @@ static var language := "es"
 static var extra := {}
 
 const SPANISH := {
+	"Phone page":
+		"Página del móvil",
+	"The phone page on your NAS shows today's minutes of each child, also when this PC is off.":
+		"La página del móvil, en tu NAS, muestra los minutos de hoy de cada niño, también con este PC apagado.",
+	"1.  Open the phone page on your phone. The first time, it shows an address and a code.\n2.  Type the address here, then the code:":
+		"1.  Abre la página en tu móvil. La primera vez muestra una dirección y un código.\n2.  Escribe aquí la dirección y luego el código:",
+	"Next":
+		"Siguiente",
+	"Type the code from the phone page":
+		"Escribe el código de la página del móvil",
+	"That does not look like an address. It is like 192.168.1.20:24685.":
+		"Eso no parece una dirección. Es como 192.168.1.20:24685.",
+	"That code does not work. Look at the phone page again.":
+		"Ese código no sirve. Mira otra vez la página del móvil.",
+	"The NAS does not answer. Check the address, and that the phone page is running on the NAS.":
+		"El NAS no responde. Revisa la dirección, y que la página del móvil esté en marcha en el NAS.",
+	"Linked! The linked PCs get it from here by themselves.":
+		"¡Vinculado! Los PC vinculados lo reciben de aquí solos.",
+	"Linked with %s":
+		"Vinculado con %s",
+	"This PC is looking for the NAS...":
+		"Este PC está buscando el NAS...",
+	"It works. The NAS answered at %s.":
+		"Funciona. El NAS respondió a las %s.",
+	"The NAS does not answer now. The game goes on as always, and this PC keeps trying.":
+		"El NAS no responde ahora. El juego sigue como siempre, y este PC lo sigue intentando.",
+	"The NAS does not know this PC any more. Link it again with a new code.":
+		"El NAS ya no conoce este PC. Vincúlalo otra vez con un código nuevo.",
+	"Every PC reports the minutes while the game is open. The linked PCs know the address too, as soon as they meet.":
+		"Cada PC informa de los minutos mientras el juego está abierto. Los PC vinculados también reciben la dirección, en cuanto se encuentran.",
+	"Link again":
+		"Vincular otra vez",
+	"Stop the phone page":
+		"Dejar la página del móvil",
 	"%s is on the list twice. See Grown-ups, Settings of the game.":
 		"%s está dos veces en la lista. Mira en Adultos, Ajustes del juego.",
 	"%s is on the list twice, each with their own minutes and limit. Is it the same child?":

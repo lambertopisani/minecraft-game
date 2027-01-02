@@ -13,6 +13,9 @@ const CHOICES := {
 }
 const USUAL := {"speed": 1, "laps": 1, "points": 0, "night": 0}
 
+## The phone page on the NAS, see PhoneLink: address, key and when it was chosen. "" for none.
+var phone := ["", "", 0]
+
 var _chosen := {}  # name -> [which of the choices, when (seconds)]
 
 
@@ -29,8 +32,19 @@ func choose(name: String, which: int) -> void:
 	_chosen[name] = [which, maxi(int(Time.get_unix_time_from_system()), _chosen.get(name, [0, 0])[1] + 1)]
 
 
+func choose_phone(address: String, key: String) -> void:
+	phone = [address, key, maxi(int(Time.get_unix_time_from_system()), phone[2] + 1)]
+
+
+static func is_phone_key(key) -> bool:
+	return key is String and key.length() == 64 and key.is_valid_hex_number()
+
+
 func to_dict() -> Dictionary:
-	return _chosen.duplicate(true)
+	var out := _chosen.duplicate(true)
+	if phone[2] > 0:
+		out["phone"] = phone.duplicate()
+	return out
 
 
 ## Takes over what was chosen later on another PC, or what was saved here. True if something changed.
@@ -43,5 +57,10 @@ func merge(from) -> bool:
 		if one[0] < 0 or one[0] >= CHOICES[name].size() or one[1] <= _chosen.get(name, [0, 0])[1]:
 			continue
 		_chosen[name] = [int(one[0]), int(one[1])]
+		news = true
+	var p = from.get("phone") if from is Dictionary else null
+	if p is Array and p.size() == 3 and p[0] is String and (p[2] is int or p[2] is float) and p[2] > phone[2] and p[2] < 1e11 \
+			and ((p[0] == "" and p[1] is String and p[1] == "") or (is_phone_key(p[1]) and not PhoneLink.read_address(p[0]).is_empty())):
+		phone = [p[0], p[1], int(p[2])]
 		news = true
 	return news

@@ -333,6 +333,7 @@ module.exports = [
     title: { en: 'Grown-ups', es: 'Adultos' },
     points: [
       [1236, 174, { en: "<b>Today's minutes</b> of each child, on all linked PCs together: played, and how many they have. Click to change them.", es: '<b>Los minutos de hoy</b> de cada niño, en todos los PC vinculados: los jugados y los que tiene. Haz clic para cambiarlos.' }],
+      [1088, 90, { en: '<b>Phone page.</b> Links the game with a page on your phone that shows these minutes. Only with a NAS at home (see seven pages on).', es: '<b>Página del móvil.</b> Vincula el juego con una página en tu móvil que muestra estos minutos. Solo con un NAS en casa (mira siete páginas más adelante).' }],
       [84, 232, { en: '<b>Link another PC.</b> Shows the code for a new PC. Once is enough to play together.', es: '<b>Vincular otro PC.</b> Muestra el código para un PC nuevo. Basta una vez para jugar juntos.' }],
       [466, 232, { en: '<b>Stop play on all PCs,</b> with one click (see five pages on).', es: '<b>Parar el juego en todos los PC,</b> con un clic (mira cinco páginas más adelante).' }],
       [848, 232, { en: '<b>Settings of the game:</b> play time, cars, laps, points and night (see the next page).', es: '<b>Ajustes del juego:</b> tiempo de juego, coches, vueltas, puntos y noche (mira la página siguiente).' }],
@@ -407,6 +408,26 @@ module.exports = [
       [400, 588, { en: '<b>Give it to the other PCs.</b> Click it once, on the PC where you ran the new installer, and type the PIN.', es: '<b>Dársela a los otros PC.</b> Haz clic una vez, en el PC donde ejecutaste el instalador nuevo, y escribe el PIN.' }],
       [null, null, { en: '<b>Then nothing more to do.</b> The other PCs copy it while the game is open on both, and install it the next time the game starts there. That takes a few seconds.', es: '<b>Y ya está.</b> Los otros PC la copian mientras el juego está abierto en los dos, y la instalan la próxima vez que se abra el juego allí. Tarda unos segundos.' }],
       [null, null, { en: 'Islands, players, points and links stay as they are. A PC that never had the installer needs it once by hand.', es: 'Las islas, los jugadores, los puntos y los vínculos se quedan como están. Un PC que nunca tuvo el instalador lo necesita una vez a mano.' }],
+    ],
+  },
+  {
+    id: 'phone-link',
+    title: { en: 'Grown-ups: link the phone page', es: 'Adultos: vincular la página del móvil' },
+    points: [
+      [150, 400, { en: '<b>The address</b> that the phone page shows, for example 192.168.1.20:24685.', es: '<b>La dirección</b> que muestra la página del móvil, por ejemplo 192.168.1.20:24685.' }],
+      [1040, 400, { en: '<b>Next.</b> Then type the code of six numbers that is below the address on the phone.', es: '<b>Siguiente.</b> Luego escribe el código de seis números que está debajo de la dirección en el móvil.' }],
+      [null, null, { en: 'Do this on one PC. The linked PCs get it from there, as soon as the game is open on both.', es: 'Hazlo en un PC. Los PC vinculados lo reciben de ahí, en cuanto el juego esté abierto en los dos.' }],
+      [null, null, { en: 'The page comes from a small program on a NAS, which has to be set up once: see nas/README.md in the project.', es: 'La página viene de un pequeño programa en un NAS, que se prepara una sola vez: mira nas/README.md en el proyecto.' }],
+    ],
+  },
+  {
+    id: 'phone',
+    title: { en: 'Grown-ups: the phone page', es: 'Adultos: la página del móvil' },
+    points: [
+      [160, 350, { en: '<b>Does it work?</b> When the NAS last answered this PC.', es: '<b>¿Funciona?</b> Cuándo respondió el NAS a este PC por última vez.' }],
+      [180, 550, { en: '<b>Link again,</b> when the NAS has another address.', es: '<b>Vincular otra vez,</b> si el NAS tiene otra dirección.' }],
+      [540, 550, { en: '<b>Stop the phone page,</b> on this PC and the linked ones.', es: '<b>Dejar la página del móvil,</b> en este PC y en los vinculados.' }],
+      [null, null, { en: 'If the NAS is off, the game goes on as always.', es: 'Si el NAS está apagado, el juego sigue como siempre.' }],
     ],
   },
   {

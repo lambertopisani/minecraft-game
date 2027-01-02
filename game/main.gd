@@ -73,6 +73,7 @@ var profiles: ProfileService  # who plays on this PC
 var sharing: Sharing  # what the other PCs share, and whether they see this one
 var updates: Updates  # newer versions of the game, from and for linked PCs
 var panel: TogetherPanel
+var phone: PhoneLink  # tells the phone page on the NAS what was played
 var host: NetHost  # set while this island is open to visitors
 var desk: ParentDesk  # what a parent can do to this PC
 var parent_host: ParentHost  # lets a parent's PC do so
@@ -1061,6 +1062,8 @@ func _make_together() -> void:
 	robots.moved.connect(_on_robot_moved)
 	desk = ParentDesk.new(self)
 	add_child(desk)
+	phone = PhoneLink.new(self)
+	add_child(phone)
 	parent_host = ParentHost.new()
 	parent_host.setup(store, desk, _parent_port, _parent_find_port)
 	add_child(parent_host)

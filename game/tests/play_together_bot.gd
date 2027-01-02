@@ -97,6 +97,10 @@ func _obey(o: Dictionary) -> void:
 			main.panel.parents.all._choose(o["name"], int(o["which"]))
 			main._close_panel()
 			_say("setting")
+		"phone":  # the phone page on the NAS
+			main.phone.link(o["address"], o["code"], func(result): _say("phone", {"result": result}))
+		"phone_state":
+			_say("phone_state", {"state": main.phone.state})
 		"settings":
 			_say("settings", {"speed": main.profiles.settings.value("speed"), "laps": main.profiles.settings.value("laps")})
 		"limit":  # minutes a day for the player with this name

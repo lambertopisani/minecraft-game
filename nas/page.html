@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d3557">
+<title>Block Island</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<style>
+:root { --ink: #1d3557; --soft: #5b6f8c; --back: #dff1ff; --card: #fff; --line: #d5e2ee; --green: #1b7f4b; --green-back: #d9f5e5;
+  --amber: #8a5300; --amber-back: #ffeecb; --grey-back: #e9eff5; --bar: #3a78e0; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --ink: #eaf2fb; --soft: #a5b7cc; --back: #0f1b2b; --card: #1a2a3f; --line: #2c405a;
+  --green: #8ce5b4; --green-back: #16402c; --amber: #ffd58a; --amber-back: #4a3510; --grey-back: #26384f; --bar: #6ba2ff; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.45 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 20px 16px 40px; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+header img { width: 44px; height: 44px; border-radius: 10px; }
+h1 { font-size: 1.45rem; line-height: 1.2; margin: 0; }
+#when { color: var(--soft); font-size: .95rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dot { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--ink); flex: none; }
+h2 { font-size: 1.25rem; margin: 0; flex: 1; overflow-wrap: anywhere; }
+.pill { border-radius: 99px; padding: 3px 12px; font-size: .92rem; font-weight: 600; background: var(--grey-back); }
+.playing { background: var(--green-back); color: var(--green); }
+.up, .paused { background: var(--amber-back); color: var(--amber); }
+.minutes { font-size: 2.3rem; font-weight: 700; margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
+.minutes small { font-size: 1.1rem; font-weight: 500; color: var(--soft); }
+.track { height: 12px; border-radius: 6px; background: var(--grey-back); overflow: hidden; }
+.fill { height: 100%; background: var(--bar); border-radius: 6px; }
+.note { color: var(--soft); margin: 8px 0 0; }
+.warn { background: var(--amber-back); color: var(--amber); border-color: transparent; }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 8px 20px; border-radius: 14px; border: 2px solid var(--ink); background: transparent; color: inherit; }
+button:focus-visible { outline: 3px solid var(--bar); outline-offset: 2px; }
+.big { font-size: 1.6rem; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/icon.png" alt=""><div><h1>Block Island today</h1><div id="when">Looking...</div></div></header>
+  <div id="lost" class="card warn" role="status" hidden></div>
+  <div id="clock" class="card warn" hidden>The clock of a PC that has the game open is wrong, so its minutes may be missing here. Check the date and time in Windows.</div>
+  <div id="children"></div>
+  <div id="link" class="card" hidden>
+    <p><strong>Link the game</strong><br>On one PC, open the game and go to Grown-ups, then Phone page. Type this address there, and then the code:</p>
+    <p>Address</p><p class="big" id="address"></p>
+    <p>Code</p><p class="big" id="code"></p>
+    <p class="note" id="left"></p>
+  </div>
+  <button id="more" hidden>Link another PC</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const says = { playing: "Playing now", idle: "Game open, not playing", paused: "Paused", up: "Time is up" };
+let showCode = false, lastCode = null, asking = false, lastGood = 0;
+
+function time(seconds, now) {
+  const at = new Date(seconds * 1000), clock = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (at.toDateString() === new Date(now * 1000).toDateString()) return clock;
+  return at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + clock;
+}
+function add(to, tag, text, name) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (name) e.className = name;
+  return to.appendChild(e);
+}
+function status(c, now) {
+  if (says[c.state]) return says[c.state];
+  if (c.state === "never") return "Not seen yet";
+  return (c.state === "left" ? "Not playing since " : "Game closed since ") + time(c.seen, now);
+}
+function child(c, now) {
+  const card = document.createElement("section");
+  card.className = "card";
+  const top = add(card, "div", "", "top");
+  add(top, "span", "", "dot").style.background = c.color;
+  add(top, "h2", c.name);
+  add(top, "span", status(c, now), "pill " + c.state);
+  const minutes = add(card, "div", String(c.played), "minutes");
+  add(minutes, "small", c.allowed === null ? " min today" : " of " + c.allowed + " min");
+  if (c.allowed === null) {
+    add(card, "p", "No daily limit", "note");
+  } else {
+    const fill = add(add(card, "div", "", "track"), "div", "", "fill");
+    fill.style.width = (c.allowed ? Math.min(100, 100 * c.played / c.allowed) : 100) + "%";
+    add(card, "p", c.left + " min left of today's limit", "note");
+  }
+  return card;
+}
+function show(s) {
+  lastGood = Date.now();
+  $("lost").hidden = true;
+  $("clock").hidden = !s.wrong_clock;
+  $("when").textContent = new Date(s.now * 1000).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const list = s.children.map(c => child(c, s.now));
+  if (!list.length && s.linked) {
+    const empty = document.createElement("div");
+    empty.className = "card";
+    empty.textContent = "The game is linked. The children appear here as soon as a PC has it open.";
+    list.push(empty);
+  }
+  $("children").replaceChildren(...list);
+  $("more").hidden = !s.linked || showCode;
+  $("link").hidden = s.linked && !showCode;
+  if (!$("link").hidden) newCode();
+}
+async function newCode() {
+  const r = await fetch("/code", { method: "POST", headers: { "X-Block-Island": "1" }, body: "{}" });
+  const c = await r.json();
+  if (showCode && lastCode && lastCode.code !== c.code && lastCode.seconds > 10) {  // a PC has used it
+    showCode = false;
+    lastCode = null;
+    $("link").hidden = true;
+    return;
+  }
+  lastCode = c;
+  $("address").textContent = location.host;
+  $("code").textContent = c.code.slice(0, 3) + " " + c.code.slice(3);
+  $("left").textContent = "Works for one PC, for " + Math.ceil(c.seconds / 60) + " more min. The PCs linked with it get the phone page from it.";
+}
+async function look() {
+  if (asking || document.hidden) return;
+  asking = true;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000);
+  try {
+    const r = await fetch("/state", { signal: stop.signal });
+    if (!r.ok) throw new Error(r.status);
+    show(await r.json());
+  } catch (e) {
+    $("lost").hidden = false;
+    $("lost").textContent = "The NAS does not answer. Is the phone on your home Wi-Fi?" +
+      (lastGood ? " Below is what it said at " + time(lastGood / 1000, Date.now() / 1000) + "." : "");
+  }
+  clearTimeout(timer);
+  asking = false;
+}
+$("more").onclick = () => { showCode = true; lastCode = null; look(); };
+document.addEventListener("visibilitychange", look);
+setInterval(look, 3000);
+look();
+</script>
+</body>
+</html>

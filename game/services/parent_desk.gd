@@ -327,6 +327,24 @@ func _count_time(delta: float) -> void:
 		main._update_pause()
 
 
+## What is going on here, for the phone page: "playing", "idle" (the game is open, but nobody plays), "paused" or "up".
+func doing() -> String:
+	if all_stopped():
+		return "paused"
+	if _time_up:
+		return "up"
+	return "playing" if main._ready_to_play and Time.get_ticks_msec() - _last_input < IDLE_MS else "idle"
+
+
+## Whose seconds these are, and how many are not in their list yet.
+func counting_for() -> String:
+	return _playing
+
+
+func uncounted() -> int:
+	return int(_played)
+
+
 func _rules() -> Array:
 	var hours: PlayHours = main.profiles.hours_of(main.profiles.current_id)
 	return [main.profiles.time_of(main.profiles.current_id).limit_when, hours.week_when, hours.now_when]

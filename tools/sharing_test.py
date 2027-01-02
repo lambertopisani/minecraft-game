@@ -10,16 +10,20 @@ firewall that turns questions away, like Windows with the Wi-Fi set to "Public".
 Only for Linux: needs root, `ip` and `iptables`, because it makes network
 namespaces. It takes about a minute and cleans up after itself.
 """
+import json
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 from play_together_test import FIND_PORT, PORT, Copy, check
 
 NET = "blockisle"  # the name of the pretend network
+NAS = "192.168.77.1"  # where the phone page runs, see nas/
+NAS_PROGRAM = pathlib.Path(__file__).resolve().parent.parent / "nas" / "block_island.py"
 
 
 def run(*command, needed=True):
@@ -36,6 +40,7 @@ class Home:
         self.take_down()
         run("ip", "link", "add", NET, "type", "bridge")
         run("ip", "link", "set", NET, "up")
+        run("ip", "addr", "add", f"{NAS}/24", "dev", NET)
         for i, name in enumerate(self.names):
             space = f"{NET}-{name}"
             run("ip", "netns", "add", space)
@@ -64,6 +69,12 @@ class Home:
         run(*self.inside(name), "iptables", "-A" if on else "-D", "INPUT", "!", "-s", own, "-p", "udp", "--dport", f"{PORT}:{FIND_PORT}", "-j", "DROP")
 
 
+def nas(path, body=None):
+    request = urllib.request.Request(f"http://{NAS}:24685{path}", data=body, headers={"X-Block-Island": "1"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=5) as answer:
+        return json.load(answer)
+
+
 def until(ask, good, seconds):
     """Asks again and again; returns the last answer and how long it took."""
     start = time.time()
@@ -80,6 +91,7 @@ def main():
     folder = pathlib.Path(tempfile.mkdtemp(prefix="sharing-"))
     names = ["ann", "ben", "cat", "dad"]
     copies = []
+    nas_program = None
     with Home(names) as home:
         try:
             copies += [Copy(godot, folder, n, inside=home.inside(n)) for n in names]
@@ -144,6 +156,15 @@ def main():
                 got, took = until(lambda: c.ask("settings")["speed"], lambda s: s == 2.0, 15)
                 check(got == 2.0, f"ben's PC makes the cars faster, and {c.name}'s PC follows ({took:.0f} s)")
 
+            nas_program = subprocess.Popen([sys.executable, "-I", str(NAS_PROGRAM), "--data", str(folder / "nas")])
+            time.sleep(1)
+            result = ben.ask("phone", address=NAS, code=nas("/code", b"{}")["code"])["result"]
+            check(result == "ok", "ben's PC is linked with the phone page")
+            got, took = until(lambda: [c.ask("phone_state")["state"] for c in copies], lambda s: s == ["ok"] * 4, 25)
+            check(got == ["ok"] * 4, f"and then all four PCs report to it ({took:.0f} s)")
+            got = sorted(c["name"] for c in nas("/state")["children"])
+            check(got == ["Ann", "Ben", "Cat", "Dad"], f"the phone shows {got}")
+
             # Ben's and Cat's PCs have the same PIN, dad's has another, and ann's has none.
             for c, pin in [(ben, "1234"), (cat, "1234"), (dad, "9999")]:
                 c.ask("set_pin", pin=pin)
@@ -192,6 +213,9 @@ def main():
                 errors = c.errors()
                 check(not errors, f"{c.name} ran without errors {errors[:3] if errors else ''}")
         finally:
+            if nas_program:
+                nas_program.kill()
+                nas_program.wait()
             for c in copies:
                 if c.process.poll() is None:
                     c.process.kill()
