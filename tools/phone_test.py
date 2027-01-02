@@ -27,7 +27,7 @@ def until(done, what, seconds=60):
             if done():
                 print("  ok    phone: " + what, flush=True)
                 return
-        except OSError:
+        except (OSError, IndexError):  # not running yet, or linked but nobody reported yet
             pass
         time.sleep(0.2)
     raise SystemExit("PHONE TEST: FAIL, waited too long: " + what)
