@@ -231,6 +231,15 @@ func _parents() -> void:
 	main.profiles.hours_of(anna).set_week([school, school, school, school, school, weekend, weekend])
 	pages.show_menu()
 	await _shoot("adults")
+	main.phone.set_process(false)
+	main.profiles.settings.phone = ["192.168.1.20:24685", "ab".repeat(32), 1]
+	main.phone.state = "ok"
+	main.phone.answered_at = 1798822200 - PlayHours.ahead()
+	pages.phone.show_page()
+	await _shoot("phone")
+	main.profiles.settings.phone = ["", "", 0]
+	pages.phone.show_page()
+	await _shoot("phone-link")
 	pages.all.show_settings()
 	await _shoot("game-settings")
 	pages.all.show_play_time()

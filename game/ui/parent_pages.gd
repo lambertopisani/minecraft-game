@@ -10,7 +10,7 @@ extends Node
 
 const PAGE := Vector2(1200, 660)
 const CARD := Vector2(250, 192)
-const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "hours", "hours_time", "more", "join", "versions"]
+const MODES: Array[String] = ["adults", "choose_pc", "enter_code", "show_code", "manage", "swap", "sure", "remote_pin", "all_pcs", "game_settings", "play_time", "hours", "hours_time", "more", "join", "versions", "phone", "phone_code"]
 const TABS := ["pcs", "bin", "copy", "points", "stop"]
 
 var panel: TogetherPanel
@@ -18,6 +18,7 @@ var main: Node
 var finder: IslandFinder
 var all: SettingsPages  # about all PCs at once
 var versions: VersionsPage
+var phone: PhonePage
 var link: ParentLink  # set while managing another PC
 var tab := "pcs"
 
@@ -40,6 +41,7 @@ func setup(p_main: Node, find_port: int) -> void:
 	main = p_main
 	all = SettingsPages.new(self)
 	versions = VersionsPage.new(self)
+	phone = PhonePage.new(self)
 	finder = IslandFinder.new()
 	finder.setup(main.store, find_port)
 	finder.changed.connect(func(): if panel.mode() == "choose_pc": show_choose())
@@ -59,6 +61,7 @@ func _process(_delta: float) -> void:
 		return
 	all.look()
 	versions.look()
+	phone.look()
 	if panel.mode() == "show_code":
 		_show_code(main.parent_host.code, main.parent_host.code_seconds_left())
 	elif panel.mode() == "manage" and _id == "":
@@ -73,6 +76,7 @@ func show_menu() -> void:
 	panel._new_page("adults", "", PAGE)
 	panel._text(Words.t("Grown-ups"), 34, Vector2(300, 40), Vector2(PAGE.x - 600, 50))
 	versions.add_button()
+	phone.add_button()
 	all.add_today(Rect2(37, 112, 1126, 64))
 	var tiles := [
 		["Visit", "friends", Words.t("Link another PC"), Words.t("Do this once for each new PC. Then all of them can play together."), _let_join],
@@ -108,6 +112,8 @@ func on_pin(purpose: String, pin: String) -> bool:
 		all.on_pin(pin)
 	elif purpose == "share_version":
 		versions.on_pin()
+	elif purpose == "phone":
+		phone.show_page()
 	elif purpose == "game_settings":
 		all.show_settings()
 	elif purpose == "play_time":

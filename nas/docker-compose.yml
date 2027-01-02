@@ -1,0 +1,23 @@
+# The phone page of Block Island, for Container Manager on a Synology NAS (or any Docker).
+# See README.md in this folder.
+services:
+  block-island:
+    image: python:3.13-alpine
+    container_name: block-island
+    command: ["python", "-I", "-u", "/app/block_island.py", "--data", "/data"]
+    ports:
+      - "24685:24685"
+    volumes:
+      # The program. To update it: replace the files in this folder and restart.
+      - ./:/app:ro
+      # Minutes and keys. Docker keeps them apart from every shared folder, so nobody can open
+      # them from a PC, and a new program finds them again.
+      - block-island-data:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  block-island-data:
+    name: block-island-data

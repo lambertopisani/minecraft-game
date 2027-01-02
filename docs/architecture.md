@@ -315,6 +315,27 @@ Settings page --> GameSettings (rules) --> ProfileService (saved) --> list of pl
 | Speed | `RaceCar.pace` multiplies speed, gas and brakes, and the steering by its root | A lap by the test driver stays on the road at each speed. |
 | Network version | 14 | The list of players has the hours. |
 
+## The phone page
+
+```
+game open:  PhoneLink --- POST /report, every 5 s, signed ---> nas/block_island.py ---> GET / --- phone
+                      <-- answer, signed --------------------   keeps the last word of every PC
+```
+
+| Question | Choice | Why |
+|---|---|---|
+| Who begins | Always the PC, and only while the game is open. No service, no Windows task | A PC that was off needs no special care, and nothing on the PC has to listen. The answer is the place for what a phone will choose later. |
+| What is sent | All players with `PlayTime.to_array()` and `PlayHours.to_array()`, who is playing, and removed players | The NAS joins them by the same rules as a linked PC: highest seconds per PC, later stamp for a choice. So reports may come twice, late, or from a PC that knows less. |
+| Seconds not in the list yet | Added to the report only (`ParentDesk.uncounted`) | The phone follows within seconds, without more writing on the PC. |
+| Who may report | Every report and every answer has an HMAC with a key that all PCs of the family share. A PC gets it once for a code of six digits on the page | A child's browser cannot make up minutes, and later nothing but the NAS can send a choice to a PC. |
+| How the other PCs get the key | In the settings of the game (`GameSettings.phone`), over the encrypted family link. Older versions skip it | One PC is linked by hand. The network version stays 14. |
+| Where the NAS is | An address that a grown-up types; `PhoneLink` refuses what is not in the home network | Searching with UDP does not get into a Docker container. |
+| HTTP without encryption | Yes, for now | Phones warn about certificates that are made at home. Reading along needs access to the Wi-Fi; changing needs the key. |
+| Closed or open | No report for 20 seconds: closed since the last one | A PC that loses power cannot say goodbye. |
+| Which day it is | The clock of the NAS with the time zone of the PC | A container does not know the time zone. A PC with a wrong clock is named on the page. |
+| Versions | Every report has `v` and `build`. Both sides skip what they do not know, and never expect something new | PCs and NAS are updated on different days. |
+| Its data | One JSON file in a Docker volume, written at most once a minute, with the one before kept | Not in a shared folder that a child's PC can open; a new program finds it again. |
+
 ## New versions
 
 ```

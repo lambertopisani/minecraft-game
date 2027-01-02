@@ -2,7 +2,7 @@
 
 A private, friendly block-building game for young children, built with
 [Godot 4.8](https://godotengine.org/). It runs entirely offline on home PCs: no
-accounts, no internet features, no ads, no data collection.
+accounts, no internet features, no ads, and nothing about the children leaves the home network.
 
 ![The island in Milestone 1](docs/images/milestone1.png)
 
@@ -420,6 +420,11 @@ Choose a PIN on every PC. On a PC without one, a child could choose it.
 minutes, or lets everybody go on. You type the PIN once. A PC with another PIN asks for its own, and a PC
 without a PIN follows. This PC only takes part if you click it.
 
+## Today's minutes on your phone
+
+With a NAS that is always on, a page on your phone shows what each child played today, also when all PCs are off. Setting it up takes about ten minutes,
+once: [nas/README.md](nas/README.md). Without it, nothing changes.
+
 ## 4. Manage the kids' islands from your own PC
 
 ![The page to pause or end play](docs/guide/manage-stop-en.png)
@@ -501,6 +506,8 @@ These checks run by themselves.
 * **Play-together test**: runs seven copies of the game that build on one island,
   with one on bad Wi-Fi, and checks that all islands end up identical.
   `python tools/play_together_test.py path\to\godot.exe` (about a minute).
+* **Phone page test**: the program for the NAS alone, `python nas/test_block_island.py`, and together with the game, also while the NAS is off:
+  `python tools/phone_test.py path/to/godot`
 * **Parent test**: runs three copies (a child, a friend who visits, and a parent) and does all four actions
   over the network. `python tools/parent_test.py path\to\godot.exe`
 

@@ -41,6 +41,12 @@ jobs:
       - name: Play together (seven copies of the game)
         run: python3 tools/play_together_test.py ./godot
 
+      - name: The program for the NAS
+        run: python3 nas/test_block_island.py
+
+      - name: The phone page with the game (and without)
+        run: python3 tools/phone_test.py ./godot
+
       - name: Parent controls (three copies of the game)
         run: python3 tools/parent_test.py ./godot
 

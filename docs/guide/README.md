@@ -118,6 +118,14 @@
 
 ![Grown-ups: give a new version to the other PCs](versions-en.png)
 
+## Grown-ups: link the phone page
+
+![Grown-ups: link the phone page](phone-link-en.png)
+
+## Grown-ups: the phone page
+
+![Grown-ups: the phone page](phone-en.png)
+
 ## Grown-ups: link this PC with another one
 
 ![Grown-ups: link this PC with another one](link-en.png)

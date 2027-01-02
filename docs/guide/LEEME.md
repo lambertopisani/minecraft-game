@@ -118,6 +118,14 @@
 
 ![Adultos: dar una versión nueva a los otros PC](versions-es.png)
 
+## Adultos: vincular la página del móvil
+
+![Adultos: vincular la página del móvil](phone-link-es.png)
+
+## Adultos: la página del móvil
+
+![Adultos: la página del móvil](phone-es.png)
+
 ## Adultos: vincular este PC con otro
 
 ![Adultos: vincular este PC con otro](link-es.png)

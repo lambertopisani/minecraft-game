@@ -745,7 +745,10 @@ func test_no_internet_code_anywhere() -> void:
 			var text := FileAccess.get_file_as_string("res://%s/%s" % [dir, f])
 			# Only the installer for linked PCs travels over TCP, and only inside the home network.
 			var allowed := ["StreamPeerTCP", "TCPServer"] if dir == "net" and f == "updates.gd" else []
-			if not allowed.is_empty():
+			if dir == "net" and f == "phone_link.gd":  # and the minutes for the phone page, the same
+				allowed = ["HTTPClient"]
+				assert_eq([text.count("HTTPClient.new()"), text.count("connect_to_host("), text.count("not NetProtocol.is_home_address(")], [1, 1, 1])
+			elif not allowed.is_empty():
 				assert_eq(text.count("StreamPeerTCP.new()") + text.count("take_connection()"), 2, "one way out and one way in")
 				assert_eq(text.count("not NetProtocol.is_home_address("), 2, "and each looks at the address first")
 			for word in banned.filter(func(w): return not w in allowed):
